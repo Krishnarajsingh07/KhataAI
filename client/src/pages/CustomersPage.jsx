@@ -1,0 +1,757 @@
+import {
+  ArrowUpDown,
+  BookOpen,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Filter,
+  Loader2,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import ConfirmDeleteModal from '../components/customers/ConfirmDeleteModal';
+import CustomerFormModal from '../components/customers/CustomerFormModal';
+import Toast from '../components/ui/Toast';
+import DashboardLayout from '../layouts/DashboardLayout';
+import customerService from '../services/customerService';
+import { getBalanceBadge } from '../utils/transactions';
+
+const DEFAULT_STATS = {
+  totalAll: 0,
+  withEmail: 0,
+  withAddress: 0,
+  withNotes: 0,
+  recent30d: 0,
+};
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function getPageNumbers(currentPage, totalPages) {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  if (start > 2) pages.push('...');
+  for (let i = start; i <= end; i += 1) pages.push(i);
+  if (end < totalPages - 1) pages.push('...');
+  pages.push(totalPages);
+  return pages;
+}
+
+function StatCard({ icon: Icon, label, value, accent }) {
+  return (
+    <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 py-3.5 shadow-xs flex items-center gap-3.5">
+      <div
+        className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+        style={{ background: `${accent}14`, color: accent }}
+      >
+        <Icon size={18} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[20px] font-bold leading-tight text-[#1A1A1A]">{value}</p>
+        <p className="text-[12px] text-[#78716C] truncate">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+export default function CustomersPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [customers, setCustomers] = useState([]);
+  const [stats, setStats] = useState(DEFAULT_STATS);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const [loading, setLoading] = useState(true);
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState('');
+
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [dateRange, setDateRange] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(8);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const [showModal, setShowModal] = useState(false);
+  const [editCustomer, setEditCustomer] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const [toast, setToast] = useState(() =>
+    location.state?.toast ? { message: location.state.toast, type: 'success' } : null
+  );
+
+  // Clear router state toast once read so refreshes don't replay it
+  useEffect(() => {
+    if (location.state?.toast) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.pathname, location.state, navigate]);
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Fetch paginated customers from API
+  useEffect(() => {
+    let cancelled = false;
+
+    customerService
+      .getAll({
+        search: debouncedSearch,
+        filter,
+        dateRange,
+        sort,
+        page,
+        limit,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setCustomers(res.data.customers || []);
+        setTotal(res.data.total ?? res.data.count ?? 0);
+        setTotalPages(res.data.totalPages || 1);
+        setStats(res.data.stats || DEFAULT_STATS);
+        setFetchError('');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setFetchError(err.response?.data?.message || 'Failed to load customers. Please try again.');
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setLoading(false);
+        setFetching(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, filter, dateRange, sort, page, limit, refreshTick]);
+
+  const hasActiveFilters =
+    Boolean(searchInput.trim()) || filter !== 'all' || dateRange !== 'all' || sort !== 'newest';
+
+  const triggerReload = () => {
+    setFetching(true);
+    setRefreshTick((t) => t + 1);
+  };
+
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setDebouncedSearch('');
+    setFilter('all');
+    setDateRange('all');
+    setSort('newest');
+    setPage(1);
+    setFetching(true);
+  };
+
+  const handleSaved = (_savedCustomer, isEdit) => {
+    setShowModal(false);
+    setEditCustomer(null);
+    if (!isEdit) setPage(1);
+    triggerReload();
+    setToast({
+      message: isEdit ? 'Customer updated successfully.' : 'Customer added successfully.',
+      type: 'success',
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    try {
+      await customerService.delete(deleteTarget._id);
+      const deletingLastOnPage = customers.length === 1 && page > 1;
+      setDeleteTarget(null);
+      if (deletingLastOnPage) {
+        setPage((p) => p - 1);
+      }
+      triggerReload();
+      setToast({ message: 'Customer deleted successfully.', type: 'success' });
+    } catch (err) {
+      setToast({
+        message: err.response?.data?.message || 'Failed to delete customer.',
+        type: 'error',
+      });
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const startItem = total === 0 ? 0 : (page - 1) * limit + 1;
+  const endItem = Math.min(total, page * limit);
+
+  return (
+    <DashboardLayout breadcrumb="Customers">
+      <div className="space-y-5">
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">Customers</h1>
+            <p className="text-[13.5px] text-[#57534E] mt-0.5">
+              {stats.totalAll > 0
+                ? `${stats.totalAll} customer${stats.totalAll === 1 ? '' : 's'} registered in your Khata`
+                : 'Add and manage your customers in one place'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setEditCustomer(null);
+              setShowModal(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-white font-semibold text-[14px] rounded-xl shadow-sm transition hover:brightness-105 cursor-pointer self-start sm:self-auto"
+            style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+          >
+            <Plus size={16} />
+            Add Customer
+          </button>
+        </div>
+
+        {/* Summary Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <StatCard icon={Users} label="Total Customers" value={loading ? '—' : stats.totalAll} accent="#047857" />
+          <StatCard icon={Calendar} label="Added (30 Days)" value={loading ? '—' : stats.recent30d} accent="#312E81" />
+          <StatCard icon={Mail} label="With Email" value={loading ? '—' : stats.withEmail} accent="#0F766E" />
+          <StatCard icon={MapPin} label="With Address" value={loading ? '—' : stats.withAddress} accent="#B45309" />
+        </div>
+
+        {/* Search, Filter & Sort Bar */}
+        <div className="bg-white rounded-2xl border border-[#EDEBE8] p-4 shadow-xs space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            {/* Search */}
+            <div className="md:col-span-5 relative">
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E]" />
+              <input
+                type="text"
+                aria-label="Search customers"
+                placeholder="Search by name, phone, or email…"
+                value={searchInput}
+                onChange={(e) => {
+                  setSearchInput(e.target.value);
+                  setPage(1);
+                  setFetching(true);
+                }}
+                className="w-full pl-10 pr-9 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] placeholder:text-[#A8A29E] outline-none transition focus:bg-white focus:border-[#047857] focus:ring-3 focus:ring-[#047857]/10"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchInput('');
+                    setDebouncedSearch('');
+                    setPage(1);
+                    setFetching(true);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8A29E] hover:text-[#57534E]"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
+            {/* Contact Filter */}
+            <div className="md:col-span-3 relative">
+              <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <select
+                aria-label="Filter customers by details"
+                value={filter}
+                onChange={(e) => {
+                  setFilter(e.target.value);
+                  setPage(1);
+                  setFetching(true);
+                }}
+                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+              >
+                <option value="all">All Customers</option>
+                <option value="with_phone">Has Phone</option>
+                <option value="missing_phone">Missing Phone</option>
+                <option value="with_email">Has Email</option>
+                <option value="missing_email">Missing Email</option>
+                <option value="with_address">Has Address</option>
+                <option value="with_notes">Has Notes</option>
+              </select>
+            </div>
+
+            {/* Date Added Filter */}
+            <div className="md:col-span-2 relative">
+              <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <select
+                aria-label="Filter customers by date added"
+                value={dateRange}
+                onChange={(e) => {
+                  setDateRange(e.target.value);
+                  setPage(1);
+                  setFetching(true);
+                }}
+                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+              >
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="7d">Last 7 Days</option>
+                <option value="30d">Last 30 Days</option>
+              </select>
+            </div>
+
+            {/* Sort */}
+            <div className="md:col-span-2 relative">
+              <ArrowUpDown size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <select
+                aria-label="Sort customers"
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value);
+                  setPage(1);
+                  setFetching(true);
+                }}
+                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="name_asc">Name (A–Z)</option>
+                <option value="name_desc">Name (Z–A)</option>
+              </select>
+            </div>
+          </div>
+
+          {hasActiveFilters && (
+            <div className="flex items-center justify-between pt-1 text-[12.5px] text-[#78716C]">
+              <span>
+                Showing <strong className="text-[#1A1A1A]">{total}</strong> matching result{total === 1 ? '' : 's'}
+              </span>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1.5 font-semibold text-[#047857] hover:underline"
+              >
+                <RotateCcw size={13} />
+                Reset filters
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Main Content */}
+        {loading ? (
+          <div className="bg-white rounded-2xl border border-[#EDEBE8] py-20 flex flex-col items-center justify-center gap-3">
+            <Loader2 size={28} className="animate-spin text-[#047857]" />
+            <p className="text-[13px] text-[#78716C]">Loading customers…</p>
+          </div>
+        ) : fetchError ? (
+          <div className="bg-white rounded-2xl border border-red-200 py-14 px-6 text-center">
+            <p className="text-[15px] font-semibold text-[#1A1A1A] mb-1">Could not load customers</p>
+            <p className="text-[13px] text-[#78716C] mb-5">{fetchError}</p>
+            <button
+              type="button"
+              onClick={triggerReload}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold text-white"
+              style={{ background: '#047857' }}
+            >
+              <RotateCcw size={14} />
+              Try Again
+            </button>
+          </div>
+        ) : customers.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-[#EDEBE8] py-14 px-6 text-center shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] flex items-center justify-center mx-auto mb-4">
+              <BookOpen size={26} className="text-[#047857]" strokeWidth={1.75} />
+            </div>
+            <h3 className="text-[18px] font-bold text-[#1A1A1A] mb-1.5">
+              {hasActiveFilters ? 'No matching customers found' : 'No customers yet'}
+            </h3>
+            <p className="text-[13.5px] text-[#78716C] max-w-sm mx-auto mb-6 leading-relaxed">
+              {hasActiveFilters
+                ? 'Try clearing or adjusting your search and filter options.'
+                : 'Add your first customer to start managing profiles, contact details, and ledgers.'}
+            </p>
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13.5px] font-semibold border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3] transition"
+              >
+                <RotateCcw size={14} />
+                Clear Filters
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditCustomer(null);
+                  setShowModal(true);
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-white font-semibold text-[14px] rounded-xl transition hover:brightness-105"
+                style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+              >
+                <Plus size={15} />
+                Add First Customer
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className={`space-y-4 transition-opacity ${fetching ? 'opacity-65' : 'opacity-100'}`}>
+            {/* Desktop Table */}
+            <div className="hidden md:block bg-white rounded-2xl border border-[#EDEBE8] shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-[#F5F5F3] bg-[#FAFAF9]">
+                      {['Customer', 'Phone', 'Email', 'Balance', 'Created', 'Actions'].map((h, idx) => (
+                        <th
+                          key={h}
+                          className={`px-5 py-3.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#78716C] ${
+                            idx === 5 ? 'text-right' : 'text-left'
+                          }`}
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customers.map((c, i) => {
+                      const balanceBadge = getBalanceBadge(c.outstandingBalance);
+                      return (
+                      <tr
+                        key={c._id}
+                        onClick={() => navigate(`/customers/${c._id}`)}
+                        className={`cursor-pointer transition-colors hover:bg-[#F9F9F8] ${
+                          i < customers.length - 1 ? 'border-b border-[#F5F5F3]' : ''
+                        }`}
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white flex-shrink-0"
+                              style={{ background: 'linear-gradient(135deg, #047857, #059669)' }}
+                            >
+                              {c.name?.charAt(0)?.toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[14px] font-semibold text-[#1A1A1A] truncate max-w-[200px]">
+                                {c.name}
+                              </p>
+                              {(c.address || c.notes) && (
+                                <p className="text-[11.5px] text-[#78716C] truncate max-w-[200px]">
+                                  {c.address || c.notes}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          {c.phone ? (
+                            <span className="text-[13.5px] text-[#57534E] inline-flex items-center gap-1.5">
+                              <Phone size={13} className="text-[#047857]" />
+                              +91 {c.phone}
+                            </span>
+                          ) : (
+                            <span className="text-[13px] text-[#C4C0BB]">—</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span className={`text-[13.5px] ${c.email ? 'text-[#57534E]' : 'text-[#C4C0BB]'}`}>
+                            {c.email || '—'}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <span
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-bold border"
+                            style={{
+                              background: balanceBadge.bg,
+                              color: balanceBadge.color,
+                              borderColor: balanceBadge.border,
+                            }}
+                          >
+                            {balanceBadge.label}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <span className="text-[12.5px] text-[#78716C]">{formatDate(c.createdAt)}</span>
+                        </td>
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/customers/${c._id}`);
+                              }}
+                              title="View details"
+                              aria-label={`View ${c.name}`}
+                              className="p-2 rounded-lg text-[#57534E] hover:bg-[#F5F5F3] hover:text-[#1A1A1A] transition"
+                            >
+                              <Eye size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditCustomer(c);
+                                setShowModal(true);
+                              }}
+                              title="Edit customer"
+                              aria-label={`Edit ${c.name}`}
+                              className="p-2 rounded-lg text-[#047857] bg-[#ECFDF5] hover:bg-[#D1FAE5] transition"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteTarget(c);
+                              }}
+                              title="Delete customer"
+                              aria-label={`Delete ${c.name}`}
+                              className="p-2 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-3">
+              {customers.map((c) => {
+                const balanceBadge = getBalanceBadge(c.outstandingBalance);
+                return (
+                <div
+                  key={c._id}
+                  onClick={() => navigate(`/customers/${c._id}`)}
+                  className="bg-white rounded-2xl border border-[#EDEBE8] p-4 shadow-xs space-y-3 cursor-pointer active:scale-[0.99] transition"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className="w-10 h-10 rounded-full flex items-center justify-center text-[14px] font-bold text-white flex-shrink-0"
+                        style={{ background: 'linear-gradient(135deg, #047857, #059669)' }}
+                      >
+                        {c.name?.charAt(0)?.toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-[15px] font-bold text-[#1A1A1A] truncate">{c.name}</h3>
+                        <p className="text-[13px] text-[#57534E] flex items-center gap-1 mt-0.5">
+                          <Phone size={12} className={c.phone ? 'text-[#047857]' : 'text-[#A8A29E]'} />
+                          {c.phone ? `+91 ${c.phone}` : 'No phone number'}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap"
+                      style={{
+                        background: balanceBadge.bg,
+                        color: balanceBadge.color,
+                        borderColor: balanceBadge.border,
+                      }}
+                    >
+                      {balanceBadge.label}
+                    </span>
+                  </div>
+
+                  {(c.email || c.address || c.notes) && (
+                    <div className="text-[12.5px] text-[#57534E] space-y-1 pt-2 border-t border-[#F5F5F3]">
+                      {c.email && (
+                        <p className="flex items-center gap-1.5 truncate">
+                          <Mail size={12} className="text-[#A8A29E] flex-shrink-0" />
+                          <span className="truncate">{c.email}</span>
+                        </p>
+                      )}
+                      {c.address && (
+                        <p className="flex items-center gap-1.5 truncate">
+                          <MapPin size={12} className="text-[#A8A29E] flex-shrink-0" />
+                          <span className="truncate">{c.address}</span>
+                        </p>
+                      )}
+                      {c.notes && <p className="text-[#78716C] line-clamp-1">{c.notes}</p>}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-2 border-t border-[#F5F5F3]">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/customers/${c._id}`);
+                      }}
+                      className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4] flex items-center justify-center gap-1.5"
+                    >
+                      <Eye size={13} /> View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditCustomer(c);
+                        setShowModal(true);
+                      }}
+                      className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-[#ECFDF5] text-[#047857] flex items-center justify-center gap-1.5"
+                    >
+                      <Pencil size={13} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTarget(c);
+                      }}
+                      className="py-2 px-3 rounded-xl text-[12.5px] font-semibold bg-red-50 text-red-600 flex items-center justify-center"
+                      aria-label={`Delete ${c.name}`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+                );
+              })}
+            </div>
+
+            {/* Pagination Bar */}
+            <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center justify-between sm:justify-start gap-4 text-[12.5px] text-[#78716C]">
+                <span>
+                  Showing <strong className="text-[#1A1A1A]">{startItem}–{endItem}</strong> of{' '}
+                  <strong className="text-[#1A1A1A]">{total}</strong> customer{total === 1 ? '' : 's'}
+                </span>
+                <label className="inline-flex items-center gap-1.5">
+                  <span>Rows:</span>
+                  <select
+                    aria-label="Customers per page"
+                    value={limit}
+                    onChange={(e) => {
+                      setLimit(Number(e.target.value));
+                      setPage(1);
+                      setFetching(true);
+                    }}
+                    className="px-2 py-1 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] text-[12.5px] outline-none focus:border-[#047857]"
+                  >
+                    {[8, 12, 20, 50].map((size) => (
+                      <option key={size} value={size}>{size}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-center sm:justify-end gap-1.5">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => {
+                    setPage((p) => Math.max(1, p - 1));
+                    setFetching(true);
+                  }}
+                  aria-label="Previous page"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                >
+                  <ChevronLeft size={14} />
+                  Prev
+                </button>
+
+                {getPageNumbers(page, totalPages).map((item, idx) =>
+                  item === '...' ? (
+                    <span key={`ellipsis-${idx}`} className="px-2 text-[12.5px] text-[#A8A29E]">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => {
+                        if (item !== page) {
+                          setPage(item);
+                          setFetching(true);
+                        }
+                      }}
+                      className={`min-w-8 h-8 px-2 rounded-lg text-[12.5px] font-semibold transition ${
+                        item === page
+                          ? 'text-white shadow-xs'
+                          : 'text-[#57534E] hover:bg-[#F5F5F3] border border-transparent'
+                      }`}
+                      style={item === page ? { background: '#047857' } : undefined}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => {
+                    setPage((p) => Math.min(totalPages, p + 1));
+                    setFetching(true);
+                  }}
+                  aria-label="Next page"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                >
+                  Next
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <CustomerFormModal
+          customer={editCustomer}
+          onClose={() => {
+            setShowModal(false);
+            setEditCustomer(null);
+          }}
+          onSaved={handleSaved}
+        />
+      )}
+
+      <ConfirmDeleteModal
+        customer={deleteTarget}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => {
+          if (!deleteLoading) setDeleteTarget(null);
+        }}
+        loading={deleteLoading}
+      />
+
+      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+    </DashboardLayout>
+  );
+}

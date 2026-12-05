@@ -1,0 +1,231 @@
+import { Bell, CheckCheck, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import DashboardLayout from '../layouts/DashboardLayout';
+import notificationService from '../services/notificationService';
+import { formatISTDateTime } from '../utils/reminders';
+
+const TYPE_LABELS = {
+  all: 'All Notifications',
+  today_reminder: "Today's Reminders",
+  upcoming_reminder: 'Upcoming Reminders',
+  overdue_alert: 'Overdue Alerts',
+  payment_received: 'Payments Received',
+  reminder_completed: 'Completed Reminders',
+  morning_summary: 'Morning Summaries',
+  noon_summary: 'Noon Summaries',
+};
+
+export default function NotificationsPage() {
+  const navigate = useNavigate();
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    notificationService
+      .getAll({ unreadOnly: unreadOnly ? 'true' : undefined, type: typeFilter, page, limit: 15 })
+      .then((res) => {
+        if (cancelled) return;
+        setNotifications(res.data.notifications || []);
+        setUnreadCount(res.data.unreadCount || 0);
+        setTotal(res.data.total || 0);
+        setTotalPages(res.data.totalPages || 1);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [unreadOnly, typeFilter, page, refreshTick]);
+
+  const handleMarkRead = async (n) => {
+    if (!n.isRead) {
+      await notificationService.markAsRead(n._id);
+      setRefreshTick((t) => t + 1);
+    }
+  };
+
+  const handleMarkAll = async () => {
+    await notificationService.markAllAsRead();
+    setRefreshTick((t) => t + 1);
+  };
+
+  return (
+    <DashboardLayout breadcrumb="Notifications">
+      <div className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">Notification Center</h1>
+            <p className="text-[13.5px] text-[#57534E] mt-0.5">
+              {unreadCount > 0
+                ? `${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}`
+                : 'All notifications are read'}
+            </p>
+          </div>
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAll}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition self-start sm:self-auto"
+            >
+              <CheckCheck size={16} />
+              Mark All as Read
+            </button>
+          )}
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#EDEBE8] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setUnreadOnly(false);
+                setPage(1);
+                setLoading(true);
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-[13px] font-semibold ${
+                !unreadOnly ? 'bg-[#047857] text-white' : 'bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4]'
+              }`}
+            >
+              All ({total})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setUnreadOnly(true);
+                setPage(1);
+                setLoading(true);
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-[13px] font-semibold ${
+                unreadOnly ? 'bg-[#047857] text-white' : 'bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4]'
+              }`}
+            >
+              Unread ({unreadCount})
+            </button>
+          </div>
+
+          <select
+            value={typeFilter}
+            onChange={(e) => {
+              setTypeFilter(e.target.value);
+              setPage(1);
+              setLoading(true);
+            }}
+            className="px-3 py-2 rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[13px] text-[#1A1A1A] outline-none"
+          >
+            {Object.entries(TYPE_LABELS).map(([val, label]) => (
+              <option key={val} value={val}>{label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#EDEBE8] shadow-xs overflow-hidden">
+          {loading ? (
+            <div className="py-20 flex items-center justify-center">
+              <Loader2 size={26} className="animate-spin text-[#047857]" />
+            </div>
+          ) : notifications.length === 0 ? (
+            <div className="py-16 px-6 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-[#ECFDF5] flex items-center justify-center mx-auto mb-3">
+                <Bell size={22} className="text-[#047857]" />
+              </div>
+              <p className="text-[15px] font-bold text-[#1A1A1A]">No notifications</p>
+              <p className="text-[13px] text-[#78716C] mt-1">
+                Payment alerts, today&apos;s reminders, and overdue notifications will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#F5F5F3]">
+              {notifications.map((n) => (
+                <div
+                  key={n._id}
+                  className={`px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+                    n.isRead ? 'bg-white' : 'bg-[#ECFDF5]/40'
+                  }`}
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 ${
+                        n.isRead ? 'bg-[#E7E5E4]' : 'bg-[#047857]'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-[14px] font-bold text-[#1A1A1A]">{n.title}</p>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F5F5F4] text-[#57534E]">
+                          {TYPE_LABELS[n.type] || n.type}
+                        </span>
+                      </div>
+                      <p className="text-[13px] text-[#57534E] mt-0.5">{n.description}</p>
+                      <p className="text-[11.5px] text-[#A8A29E] mt-1">{formatISTDateTime(n.createdAt)}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {n.customer?._id && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/customers/${n.customer._id}`)}
+                        className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#FAFAF9] border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3]"
+                      >
+                        View Customer
+                      </button>
+                    )}
+                    {!n.isRead && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkRead(n)}
+                        className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
+                      >
+                        Mark Read
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {totalPages > 1 && (
+            <div className="px-5 py-3 border-t border-[#F5F5F3] flex items-center justify-between text-[12.5px] text-[#78716C]">
+              <span>Page {page} of {totalPages}</span>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => {
+                    setPage((p) => Math.max(1, p - 1));
+                    setLoading(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] disabled:opacity-40"
+                >
+                  <ChevronLeft size={13} /> Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => {
+                    setPage((p) => Math.min(totalPages, p + 1));
+                    setLoading(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] disabled:opacity-40"
+                >
+                  Next <ChevronRight size={13} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}
