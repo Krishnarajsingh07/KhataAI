@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from '../../i18n/language-context';
 import reminderService from '../../services/reminderService';
 import {
   REMINDER_CHANNEL_MAP,
@@ -32,6 +33,7 @@ export default function ReminderDetailModal({
   onUpdated,
   onDelete,
 }) {
+  const { t } = useTranslation();
   const [messageText, setMessageText] = useState(reminder?.message || '');
   const [busyAction, setBusyAction] = useState('');
   const [infoNotice, setInfoNotice] = useState('');
@@ -53,13 +55,33 @@ export default function ReminderDetailModal({
     ? buildSafeWhatsAppUrl(reminder.contactAvailability.phone, messageText)
     : null;
 
+  const statusLabel = {
+    scheduled: t('reminders.statusScheduled'),
+    pending: t('reminders.statusPending'),
+    sent: t('reminders.statusSent'),
+    completed: t('reminders.statusCompleted'),
+    cancelled: t('reminders.statusCancelled'),
+    failed: t('reminders.statusFailed'),
+  };
+  const typeLabel = {
+    payment_reminder: t('reminders.typePaymentReminder'),
+    overdue_reminder: t('reminders.typeOverdueReminder'),
+    follow_up: t('reminders.typeFollowUp'),
+  };
+  const channelLabel = {
+    in_app: t('reminders.channelInAppFull'),
+    whatsapp: t('reminders.channelWhatsApp'),
+    sms: t('reminders.channelSmsFull'),
+    email: t('reminders.channelEmailFull'),
+  };
+
   const handleComplete = async () => {
     setBusyAction('complete');
     try {
       const res = await reminderService.complete(reminder._id);
-      onUpdated(res.data.reminder, 'Reminder marked as completed.');
+      onUpdated(res.data.reminder, t('reminders.toastCompleted'));
     } catch (err) {
-      setInfoNotice(err.response?.data?.message || 'Could not complete reminder.');
+      setInfoNotice(err.response?.data?.message || t('reminders.errorComplete'));
     } finally {
       setBusyAction('');
     }
@@ -69,9 +91,9 @@ export default function ReminderDetailModal({
     setBusyAction('cancel');
     try {
       const res = await reminderService.cancel(reminder._id);
-      onUpdated(res.data.reminder, 'Reminder cancelled.');
+      onUpdated(res.data.reminder, t('reminders.toastCancelled'));
     } catch (err) {
-      setInfoNotice(err.response?.data?.message || 'Could not cancel reminder.');
+      setInfoNotice(err.response?.data?.message || t('reminders.errorCancel'));
     } finally {
       setBusyAction('');
     }
@@ -90,13 +112,13 @@ export default function ReminderDetailModal({
         window.open(delivery.whatsappUrl, '_blank', 'noopener,noreferrer');
         onUpdated(
           { ...reminder, deliveryStatus: res.data.deliveryStatus, message: messageText },
-          'WhatsApp message opened for your review.'
+          t('reminders.toastWhatsAppOpened')
         );
       } else {
-        setInfoNotice(delivery.reason || 'Template prepared.');
+        setInfoNotice(delivery.reason || t('reminders.templatePrepared'));
       }
     } catch (err) {
-      setInfoNotice(err.response?.data?.message || 'Failed to prepare message.');
+      setInfoNotice(err.response?.data?.message || t('reminders.errorPrepare'));
     } finally {
       setBusyAction('');
     }
@@ -121,7 +143,7 @@ export default function ReminderDetailModal({
           <div>
             <div className="flex items-center gap-2">
               <h3 id="reminder-detail-title" className="text-[17px] font-bold text-[#1A1A1A]">
-                {cust.name || 'Customer Reminder'}
+                {cust.name || t('reminders.detailTitleFallback')}
               </h3>
               <span
                 className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
@@ -131,17 +153,17 @@ export default function ReminderDetailModal({
                   borderColor: statusMeta.border,
                 }}
               >
-                {statusMeta.label}
+                {statusLabel[reminder.status] || statusMeta.label}
               </span>
             </div>
             <p className="text-[12px] text-[#78716C] mt-0.5">
-              {REMINDER_TYPE_MAP[reminder.reminderType]} · {REMINDER_CHANNEL_MAP[reminder.channel]}
+              {typeLabel[reminder.reminderType] || REMINDER_TYPE_MAP[reminder.reminderType]} · {channelLabel[reminder.channel] || REMINDER_CHANNEL_MAP[reminder.channel]}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close details"
+            aria-label={t('reminders.closeDetailsAria')}
             className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#F5F5F3] text-[#78716C] hover:bg-[#E7E5E4]"
           >
             <X size={16} />
@@ -153,7 +175,11 @@ export default function ReminderDetailModal({
           {reminder.isOverdue && (
             <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-[12.5px] font-semibold text-red-700">
               <AlertCircle size={15} />
-              <span>Overdue by {reminder.overdueDays} day{reminder.overdueDays === 1 ? '' : 's'}</span>
+              <span>
+                {reminder.overdueDays === 1
+                  ? t('reminders.overdueByOne', { count: reminder.overdueDays })
+                  : t('reminders.overdueByMany', { count: reminder.overdueDays })}
+              </span>
             </div>
           )}
 
@@ -166,13 +192,13 @@ export default function ReminderDetailModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-[#FAFAF9] border border-[#EDEBE8] p-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
-                Reminder Amount
+                {t('reminders.reminderAmount')}
               </p>
               <p className="text-[18px] font-bold text-[#1A1A1A] mt-0.5">{formatINR(reminder.amount)}</p>
             </div>
             <div className="rounded-xl bg-[#FAFAF9] border border-[#EDEBE8] p-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
-                Remaining Balance
+                {t('reminders.remainingBalance')}
               </p>
               <p className="text-[18px] font-bold text-[#C2410C] mt-0.5">
                 {formatINR(reminder.remainingBalance)}
@@ -183,11 +209,11 @@ export default function ReminderDetailModal({
           <div className="grid grid-cols-2 gap-3 text-[12.5px] text-[#57534E]">
             <div className="flex items-center gap-2">
               <Calendar size={14} className="text-[#047857]" />
-              <span>Due: <strong>{formatISTDate(reminder.dueDate)}</strong></span>
+              <span>{t('reminders.dueLabel')} <strong>{formatISTDate(reminder.dueDate)}</strong></span>
             </div>
             <div className="flex items-center gap-2">
               <Clock size={14} className="text-[#312E81]" />
-              <span>Scheduled: <strong>{formatISTDateTime(reminder.scheduledAt)}</strong></span>
+              <span>{t('reminders.scheduledLabel')} <strong>{formatISTDateTime(reminder.scheduledAt)}</strong></span>
             </div>
           </div>
 
@@ -197,20 +223,20 @@ export default function ReminderDetailModal({
               <Phone size={13} className={reminder.contactAvailability?.hasPhone ? 'text-[#047857]' : 'text-[#A8A29E]'} />
               {reminder.contactAvailability?.hasPhone
                 ? `+91 ${reminder.contactAvailability.phone}`
-                : 'Phone number not available'}
+                : t('reminders.phoneNumberNotAvailableTitle')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Mail size={13} className={reminder.contactAvailability?.hasEmail ? 'text-[#047857]' : 'text-[#A8A29E]'} />
               {reminder.contactAvailability?.hasEmail
                 ? reminder.contactAvailability.email
-                : 'Email not available'}
+                : t('reminders.emailNotAvailable')}
             </span>
           </div>
 
           {/* Editable message preview before sending */}
           <div>
             <label htmlFor="detail-msg" className="block text-[12px] font-semibold text-[#57534E] mb-1.5">
-              Message Preview (editable before sending)
+              {t('reminders.messagePreviewLabel')}
             </label>
             <textarea
               id="detail-msg"
@@ -220,7 +246,7 @@ export default function ReminderDetailModal({
               className="w-full px-3.5 py-2.5 text-[13px] rounded-xl border border-[#E7E5E4] bg-white text-[#1A1A1A] outline-none focus:border-[#047857] resize-none"
             />
             <p className="text-[11px] text-[#78716C] mt-1">
-              Delivery status: <strong className="capitalize">{reminder.deliveryStatus?.replace('_', ' ')}</strong>
+              {t('reminders.deliveryStatusLabel')} <strong className="capitalize">{reminder.deliveryStatus?.replace('_', ' ')}</strong>
             </p>
           </div>
 
@@ -234,18 +260,18 @@ export default function ReminderDetailModal({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] hover:bg-[#D1FAE5] transition"
               >
                 <MessageCircle size={14} />
-                Review &amp; Open WhatsApp
+                {t('reminders.reviewOpenWhatsApp')}
                 <ExternalLink size={12} />
               </button>
             ) : (
               <button
                 type="button"
                 disabled
-                title="Phone number not available"
+                title={t('reminders.phoneNumberNotAvailableTitle')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold bg-[#F5F5F4] text-[#A8A29E] cursor-not-allowed"
               >
                 <MessageCircle size={14} />
-                WhatsApp Unavailable
+                {t('reminders.whatsappUnavailable')}
               </button>
             )}
 
@@ -262,7 +288,7 @@ export default function ReminderDetailModal({
                   ) : (
                     <CheckCircle2 size={14} />
                   )}
-                  Mark Completed
+                  {t('reminders.markCompleted')}
                 </button>
                 <button
                   type="button"
@@ -271,7 +297,7 @@ export default function ReminderDetailModal({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3] transition"
                 >
                   <Ban size={14} />
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </>
             )}
@@ -286,7 +312,7 @@ export default function ReminderDetailModal({
             onClick={() => onDelete(reminder)}
             className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-red-600 hover:underline"
           >
-            <Trash2 size={14} /> Delete
+            <Trash2 size={14} /> {t('common.delete')}
           </button>
           <div className="flex items-center gap-2">
             {isActive && (
@@ -295,7 +321,7 @@ export default function ReminderDetailModal({
                 onClick={() => onEdit(reminder)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-[12.5px] font-semibold bg-white border border-[#E7E5E4] text-[#1A1A1A] hover:bg-[#F5F5F3]"
               >
-                <Pencil size={13} /> Edit
+                <Pencil size={13} /> {t('common.edit')}
               </button>
             )}
             <button
@@ -303,7 +329,7 @@ export default function ReminderDetailModal({
               onClick={onClose}
               className="px-4 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#1A1A1A] text-white"
             >
-              Close
+              {t('common.close')}
             </button>
           </div>
         </div>

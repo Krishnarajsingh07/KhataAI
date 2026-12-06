@@ -1,10 +1,12 @@
 import { Loader2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputField from '../ui/InputField';
+import { useTranslation } from '../../i18n/language-context';
 import customerService from '../../services/customerService';
 import { normalizeEmail, normalizeIndianPhone, validateCustomerForm } from '../../utils/validators';
 
 export default function CustomerFormModal({ customer, onClose, onSaved }) {
+  const { t } = useTranslation();
   const isEdit = Boolean(customer);
   const [form, setForm] = useState({
     name: customer?.name || '',
@@ -34,7 +36,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const fieldErrors = validateCustomerForm(form);
+    const fieldErrors = validateCustomerForm(form, t);
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
       return;
@@ -55,7 +57,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
         : await customerService.create(payload);
       onSaved(res.data.customer, isEdit);
     } catch (err) {
-      setServerError(err.response?.data?.message || 'An error occurred. Please try again.');
+      setServerError(err.response?.data?.message || t('customers.serverError'));
     } finally {
       setLoading(false);
     }
@@ -77,17 +79,17 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#F5F5F3]">
           <div>
             <h3 id="customer-modal-title" className="text-[17px] font-bold text-[#1A1A1A]">
-              {isEdit ? 'Edit Customer' : 'Add New Customer'}
+              {isEdit ? t('customers.modalEditTitle') : t('customers.modalAddTitle')}
             </h3>
             <p className="text-[12px] text-[#78716C] mt-0.5">
-              {isEdit ? 'Update contact details and ledger notes' : 'Create a customer profile for your Khata'}
+              {isEdit ? t('customers.modalEditSubtitle') : t('customers.modalAddSubtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            aria-label="Close modal"
+            aria-label={t('customers.closeModalAria')}
             className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#F5F5F3] text-[#78716C] hover:bg-[#E7E5E4] transition disabled:opacity-50"
           >
             <X size={16} />
@@ -109,10 +111,10 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
             id="customer-name"
             name="name"
             type="text"
-            label="Full Name *"
+            label={t('customers.labelFullName')}
             value={form.name}
             onChange={handleChange}
-            placeholder="Ramesh Kumar"
+            placeholder={t('customers.placeholderName')}
             maxLength={100}
             autoFocus
             error={errors.name}
@@ -121,7 +123,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="customer-phone" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Phone Number (optional)
+                {t('customers.labelPhoneOptional')}
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#78716C] select-none">
@@ -150,10 +152,10 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
               id="customer-email"
               name="email"
               type="email"
-              label="Email (optional)"
+              label={t('customers.labelEmailOptional')}
               value={form.email}
               onChange={handleChange}
-              placeholder="ramesh@example.com"
+              placeholder={t('customers.placeholderEmail')}
               error={errors.email}
             />
           </div>
@@ -162,10 +164,10 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
             id="customer-address"
             name="address"
             type="text"
-            label="Address (optional)"
+            label={t('customers.labelAddressOptional')}
             value={form.address}
             onChange={handleChange}
-            placeholder="Shop No. 12, Main Market, Jaipur"
+            placeholder={t('customers.placeholderAddress')}
             maxLength={500}
             error={errors.address}
           />
@@ -173,7 +175,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label htmlFor="customer-notes" className="block text-[12.5px] font-semibold text-[#57534E]">
-                Notes (optional)
+                {t('customers.labelNotesOptional')}
               </label>
               <span className="text-[11px] text-[#A8A29E]">{form.notes.length}/1000</span>
             </div>
@@ -182,7 +184,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
               name="notes"
               value={form.notes}
               onChange={handleChange}
-              placeholder="Payment terms, preferred reminder time, or landmarks…"
+              placeholder={t('customers.placeholderNotes')}
               rows={3}
               maxLength={1000}
               className={`w-full px-4 py-3 text-[14px] rounded-xl border outline-none transition-all resize-none ${
@@ -202,7 +204,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
               disabled={loading}
               className="flex-1 py-3 text-[13.5px] font-semibold rounded-xl border border-[#E7E5E4] text-[#57534E] bg-white hover:bg-[#F5F5F3] transition disabled:opacity-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -211,7 +213,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
               style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
             >
               {loading && <Loader2 size={15} className="animate-spin" />}
-              {loading ? 'Saving…' : isEdit ? 'Update Customer' : 'Add Customer'}
+              {loading ? t('customers.saving') : isEdit ? t('customers.updateCustomer') : t('customers.addCustomer')}
             </button>
           </div>
         </form>

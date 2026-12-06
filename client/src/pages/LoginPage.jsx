@@ -2,6 +2,7 @@ import { Apple, Eye, EyeOff, KeyRound, Loader2, Smartphone, User, X } from 'luci
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
+import { useTranslation } from '../i18n/language-context';
 import { validateLoginForm } from '../utils/validators';
 
 const RUST = '#A23E22';
@@ -36,6 +37,7 @@ function GoogleIcon() {
 // ─── OTP Modal ─────────────────────────────────────────────────────────────
 
 function OTPModal({ phone, onClose }) {
+  const { t } = useTranslation();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState(28);
   const refs = useRef([]);
@@ -43,8 +45,8 @@ function OTPModal({ phone, onClose }) {
 
   useEffect(() => {
     if (countdown <= 0) return;
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [countdown]);
 
   const handleChange = (i, val) => {
@@ -81,7 +83,7 @@ function OTPModal({ phone, onClose }) {
       style={{ background: 'rgba(15,40,40,0.35)', backdropFilter: 'blur(6px)' }}>
       <div className="relative w-full max-w-[456px] rounded-2xl border border-white/70 shadow-2xl px-8 py-8"
         style={{ background: 'rgba(232,236,236,0.94)' }}>
-        <button type="button" onClick={onClose} aria-label="Close"
+        <button type="button" onClick={onClose} aria-label={t('common.close')}
           className="absolute top-5 right-5" style={{ color: INK }}>
           <X size={24} />
         </button>
@@ -98,10 +100,10 @@ function OTPModal({ phone, onClose }) {
           </svg>
         </div>
 
-        <h2 className="text-center text-[28px] font-semibold" style={{ color: '#14213D' }}>Verify Your Number</h2>
+        <h2 className="text-center text-[28px] font-semibold" style={{ color: '#14213D' }}>{t('auth.verifyNumber')}</h2>
         <p className="text-center text-[15px] mt-2" style={{ color: INK }}>
-          Enter the 6-digit code sent to +91 {phone || '98765 XXXXX'}{' '}
-          <button type="button" onClick={onClose} className="underline" style={{ color: '#1D6FD1' }}>Edit</button>
+          {t('auth.otpSentTo', { phone: phone || '98765 XXXXX' })}{' '}
+          <button type="button" onClick={onClose} className="underline" style={{ color: '#1D6FD1' }}>{t('common.edit')}</button>
         </p>
 
         <div className="flex justify-center gap-2.5 my-6">
@@ -114,7 +116,7 @@ function OTPModal({ phone, onClose }) {
               maxLength={1}
               value={digit}
               autoFocus={i === 0}
-              aria-label={`Digit ${i + 1}`}
+              aria-label={t('auth.digit', { n: i + 1 })}
               onChange={(e) => handleChange(i, e.target.value)}
               onKeyDown={(e) => handleKeyDown(i, e)}
               onPaste={handlePaste}
@@ -126,19 +128,19 @@ function OTPModal({ phone, onClose }) {
 
         <div className="text-center text-[15px] mb-7" style={{ color: INK }}>
           {canResend ? (
-            <button type="button" onClick={handleResend} className="font-semibold underline">Resend OTP</button>
+            <button type="button" onClick={handleResend} className="font-semibold underline">{t('auth.resendOtp')}</button>
           ) : (
-            <p>Resend OTP in 00:{String(countdown).padStart(2, '0')}</p>
+            <p>{t('auth.resendOtpIn', { seconds: String(countdown).padStart(2, '0') })}</p>
           )}
         </div>
 
         <button type="button" disabled={filled < 6}
           className="w-full py-4 rounded-full text-[18px] font-medium shadow-lg disabled:cursor-not-allowed"
           style={{ background: 'linear-gradient(180deg, #0B6151, #06443A)', color: '#E9D8A6' }}>
-          Verify &amp; Continue
+          {t('auth.verifyContinue')}
         </button>
         <p className="text-center text-[12px] mt-3 text-gray-500">
-          OTP verification requires SMS integration — coming soon
+          {t('auth.otpComingSoon')}
         </p>
       </div>
     </div>
@@ -215,27 +217,28 @@ const LanguageArt = () => (
 // ─── Right Brand Panel ─────────────────────────────────────────────────────
 
 const FEATURES = [
-  { art: VoiceArt, title: ['Voice & Natural', 'Language Khata'] },
-  { art: ReminderArt, title: ['AI Auto-Call &', 'WhatsApp Reminders'] },
-  { art: ReceiptArt, title: ['Receipt OCR & Cash', 'Flow Forecasting'] },
-  { art: LanguageArt, title: ['Hindi & English AI', 'Assistant'] },
+  { art: VoiceArt, t1: 'auth.featureVoice1', t2: 'auth.featureVoice2' },
+  { art: ReminderArt, t1: 'auth.featureReminder1', t2: 'auth.featureReminder2' },
+  { art: ReceiptArt, t1: 'auth.featureReceipt1', t2: 'auth.featureReceipt2' },
+  { art: LanguageArt, t1: 'auth.featureLanguage1', t2: 'auth.featureLanguage2' },
 ];
 
 function BrandPanel() {
+  const { t } = useTranslation();
   return (
     <div className="hidden lg:flex lg:w-1/2 flex-col items-center justify-center p-10" style={{ background: '#2A343B' }}>
       <div className="grid grid-cols-2 gap-4 w-full max-w-[436px]">
-        {FEATURES.map(({ art: Illustration, title }) => (
-          <div key={title[0]} className="rounded-lg border border-white/10 flex flex-col justify-between gap-6 px-4 pt-6 pb-5"
+        {FEATURES.map(({ art: Illustration, t1, t2 }) => (
+          <div key={t1} className="rounded-lg border border-white/10 flex flex-col justify-between gap-6 px-4 pt-6 pb-5"
             style={{ background: '#39434A', minHeight: 218 }}>
             <Illustration />
             <p className="text-white text-[17px] font-medium leading-snug">
-              {title[0]}<br />{title[1]}
+              {t(t1)}<br />{t(t2)}
             </p>
           </div>
         ))}
       </div>
-      <p className="mt-9 text-white text-[19px]">Your ledger, on autopilot.</p>
+      <p className="mt-9 text-white text-[19px]">{t('auth.brandTagline')}</p>
     </div>
   );
 }
@@ -244,6 +247,7 @@ function BrandPanel() {
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/dashboard';
@@ -264,7 +268,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const fieldErrors = validateLoginForm(form);
+    const fieldErrors = validateLoginForm(form, t);
     if (Object.keys(fieldErrors).length) { setErrors(fieldErrors); return; }
     setLoading(true);
     setServerError('');
@@ -273,9 +277,9 @@ export default function LoginPage() {
       navigate(from, { replace: true });
     } catch (err) {
       const status = err.response?.status;
-      if (status === 401) setServerError('Incorrect email or password. Please try again.');
-      else if (status === 503) setServerError('Server is temporarily unavailable. Please try again.');
-      else setServerError(err.response?.data?.message || 'Login failed. Please try again.');
+      if (status === 401) setServerError(t('auth.serverIncorrect'));
+      else if (status === 503) setServerError(t('auth.serverUnavailable'));
+      else setServerError(err.response?.data?.message || t('auth.serverLoginFailed'));
     } finally {
       setLoading(false);
     }
@@ -294,7 +298,7 @@ export default function LoginPage() {
       <div className="flex-1 flex items-center justify-center px-6 py-8">
         <div className="w-full max-w-[340px]">
           <KhataLogo />
-          <h1 className="text-[30px] font-bold mt-7 mb-5" style={{ color: INK }}>Welcome Back,</h1>
+          <h1 className="text-[30px] font-bold mt-7 mb-5" style={{ color: INK }}>{t('auth.welcomeBack')}</h1>
 
           <div className="bg-white border border-gray-200 rounded-lg p-5">
             {serverError && (
@@ -309,7 +313,7 @@ export default function LoginPage() {
                   <User size={18} color={RUST} />
                   <input id="email" name="email" type="text" autoComplete="email" autoFocus
                     value={form.email} onChange={handleChange}
-                    placeholder="Mobile Number or Email" className={inputClass} />
+                    placeholder={t('auth.mobileOrEmail')} className={inputClass} />
                 </div>
                 {errors.email && <p className="mt-1 text-[12px] text-red-600">{errors.email}</p>}
               </div>
@@ -319,9 +323,9 @@ export default function LoginPage() {
                   <KeyRound size={18} color={INK} />
                   <input id="password" name="password" type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password" value={form.password} onChange={handleChange}
-                    placeholder="Password" className={inputClass} />
+                    placeholder={t('auth.passwordPlaceholder')} className={inputClass} />
                   <button type="button" tabIndex={-1} onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}>
                     {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
                   </button>
                 </div>
@@ -329,39 +333,39 @@ export default function LoginPage() {
               </div>
 
               <div className="flex justify-end">
-                <button type="button" className="text-[14px] text-gray-900">Forgot Password?</button>
+                <button type="button" className="text-[14px] text-gray-900">{t('auth.forgotPassword')}</button>
               </div>
 
               <button type="submit" disabled={loading}
                 className="w-full h-10 flex items-center justify-center gap-2 rounded-md text-white text-[14px] font-medium disabled:opacity-60"
                 style={{ background: RUST }}>
                 {loading && <Loader2 size={16} className="animate-spin" />}
-                {loading ? 'Signing in…' : 'Sign In'}
+                {loading ? t('auth.signingIn') : t('auth.signIn')}
               </button>
             </form>
 
             <div className="flex items-center gap-3 my-4">
               <div className="flex-1 h-px bg-gray-200" />
-              <span className="text-[14px] text-gray-600">or continue with</span>
+              <span className="text-[14px] text-gray-600">{t('auth.orContinueWith')}</span>
               <div className="flex-1 h-px bg-gray-200" />
             </div>
 
             <div className="space-y-2.5">
               {/* Google and Apple are not connected to the backend yet */}
-              <button type="button" title="Coming soon" className={socialClass}>
-                <GoogleIcon /> Continue with Google
+              <button type="button" title={t('common.comingSoon')} className={socialClass}>
+                <GoogleIcon /> {t('auth.continueWithGoogle')}
               </button>
-              <button type="button" title="Coming soon" className={socialClass}>
-                <Apple size={17} /> Sign in with Apple
+              <button type="button" title={t('common.comingSoon')} className={socialClass}>
+                <Apple size={17} /> {t('auth.signInWithApple')}
               </button>
               <button type="button" onClick={() => setShowOTP(true)} className={socialClass}>
-                <Smartphone size={17} /> Login via OTP
+                <Smartphone size={17} /> {t('auth.loginViaOtp')}
               </button>
             </div>
 
             <p className="text-center text-[14px] text-gray-600 mt-4">
-              Don't have an account?{' '}
-              <Link to="/register" className="font-semibold text-gray-900">Sign Up</Link>
+              {t('auth.noAccount')}{' '}
+              <Link to="/register" className="font-semibold text-gray-900">{t('auth.signUp')}</Link>
             </p>
           </div>
         </div>

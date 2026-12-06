@@ -10,12 +10,15 @@ import {
   Mic,
   Send,
   Settings,
+  Sparkles,
   Users,
   X
 } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from '../components/notifications/NotificationBell';
+import LanguageSwitcher from '../i18n/LanguageSwitcher';
+import { useTranslation } from '../i18n/language-context';
 import { useAuth } from '../context/auth-context';
 
 // ─── KhataAI Logomark (dark sidebar variant) ───────────────────────────────
@@ -43,13 +46,15 @@ function SidebarLogo() {
 // ─── Nav Items ─────────────────────────────────────────────────────────────
 
 const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: 'Dashboard',    path: '/dashboard',    ready: true  },
-  { icon: Users,            label: 'Customers',    path: '/customers',    ready: true  },
-  { icon: BookOpen,         label: 'Transactions', path: '/transactions', ready: true  },
-  { icon: BellRing,         label: 'Reminders',    path: '/reminders',    ready: true  },
-  { icon: CreditCard,       label: 'Payments',     path: null,            ready: false },
-  { icon: BarChart3,        label: 'Reports',      path: null,            ready: false },
-  { icon: Settings,         label: 'Settings',     path: null,            ready: false },
+  { icon: LayoutDashboard, labelKey: 'nav.dashboard',     path: '/dashboard',    ready: true  },
+  { icon: Users,            labelKey: 'nav.customers',     path: '/customers',    ready: true  },
+  { icon: BookOpen,         labelKey: 'nav.transactions',  path: '/transactions', ready: true  },
+  { icon: BellRing,         labelKey: 'nav.reminders',     path: '/reminders',    ready: true  },
+  { icon: Sparkles,         labelKey: 'nav.aiAssistant',   path: '/assistant',    ready: true  },
+  { icon: Mic,              labelKey: 'nav.voiceAssistant', path: '/voice',       ready: true  },
+  { icon: CreditCard,       labelKey: 'nav.payments',      path: null,            ready: false },
+  { icon: BarChart3,        labelKey: 'nav.reports',       path: '/analytics',    ready: true  },
+  { icon: Settings,         labelKey: 'nav.settings',      path: null,            ready: false },
 ];
 
 function NavItem({ icon: Icon, label, active, ready, onClick }) {
@@ -57,7 +62,7 @@ function NavItem({ icon: Icon, label, active, ready, onClick }) {
     <button
       onClick={ready ? onClick : undefined}
       className="flex items-center gap-3 w-full rounded-full text-[16px] font-medium text-left transition-all duration-150"
-      title={ready ? undefined : 'Coming soon'}
+      title={ready ? undefined : label}
       aria-disabled={!ready}
       style={{
         padding: '12px 14px',
@@ -94,6 +99,7 @@ function NavItem({ icon: Icon, label, active, ready, onClick }) {
 
 function Sidebar({ onClose }) {
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -125,7 +131,7 @@ function Sidebar({ onClose }) {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto relative" style={{ padding: '0 10px' }}>
-        {NAV_ITEMS.map(({ icon, label, path, ready }) => {
+        {NAV_ITEMS.map(({ icon, labelKey, path, ready }) => {
           const active = !!path && (
             path === '/dashboard'
               ? location.pathname === '/dashboard'
@@ -133,9 +139,9 @@ function Sidebar({ onClose }) {
           );
           return (
             <NavItem
-              key={label}
+              key={labelKey}
               icon={icon}
-              label={label}
+              label={t(labelKey)}
               active={active}
               ready={ready}
               onClick={() => {
@@ -159,7 +165,7 @@ function Sidebar({ onClose }) {
           <p className="text-[14px] font-semibold text-white truncate">{user?.name}</p>
           <p className="text-[12px] truncate" style={{ color: 'rgba(255,255,255,0.5)' }}>{user?.email}</p>
           <p className="text-[12px]" style={{ color: '#D4A574', marginTop: 6 }}>
-            Free Plan <span style={{ opacity: 0.6 }}>Upgrade →</span>
+            {t('common.freePlan')} <span style={{ opacity: 0.6 }}>{t('common.upgrade')} →</span>
           </p>
         </div>
         <button
@@ -168,20 +174,25 @@ function Sidebar({ onClose }) {
           style={{ color: 'rgba(255,255,255,0.7)', padding: '10px', marginTop: 12 }}
         >
           <LogOut size={18} />
-          <span>Sign out</span>
+          <span>{t('common.signOut')}</span>
         </button>
       </div>
     </div>
   );
 }
 
-// ─── Voice Input Bar ────────────────────────────────────────────────────────
+// ─── Voice Entry Bar ────────────────────────────────────────────────────────
 
 function VoiceInputBar() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
   return (
     <div className="px-5 md:px-8 pt-2 pb-5">
-      <div
-        className="flex items-center gap-3 px-5 py-3.5 rounded-2xl border relative overflow-hidden"
+      <button
+        type="button"
+        onClick={() => navigate('/voice')}
+        className="flex items-center gap-3 w-full px-5 py-3.5 rounded-2xl border transition hover:shadow-md text-left"
         style={{
           background: 'white',
           borderColor: '#E7E5E4',
@@ -189,37 +200,27 @@ function VoiceInputBar() {
         }}
       >
         {/* Mic button */}
-        <button
-          disabled
+        <span
           className="flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0"
-          style={{ background: '#312E81' }}
+          style={{ background: '#064E3B' }}
         >
           <Mic size={17} className="text-white" />
-        </button>
-        {/* Input */}
-        <input
-          type="text"
-          disabled
-          placeholder="Speak or type a transaction in Hindi or English..."
-          className="flex-1 text-[14px] outline-none bg-transparent cursor-not-allowed"
+        </span>
+        {/* Placeholder text */}
+        <span
+          className="flex-1 text-[14px]"
           style={{ color: '#A8A29E' }}
-        />
+        >
+          {t('voice.placeholder')}
+        </span>
         {/* Send button */}
-        <button
-          disabled
-          className="flex items-center justify-center w-8 h-8 rounded-lg flex-shrink-0 transition cursor-not-allowed opacity-40"
+        <span
+          className="flex items-center justify-center w-8 h-8 rounded-lg flex-shrink-0"
           style={{ background: 'var(--emerald-50)' }}
         >
           <Send size={15} style={{ color: '#047857' }} />
-        </button>
-        {/* Coming soon badge */}
-        <span
-          className="absolute right-16 text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full"
-          style={{ background: '#FEF9EE', color: '#D4A574', border: '1px solid rgba(212,165,116,0.3)' }}
-        >
-          Coming Soon
         </span>
-      </div>
+      </button>
     </div>
   );
 }
@@ -228,18 +229,25 @@ function VoiceInputBar() {
 
 export default function DashboardLayout({ children, breadcrumb, showVoiceBar = false }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const rootLabel = location.pathname.startsWith('/customers')
-    ? 'Customers'
+    ? t('nav.customers')
     : location.pathname.startsWith('/transactions')
-      ? 'Transactions'
+      ? t('nav.transactions')
       : location.pathname.startsWith('/reminders')
-        ? 'Reminders'
+        ? t('nav.reminders')
         : location.pathname.startsWith('/notifications')
-          ? 'Notifications'
-          : 'Dashboard';
+          ? t('nav.dashboard')
+          : location.pathname.startsWith('/analytics')
+            ? t('nav.reports')
+            : location.pathname.startsWith('/assistant')
+              ? t('nav.aiAssistant')
+              : location.pathname.startsWith('/voice')
+                ? t('nav.voiceAssistant')
+                : t('nav.dashboard');
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: '#F7F6F3' }}>
@@ -293,6 +301,7 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
           </div>
 
           <div className="flex items-center gap-3">
+            <LanguageSwitcher />
             <NotificationBell />
             <div className="hidden sm:flex items-center gap-2.5">
               <div

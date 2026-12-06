@@ -22,6 +22,7 @@ import ReminderFormModal from '../components/reminders/ReminderFormModal';
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
 import { useAuth } from '../context/auth-context';
+import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import reminderService from '../services/reminderService';
@@ -73,27 +74,12 @@ function getLocalISTGreeting() {
     }).format(new Date())
   );
   if (istHour >= 5 && istHour < 12) {
-    return {
-      period: 'morning',
-      title: 'Good Morning',
-      headline: "Good Morning! Here's your payment follow-up summary for today.",
-      emoji: '☀️',
-    };
+    return { period: 'morning', emoji: '☀️' };
   }
   if (istHour >= 12 && istHour < 17) {
-    return {
-      period: 'noon',
-      title: 'Good Noon',
-      headline: "Good Noon! Here's your midday business update.",
-      emoji: '🌤️',
-    };
+    return { period: 'noon', emoji: '🌤️' };
   }
-  return {
-    period: 'evening',
-    title: 'Good Evening',
-    headline: "Good Evening! Here's your end-of-day payment follow-up summary.",
-    emoji: '🌙',
-  };
+  return { period: 'evening', emoji: '🌙' };
 }
 
 function formatISTTodayDate() {
@@ -140,6 +126,7 @@ function SummaryCard({ icon: Icon, label, value, color }) {
 // ─── Cash Flow Chart (sample shape until analytics day) ────────────────────
 
 function CashFlowChart() {
+  const { t } = useTranslation();
   const months = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dots = [[8, 80], [25, 71], [42, 43], [58, 23], [81, 49], [99.5, 11]];
   const curve = 'M0,104 C40,108 70,110 96,110 C170,110 240,104 300,96 C380,84 440,68 504,56 C570,46 630,38 696,31 C730,28 760,27 790,28 C870,30 920,66 972,66 C1040,66 1120,36 1200,14';
@@ -148,11 +135,11 @@ function CashFlowChart() {
     <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs p-5">
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-100">
         <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">Cash Flow Forecasting</h3>
-          <p className="text-[12.5px] text-stone-500">Monthly receivables and payables analytics</p>
+          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.chartTitle')}</h3>
+          <p className="text-[12.5px] text-stone-500">{t('dashboard.chartSubtitle')}</p>
         </div>
         <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">
-          COMING SOON
+          {t('common.comingSoon')}
         </span>
       </div>
 
@@ -160,7 +147,7 @@ function CashFlowChart() {
         className="relative h-32 mt-2"
         style={{ backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '10px 10px' }}
       >
-        <svg viewBox="0 0 1200 130" preserveAspectRatio="none" className="w-full h-full block" role="img" aria-label="Sample curve, not real data">
+        <svg viewBox="0 0 1200 130" preserveAspectRatio="none" className="w-full h-full block" role="img" aria-label={t('dashboard.chartSampleAria')}>
           <defs>
             <linearGradient id="cashFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={INDIGO} stopOpacity="0.35" />
@@ -187,9 +174,9 @@ function CashFlowChart() {
 
       <div className="flex flex-col items-center text-center pt-4 pb-1 px-5">
         <BarChart3 size={24} className="text-stone-300 mb-1.5" />
-        <p className="text-[13.5px] font-semibold text-stone-700">Financial analytics coming soon</p>
+        <p className="text-[13.5px] font-semibold text-stone-700">{t('dashboard.chartAnalyticsTitle')}</p>
         <p className="text-[12px] text-stone-500 max-w-xs">
-          Daily, monthly, and yearly cash flow charts will be unlocked in an upcoming update
+          {t('dashboard.chartAnalyticsSubtitle')}
         </p>
       </div>
     </div>
@@ -199,40 +186,41 @@ function CashFlowChart() {
 // ─── Recent Reminder Activity ──────────────────────────────────────────────
 
 function RecentReminderActivity({ items, loading, onCreateReminder, onViewAll, onOpenCustomer }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-stone-100">
         <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">Recent Reminder Activity</h3>
-          <p className="text-[12.5px] text-stone-500">Scheduled, overdue, and completed payment follow-ups</p>
+          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.remindersTitle')}</h3>
+          <p className="text-[12.5px] text-stone-500">{t('dashboard.remindersSubtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={onCreateReminder} className={PILL} style={{ background: '#047857' }}>
-            <BellRing size={13} /> Create Reminder
+            <BellRing size={13} /> {t('dashboard.createReminder')}
           </button>
           <button
             type="button"
             onClick={onViewAll}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold border border-stone-200 text-stone-700 hover:bg-stone-50 transition"
           >
-            View All <ArrowRight size={13} />
+            {t('dashboard.viewAll')} <ArrowRight size={13} />
           </button>
         </div>
       </div>
 
       {loading ? (
-        <p className="py-10 text-center text-[13.5px] text-stone-500">Loading reminder activity…</p>
+        <p className="py-10 text-center text-[13.5px] text-stone-500">{t('dashboard.remindersLoading')}</p>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center py-8 px-5 text-center">
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
             <BellRing size={22} color="#047857" />
           </div>
-          <h4 className="text-[15px] font-bold text-stone-900">No reminders scheduled yet</h4>
+          <h4 className="text-[15px] font-bold text-stone-900">{t('dashboard.remindersEmptyTitle')}</h4>
           <p className="text-[13px] text-stone-600 max-w-xs mt-1 mb-4">
-            Create payment reminders for customers with pending balances to stay on top of collections.
+            {t('dashboard.remindersEmptyBody')}
           </p>
           <button type="button" onClick={onCreateReminder} className={PILL} style={{ background: '#047857' }}>
-            <Plus size={14} /> Create Reminder
+            <Plus size={14} /> {t('dashboard.createReminder')}
           </button>
         </div>
       ) : (
@@ -249,7 +237,7 @@ function RecentReminderActivity({ items, loading, onCreateReminder, onViewAll, o
                       onClick={() => cust && onOpenCustomer(cust._id)}
                       className="text-[14px] font-semibold text-stone-900 hover:text-emerald-700 truncate"
                     >
-                      {cust?.name || 'Customer'}
+                      {cust?.name || t('dashboard.customer')}
                     </button>
                     <span
                       className="px-2 py-0.5 rounded-full text-[11px] font-bold border"
@@ -259,12 +247,12 @@ function RecentReminderActivity({ items, loading, onCreateReminder, onViewAll, o
                     </span>
                     {r.isOverdue && (
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
-                        Overdue {r.overdueDays}d
+                        {t('dashboard.remindersOverdueDays', { days: r.overdueDays })}
                       </span>
                     )}
                   </div>
                   <p className="text-[12px] text-stone-500 truncate mt-0.5">
-                    {REMINDER_CHANNEL_MAP[r.channel]} · Scheduled {formatISTDateTime(r.scheduledAt)}
+                    {REMINDER_CHANNEL_MAP[r.channel]} · {t('dashboard.remindersScheduledLabel')} {formatISTDateTime(r.scheduledAt)}
                   </p>
                 </div>
                 <span className="text-[15px] font-bold text-stone-900 whitespace-nowrap">
@@ -290,17 +278,18 @@ function RecentTransactions({
   onViewAll,
   onOpenCustomer,
 }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-stone-100">
         <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">Recent Transactions</h3>
-          <p className="text-[12.5px] text-stone-500">Latest credit, payment, and ledger entries</p>
+          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.txTitle')}</h3>
+          <p className="text-[12.5px] text-stone-500">{t('dashboard.txSubtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           {hasCustomers && (
             <button type="button" onClick={onAddTransaction} className={PILL} style={{ background: TEAL }}>
-              <Plus size={14} /> Record Entry
+              <Plus size={14} /> {t('dashboard.txRecordEntry')}
             </button>
           )}
           <button
@@ -308,31 +297,31 @@ function RecentTransactions({
             onClick={onViewAll}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold border border-stone-200 text-stone-700 hover:bg-stone-50 transition"
           >
-            View All <ArrowRight size={13} />
+            {t('dashboard.viewAll')} <ArrowRight size={13} />
           </button>
         </div>
       </div>
 
       {loading ? (
-        <p className="py-10 text-center text-[13.5px] text-stone-500">Loading recent transactions…</p>
+        <p className="py-10 text-center text-[13.5px] text-stone-500">{t('dashboard.txLoading')}</p>
       ) : error ? (
         <p className="py-10 text-center text-[13.5px] text-stone-500">
-          Could not load transactions. Please refresh the page.
+          {t('dashboard.txError')}
         </p>
       ) : transactions.length === 0 ? (
         <div className="flex flex-col items-center py-8 px-5 text-center">
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
             <Receipt size={22} color={TEAL} />
           </div>
-          <h4 className="text-[15px] font-bold text-stone-900">No transactions yet</h4>
+          <h4 className="text-[15px] font-bold text-stone-900">{t('dashboard.txEmptyTitle')}</h4>
           <p className="text-[13px] text-stone-600 max-w-xs mt-1 mb-4">
             {hasCustomers
-              ? 'Record your first credit or payment entry to see live activity here.'
-              : 'Add a customer first to begin recording credit and payment transactions.'}
+              ? t('dashboard.txEmptyBody')
+              : t('dashboard.txEmptyBodyNoCustomer')}
           </p>
           {hasCustomers && (
             <button type="button" onClick={onAddTransaction} className={PILL} style={{ background: TEAL }}>
-              <Plus size={14} /> Add First Transaction
+              <Plus size={14} /> {t('dashboard.txAddFirst')}
             </button>
           )}
         </div>
@@ -353,7 +342,7 @@ function RecentTransactions({
                       onClick={() => cust && onOpenCustomer(cust._id)}
                       className="text-[14px] font-semibold text-stone-900 hover:text-emerald-700 truncate"
                     >
-                      {cust?.name || 'Customer'}
+                      {cust?.name || t('dashboard.customer')}
                     </button>
                     <span
                       className="px-2 py-0.5 rounded-full text-[11px] font-bold border"
@@ -388,19 +377,20 @@ function RecentTransactions({
 // ─── Recent Customer Ledger ────────────────────────────────────────────────
 
 function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer }) {
+  const { t } = useTranslation();
   let message = null;
-  if (loading) message = 'Loading customers...';
-  else if (error) message = 'Could not load customers. Please refresh the page.';
+  if (loading) message = t('dashboard.ledgerLoading');
+  else if (error) message = t('dashboard.ledgerError');
 
   return (
     <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
       <div className="flex items-center justify-between gap-3 px-5 py-4">
         <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">Recent Customer Ledger</h3>
-          <p className="text-[12.5px] text-stone-500">Outstanding balances and reminders</p>
+          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.ledgerTitle')}</h3>
+          <p className="text-[12.5px] text-stone-500">{t('dashboard.ledgerSubtitle')}</p>
         </div>
         <button type="button" onClick={onAddCustomer} className={PILL} style={PILL_BG}>
-          <Plus size={14} /> Add Customer
+          <Plus size={14} /> {t('dashboard.ledgerAddCustomer')}
         </button>
       </div>
 
@@ -411,12 +401,12 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
           <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
             <BookOpen size={24} color={TEAL} />
           </div>
-          <h4 className="text-[16px] font-bold text-stone-900">No customers yet</h4>
+          <h4 className="text-[16px] font-bold text-stone-900">{t('dashboard.ledgerEmptyTitle')}</h4>
           <p className="text-[13.5px] text-stone-600 max-w-xs mb-4">
-            Add your first customer to start tracking udhaar, payments, and outstanding balances.
+            {t('dashboard.ledgerEmptyBody')}
           </p>
           <button type="button" onClick={onAddCustomer} className={PILL} style={{ background: TEAL }}>
-            <Plus size={14} /> Add First Customer
+            <Plus size={14} /> {t('dashboard.ledgerAddFirst')}
           </button>
         </div>
       ) : (
@@ -424,8 +414,8 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
           <table className="w-full">
             <thead>
               <tr className="border-t border-stone-100 text-left text-[12px] text-stone-400">
-                {['Customer', 'Phone', 'Balance', 'Reminders'].map((h) => (
-                  <th key={h} className="px-5 py-2.5 font-medium">{h}</th>
+                {['ledgerColCustomer', 'ledgerColPhone', 'ledgerColBalance', 'ledgerColReminders'].map((headerKey) => (
+                  <th key={headerKey} className="px-5 py-2.5 font-medium">{t(`dashboard.${headerKey}`)}</th>
                 ))}
               </tr>
             </thead>
@@ -433,10 +423,7 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
               {customers.slice(0, 5).map((c) => {
                 const hasPhone = validatePhone(c.phone);
                 const link = hasPhone
-                  ? buildSafeWhatsAppUrl(
-                      c.phone,
-                      `Namaste ${c.name || ''}, this is a friendly reminder to please check your account with us. Thank you.`
-                    )
+                  ? buildSafeWhatsAppUrl(c.phone, t('dashboard.whatsAppMessage', { name: c.name || '' }))
                   : null;
                 const badge = getBalanceBadge(c.outstandingBalance);
                 return (
@@ -451,7 +438,7 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
                       </button>
                     </td>
                     <td className="px-5 py-3 text-stone-500 whitespace-nowrap">
-                      {hasPhone ? `+91 ${c.phone}` : 'Phone not available'}
+                      {hasPhone ? `+91 ${c.phone}` : t('dashboard.phoneNotAvailable')}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap">
                       <span
@@ -467,22 +454,22 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex gap-2">
-                        <button type="button" disabled title="Coming soon" className={`${PILL} opacity-50 cursor-not-allowed`} style={PILL_BG}>
-                          <Phone size={13} /> AI Auto-Call
+                        <button type="button" disabled title={t('common.comingSoon')} className={`${PILL} opacity-50 cursor-not-allowed`} style={PILL_BG}>
+                          <Phone size={13} /> {t('dashboard.aiAutoCall')}
                         </button>
                         {link ? (
                           <a href={link} target="_blank" rel="noopener noreferrer" className={PILL} style={PILL_BG}>
-                            <MessageCircle size={13} /> WhatsApp Reminder
+                            <MessageCircle size={13} /> {t('dashboard.whatsAppReminder')}
                           </a>
                         ) : (
                           <button
                             type="button"
                             disabled
-                            title="Phone number not available."
+                            title={t('dashboard.phoneNotAvailable')}
                             className={`${PILL} opacity-50 cursor-not-allowed`}
                             style={{ background: '#78716C' }}
                           >
-                            <MessageCircle size={13} /> Phone not available
+                            <MessageCircle size={13} /> {t('dashboard.phoneNotAvailable')}
                           </button>
                         )}
                       </div>
@@ -494,7 +481,7 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
           </table>
           {customers.length > 5 && (
             <p className="py-3 text-center text-[12.5px] text-stone-500 border-t border-stone-100">
-              +{customers.length - 5} more customers
+              {t('dashboard.moreCustomers', { count: customers.length - 5 })}
             </p>
           )}
         </div>
@@ -506,6 +493,7 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
 // ─── Main Page ─────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -558,18 +546,31 @@ export default function DashboardPage() {
 
   const handleTransactionSaved = () => {
     setShowTxModal(false);
-    setRefreshTick((t) => t + 1);
-    setToast({ message: 'Transaction recorded successfully.', type: 'success' });
+    setRefreshTick((n) => n + 1);
+    setToast({ message: t('dashboard.toastTransactionRecorded'), type: 'success' });
   };
 
   const handleReminderSaved = () => {
     setShowRemModal(false);
-    setRefreshTick((t) => t + 1);
-    setToast({ message: 'Reminder scheduled successfully.', type: 'success' });
+    setRefreshTick((n) => n + 1);
+    setToast({ message: t('dashboard.toastReminderScheduled'), type: 'success' });
   };
 
   const fallbackGreeting = getLocalISTGreeting();
   const greeting = greetingData || fallbackGreeting;
+  const greetingPeriod = greeting.period || 'morning';
+  const greetingTitle =
+    greetingPeriod === 'noon'
+      ? t('dashboard.greetingNoonTitle')
+      : greetingPeriod === 'evening'
+        ? t('dashboard.greetingEveningTitle')
+        : t('dashboard.greetingMorningTitle');
+  const greetingHeadline =
+    greetingPeriod === 'noon'
+      ? t('dashboard.greetingNoonHeadline')
+      : greetingPeriod === 'evening'
+        ? t('dashboard.greetingEveningHeadline')
+        : t('dashboard.greetingMorningHeadline');
 
   return (
     <DashboardLayout showVoiceBar>
@@ -582,10 +583,10 @@ export default function DashboardPage() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
               <h1 className="text-[26px] sm:text-[30px] font-bold text-stone-900 leading-tight">
-                {greeting.title}, {user?.name?.split(' ')[0]}{' '}
+                {greetingTitle}, {user?.name?.split(' ')[0]}{' '}
                 <span className="select-none">{greeting.emoji}</span>
               </h1>
-              <p className="text-[14px] font-medium text-emerald-900 mt-1">{greeting.headline}</p>
+              <p className="text-[14px] font-medium text-emerald-900 mt-1">{greetingHeadline}</p>
               <p className="text-[12.5px] text-stone-600 mt-0.5">{formatISTTodayDate()} (IST)</p>
             </div>
 
@@ -597,14 +598,14 @@ export default function DashboardPage() {
                 style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
               >
                 <BellRing size={15} />
-                Create Reminder
+                {t('dashboard.createReminder')}
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/reminders')}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13.5px] font-semibold bg-white border border-stone-200 text-stone-700 hover:bg-stone-50 transition cursor-pointer"
               >
-                Open Reminders <ArrowRight size={14} />
+                {t('dashboard.openReminders')} <ArrowRight size={14} />
               </button>
             </div>
           </div>
@@ -613,7 +614,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4 border-t border-emerald-200/60">
             <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
               <p className="text-[11.5px] text-stone-500 font-medium">
-                {greeting.period === 'noon' ? 'Remaining Reminders Today' : "Today's Reminders"}
+                {greetingPeriod === 'noon' ? t('dashboard.remainingRemindersToday') : t('dashboard.todaysReminders')}
               </p>
               <p className="text-[18px] font-bold text-stone-900 mt-0.5">
                 {loading ? '—' : greeting.todaysRemindersCount ?? reminderCounts.today}
@@ -621,30 +622,30 @@ export default function DashboardPage() {
             </div>
             <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
               <p className="text-[11.5px] text-stone-500 font-medium">
-                {greeting.period === 'noon' ? 'Payments Received Today' : 'Pending Customer Payments'}
+                {greetingPeriod === 'noon' ? t('dashboard.paymentsReceivedToday') : t('dashboard.pendingCustomerPayments')}
               </p>
               <p className="text-[18px] font-bold text-emerald-700 mt-0.5">
                 {loading
                   ? '—'
-                  : greeting.period === 'noon'
+                  : greetingPeriod === 'noon'
                     ? formatINR(greeting.paymentsReceivedToday ?? 0)
                     : greeting.pendingCustomerPaymentsCount ?? 0}
               </p>
             </div>
             <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
-              <p className="text-[11.5px] text-stone-500 font-medium">Overdue Accounts</p>
+              <p className="text-[11.5px] text-stone-500 font-medium">{t('dashboard.overdueAccounts')}</p>
               <p className="text-[18px] font-bold text-orange-700 mt-0.5">
                 {loading ? '—' : greeting.overdueAccountsCount ?? reminderCounts.overdue}
               </p>
             </div>
             <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
               <p className="text-[11.5px] text-stone-500 font-medium">
-                {greeting.period === 'noon' ? 'Pending Follow-ups' : 'Total Outstanding Amount'}
+                {greetingPeriod === 'noon' ? t('dashboard.pendingFollowUps') : t('dashboard.totalOutstandingAmount')}
               </p>
               <p className="text-[18px] font-bold text-stone-900 mt-0.5">
                 {loading
                   ? '—'
-                  : greeting.period === 'noon'
+                  : greetingPeriod === 'noon'
                     ? greeting.pendingCustomerPaymentsCount ?? 0
                     : formatINR(greeting.totalOutstandingAmount ?? summary.outstandingBalance)}
               </p>
@@ -656,25 +657,25 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <SummaryCard
             icon={Users}
-            label="Total Customers"
+            label={t('dashboard.kpiTotalCustomers')}
             value={loading || error ? '—' : summary.totalCustomers ?? customerCount}
             color="#2563EB"
           />
           <SummaryCard
             icon={TrendingUp}
-            label="Total Outstanding Credit"
+            label={t('dashboard.kpiTotalOutstandingCredit')}
             value={loading || error ? '—' : formatINR(summary.outstandingBalance)}
             color="#C2410C"
           />
           <SummaryCard
             icon={ArrowDownLeft}
-            label="Total Payments Received"
+            label={t('dashboard.kpiTotalPaymentsReceived')}
             value={loading || error ? '—' : formatINR(summary.totalPayments)}
             color="#047857"
           />
           <SummaryCard
             icon={ArrowUpRight}
-            label="Total Credit Given"
+            label={t('dashboard.kpiTotalCreditGiven')}
             value={loading || error ? '—' : formatINR(summary.totalCredit)}
             color="#4338CA"
           />
@@ -684,25 +685,25 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <SummaryCard
             icon={Clock}
-            label="Today's Reminders"
+            label={t('dashboard.todaysReminders')}
             value={loading || error ? '—' : reminderCounts.today}
             color="#047857"
           />
           <SummaryCard
             icon={Calendar}
-            label="Upcoming Reminders"
+            label={t('dashboard.kpiUpcomingReminders')}
             value={loading || error ? '—' : reminderCounts.upcoming}
             color="#2563EB"
           />
           <SummaryCard
             icon={AlertCircle}
-            label="Overdue Payments"
+            label={t('dashboard.kpiOverduePayments')}
             value={loading || error ? '—' : reminderCounts.overdue}
             color="#DC2626"
           />
           <SummaryCard
             icon={CheckCircle2}
-            label="Completed Reminders"
+            label={t('dashboard.kpiCompletedReminders')}
             value={loading || error ? '—' : reminderCounts.completed}
             color="#065F46"
           />

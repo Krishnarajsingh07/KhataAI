@@ -1,10 +1,12 @@
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from '../../i18n/language-context';
 import notificationService from '../../services/notificationService';
 import { formatISTDateTime } from '../../utils/reminders';
 
 export default function NotificationBell() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -90,7 +92,7 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={handleToggle}
-        aria-label="Notifications"
+        aria-label={t('notifications.bellTitle')}
         className="relative w-9 h-9 rounded-xl flex items-center justify-center border border-[#EDEBE8] bg-[#FAFAF9] text-[#57534E] hover:bg-[#F5F5F3] hover:text-[#1A1A1A] transition cursor-pointer"
       >
         <Bell size={17} />
@@ -108,9 +110,9 @@ export default function NotificationBell() {
         <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#EDEBE8] shadow-2xl z-50 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#F5F5F3]">
             <div>
-              <h4 className="text-[14px] font-bold text-[#1A1A1A]">Notifications</h4>
+              <h4 className="text-[14px] font-bold text-[#1A1A1A]">{t('notifications.bellTitle')}</h4>
               <p className="text-[11.5px] text-[#78716C]">
-                {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                {unreadCount > 0 ? t('notifications.unreadShort', { count: unreadCount }) : t('notifications.allCaughtUp')}
               </p>
             </div>
             {unreadCount > 0 && (
@@ -120,16 +122,16 @@ export default function NotificationBell() {
                 className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#047857] hover:underline"
               >
                 <CheckCheck size={13} />
-                Mark all read
+                {t('notifications.markAllReadShort')}
               </button>
             )}
           </div>
 
           <div className="max-h-80 overflow-y-auto divide-y divide-[#F5F5F3]">
             {loading ? (
-              <p className="py-8 text-center text-[12.5px] text-[#78716C]">Loading…</p>
+              <p className="py-8 text-center text-[12.5px] text-[#78716C]">{t('notifications.loading')}</p>
             ) : notifications.length === 0 ? (
-              <p className="py-8 text-center text-[12.5px] text-[#78716C]">No notifications yet.</p>
+              <p className="py-8 text-center text-[12.5px] text-[#78716C]">{t('notifications.emptyBell')}</p>
             ) : (
               notifications.map((n) => (
                 <button
@@ -164,7 +166,7 @@ export default function NotificationBell() {
               }}
               className="font-semibold text-[#57534E] hover:text-[#1A1A1A]"
             >
-              View Reminders
+              {t('notifications.viewReminders')}
             </button>
             <button
               type="button"
@@ -174,7 +176,7 @@ export default function NotificationBell() {
               }}
               className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
             >
-              All Notifications <ExternalLink size={11} />
+              {t('notifications.allNotifications')} <ExternalLink size={11} />
             </button>
           </div>
         </div>

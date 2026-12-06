@@ -1,5 +1,6 @@
 import { Loader2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from '../../i18n/language-context';
 import customerService from '../../services/customerService';
 import transactionService from '../../services/transactionService';
 import {
@@ -18,6 +19,7 @@ export default function TransactionFormModal({
   onClose,
   onSaved,
 }) {
+  const { t } = useTranslation();
   const isEdit = Boolean(transaction);
   const lockedCustomer = !isEdit && defaultCustomer ? defaultCustomer : null;
 
@@ -52,7 +54,7 @@ export default function TransactionFormModal({
         setCustomers(res.data.customers || []);
       })
       .catch(() => {
-        if (!cancelled) setServerError('Could not load customers list.');
+        if (!cancelled) setServerError(t('transactions.loadCustomersError'));
       })
       .finally(() => {
         if (!cancelled) setLoadingCustomers(false);
@@ -61,7 +63,7 @@ export default function TransactionFormModal({
     return () => {
       cancelled = true;
     };
-  }, [passedCustomers, lockedCustomer]);
+  }, [passedCustomers, lockedCustomer, t]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -80,7 +82,7 @@ export default function TransactionFormModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const fieldErrors = validateTransactionForm(form);
+    const fieldErrors = validateTransactionForm(form, t);
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
       return;
@@ -103,13 +105,34 @@ export default function TransactionFormModal({
         : await transactionService.create(payload);
       onSaved(res.data.transaction, isEdit);
     } catch (err) {
-      setServerError(err.response?.data?.message || 'Could not save transaction. Please try again.');
+      setServerError(err.response?.data?.message || t('transactions.saveError'));
     } finally {
       setLoading(false);
     }
   };
 
   const activeTypeMeta = TRANSACTION_TYPE_MAP[form.type] || TRANSACTION_TYPE_OPTIONS[0];
+
+  const typeLabel = {
+    credit: t('transactions.typeCreditFull'),
+    payment: t('transactions.typePaymentFull'),
+    purchase: t('transactions.typePurchaseFull'),
+    adjustment: t('transactions.typeAdjustmentFull'),
+  };
+  const typeHelper = {
+    credit: t('transactions.helperCredit'),
+    payment: t('transactions.helperPayment'),
+    purchase: t('transactions.helperPurchase'),
+    adjustment: t('transactions.helperAdjustment'),
+  };
+  const methodLabel = {
+    cash: t('transactions.methodCash'),
+    upi: t('transactions.methodUpi'),
+    bank_transfer: t('transactions.methodBankTransfer'),
+    card: t('transactions.methodCard'),
+    cheque: t('transactions.methodCheque'),
+    other: t('transactions.methodOther'),
+  };
 
   return (
     <div
@@ -129,19 +152,23 @@ export default function TransactionFormModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#F5F5F3]">
           <div>
             <h3 id="transaction-modal-title" className="text-[17px] font-bold text-[#1A1A1A]">
-              {isEdit ? 'Edit Transaction' : 'Record Transaction'}
+              {isEdit ? t('transactions.editTitle') : t('transactions.recordTitle')}
             </h3>
             <p className="text-[12px] text-[#78716C] mt-0.5">
               {lockedCustomer
-                ? `For ${lockedCustomer.name}${lockedCustomer.phone ? ` (+91 ${lockedCustomer.phone})` : ''}`
-                : 'Log credit, payment, purchase, or adjustment'}
+                ? t('transactions.forCustomer', {
+                    name: lockedCustomer.phone
+                      ? `${lockedCustomer.name} (+91 ${lockedCustomer.phone})`
+                      : lockedCustomer.name,
+                  })
+                : t('transactions.formSubtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            aria-label="Close modal"
+            aria-label={t('common.close')}
             className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#F5F5F3] text-[#78716C] hover:bg-[#E7E5E4] transition disabled:opacity-50"
           >
             <X size={16} />
@@ -163,17 +190,17 @@ export default function TransactionFormModal({
           {lockedCustomer ? (
             <div className="px-4 py-3 rounded-xl bg-[#FAFAF9] border border-[#E7E5E4] flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A8A29E]">Customer</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#A8A29E]">{t('transactions.customerLabel')}</p>
                 <p className="text-[14px] font-semibold text-[#1A1A1A]">{lockedCustomer.name}</p>
               </div>
               <span className="text-[12.5px] font-medium text-[#57534E]">
-                {lockedCustomer.phone ? `+91 ${lockedCustomer.phone}` : 'No phone'}
+                {lockedCustomer.phone ? `+91 ${lockedCustomer.phone}` : t('transactions.noPhone')}
               </span>
             </div>
           ) : (
             <div>
               <label htmlFor="tx-customer" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Customer *
+                {t('transactions.customerRequired')}
               </label>
               <select
                 id="tx-customer"
@@ -188,7 +215,7 @@ export default function TransactionFormModal({
                 } text-[#1A1A1A]`}
               >
                 <option value="">
-                  {loadingCustomers ? 'Loading customers…' : 'Select a customer'}
+                  {loadingCustomers ? t('transactions.loadingCustomers') : t('transactions.selectCustomer')}
                 </option>
                 {customers.map((c) => (
                   <option key={c._id} value={c._id}>
@@ -205,7 +232,7 @@ export default function TransactionFormModal({
           {/* Transaction Type */}
           <div>
             <label className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-              Transaction Type *
+              {t('transactions.transactionTypeLabel')}
             </label>
             <div className="grid grid-cols-2 gap-2">
               {TRANSACTION_TYPE_OPTIONS.map((opt) => {
@@ -224,12 +251,12 @@ export default function TransactionFormModal({
                         : 'border-[#E7E5E4] bg-white text-[#57534E] hover:bg-[#FAFAF9]'
                     }`}
                   >
-                    <span className="block text-[13px] font-semibold">{opt.label}</span>
+                    <span className="block text-[13px] font-semibold">{typeLabel[opt.value] || opt.label}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[11.5px] text-[#78716C]">{activeTypeMeta.helper}</p>
+            <p className="mt-1.5 text-[11.5px] text-[#78716C]">{typeHelper[form.type] || activeTypeMeta.helper}</p>
             {errors.type && <p className="mt-1 text-[12px] font-medium text-red-600">{errors.type}</p>}
           </div>
 
@@ -237,7 +264,7 @@ export default function TransactionFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="tx-amount" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Amount (₹) *
+                {t('transactions.amountLabel')}
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[14px] font-bold text-[#78716C] select-none">
@@ -264,7 +291,7 @@ export default function TransactionFormModal({
 
             <div>
               <label htmlFor="tx-date" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Transaction Date *
+                {t('transactions.dateLabel')}
               </label>
               <input
                 id="tx-date"
@@ -288,7 +315,7 @@ export default function TransactionFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="tx-method" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Payment Method
+                {t('transactions.paymentMethodLabel')}
               </label>
               <select
                 id="tx-method"
@@ -299,7 +326,7 @@ export default function TransactionFormModal({
               >
                 {PAYMENT_METHOD_OPTIONS.map((m) => (
                   <option key={m.value} value={m.value}>
-                    {m.label}
+                    {methodLabel[m.value] || m.label}
                   </option>
                 ))}
               </select>
@@ -307,7 +334,7 @@ export default function TransactionFormModal({
 
             <div>
               <label htmlFor="tx-description" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Description (optional)
+                {t('transactions.descriptionLabel')}
               </label>
               <input
                 id="tx-description"
@@ -316,7 +343,7 @@ export default function TransactionFormModal({
                 maxLength={300}
                 value={form.description}
                 onChange={handleChange}
-                placeholder="e.g., Monthly groceries bill"
+                placeholder={t('transactions.descriptionPlaceholder')}
                 className={`w-full px-4 py-3 text-[14px] rounded-xl border outline-none transition-all ${
                   errors.description
                     ? 'border-red-300 bg-red-50'
@@ -333,7 +360,7 @@ export default function TransactionFormModal({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label htmlFor="tx-notes" className="block text-[12.5px] font-semibold text-[#57534E]">
-                Notes (optional)
+                {t('transactions.notesLabel')}
               </label>
               <span className="text-[11px] text-[#A8A29E]">{form.notes.length}/1000</span>
             </div>
@@ -344,7 +371,7 @@ export default function TransactionFormModal({
               maxLength={1000}
               value={form.notes}
               onChange={handleChange}
-              placeholder="Bill number, reference ID, or reminder note…"
+              placeholder={t('transactions.notesPlaceholder')}
               className={`w-full px-4 py-3 text-[14px] rounded-xl border outline-none transition-all resize-none ${
                 errors.notes
                   ? 'border-red-300 bg-red-50'
@@ -362,7 +389,7 @@ export default function TransactionFormModal({
               disabled={loading}
               className="flex-1 py-3 text-[13.5px] font-semibold rounded-xl border border-[#E7E5E4] text-[#57534E] bg-white hover:bg-[#F5F5F3] transition disabled:opacity-50"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -371,7 +398,7 @@ export default function TransactionFormModal({
               style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
             >
               {loading && <Loader2 size={15} className="animate-spin" />}
-              {loading ? 'Saving…' : isEdit ? 'Update Transaction' : 'Save Transaction'}
+              {loading ? t('transactions.saving') : isEdit ? t('transactions.updateButton') : t('transactions.saveButton')}
             </button>
           </div>
         </form>

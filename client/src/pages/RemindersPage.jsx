@@ -26,6 +26,7 @@ import ReminderDetailModal from '../components/reminders/ReminderDetailModal';
 import ReminderFormModal from '../components/reminders/ReminderFormModal';
 import Toast from '../components/ui/Toast';
 import DashboardLayout from '../layouts/DashboardLayout';
+import { useTranslation } from '../i18n/language-context';
 import customerService from '../services/customerService';
 import reminderService from '../services/reminderService';
 import {
@@ -47,12 +48,12 @@ const EMPTY_SUMMARY = {
 };
 
 const SECTION_TABS = [
-  { id: 'today', label: 'Today' },
-  { id: 'upcoming', label: 'Upcoming' },
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'completed', label: 'Completed' },
-  { id: 'cancelled', label: 'Cancelled' },
-  { id: 'all', label: 'All' },
+  { id: 'today', labelKey: 'reminders.sectionToday' },
+  { id: 'upcoming', labelKey: 'reminders.sectionUpcoming' },
+  { id: 'overdue', labelKey: 'reminders.sectionOverdue' },
+  { id: 'completed', labelKey: 'reminders.sectionCompleted' },
+  { id: 'cancelled', labelKey: 'reminders.sectionCancelled' },
+  { id: 'all', labelKey: 'common.all' },
 ];
 
 function getPageNumbers(currentPage, totalPages) {
@@ -94,6 +95,7 @@ function SummaryCard({ icon: Icon, label, value, accent, active, onClick }) {
 
 export default function RemindersPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [reminders, setReminders] = useState([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
@@ -167,7 +169,7 @@ export default function RemindersPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setFetchError(err.response?.data?.message || 'Failed to load reminders.');
+          setFetchError(err.response?.data?.message || t('reminders.loadError'));
         }
       })
       .finally(() => {
@@ -180,7 +182,7 @@ export default function RemindersPage() {
     return () => {
       cancelled = true;
     };
-  }, [section, debouncedSearch, customerFilter, statusFilter, startDate, endDate, sort, page, limit, refreshTick]);
+  }, [section, debouncedSearch, customerFilter, statusFilter, startDate, endDate, sort, page, limit, refreshTick, t]);
 
   const triggerReload = () => {
     setFetching(true);
@@ -213,7 +215,7 @@ export default function RemindersPage() {
     if (!isEdit) setPage(1);
     triggerReload();
     setToast({
-      message: isEdit ? 'Reminder updated successfully.' : 'Reminder scheduled successfully.',
+      message: isEdit ? t('reminders.toastUpdated') : t('reminders.toastScheduled'),
       type: 'success',
     });
   };
@@ -222,10 +224,10 @@ export default function RemindersPage() {
     try {
       await reminderService.complete(r._id);
       triggerReload();
-      setToast({ message: 'Reminder marked as completed.', type: 'success' });
+      setToast({ message: t('reminders.toastCompleted'), type: 'success' });
     } catch (err) {
       setToast({
-        message: err.response?.data?.message || 'Could not complete reminder.',
+        message: err.response?.data?.message || t('reminders.errorComplete'),
         type: 'error',
       });
     }
@@ -235,10 +237,10 @@ export default function RemindersPage() {
     try {
       await reminderService.cancel(r._id);
       triggerReload();
-      setToast({ message: 'Reminder cancelled.', type: 'success' });
+      setToast({ message: t('reminders.toastCancelled'), type: 'success' });
     } catch (err) {
       setToast({
-        message: err.response?.data?.message || 'Could not cancel reminder.',
+        message: err.response?.data?.message || t('reminders.errorCancel'),
         type: 'error',
       });
     }
@@ -254,10 +256,10 @@ export default function RemindersPage() {
       setDetailReminder(null);
       if (deletingLast) setPage((p) => p - 1);
       triggerReload();
-      setToast({ message: 'Reminder deleted.', type: 'success' });
+      setToast({ message: t('reminders.toastDeleted'), type: 'success' });
     } catch (err) {
       setToast({
-        message: err.response?.data?.message || 'Failed to delete reminder.',
+        message: err.response?.data?.message || t('reminders.errorDelete'),
         type: 'error',
       });
     } finally {
@@ -268,17 +270,44 @@ export default function RemindersPage() {
   const startItem = total === 0 ? 0 : (page - 1) * limit + 1;
   const endItem = Math.min(total, page * limit);
 
+  const statusLabel = {
+    scheduled: t('reminders.statusScheduled'),
+    pending: t('reminders.statusPending'),
+    sent: t('reminders.statusSent'),
+    completed: t('reminders.statusCompleted'),
+    cancelled: t('reminders.statusCancelled'),
+    failed: t('reminders.statusFailed'),
+  };
+  const channelLabel = {
+    in_app: t('reminders.channelInAppFull'),
+    whatsapp: t('reminders.channelWhatsApp'),
+    sms: t('reminders.channelSmsFull'),
+    email: t('reminders.channelEmailFull'),
+  };
+  const typeLabel = {
+    payment_reminder: t('reminders.typePaymentReminder'),
+    overdue_reminder: t('reminders.typeOverdueReminder'),
+    follow_up: t('reminders.typeFollowUp'),
+  };
+  const sectionLabel = {
+    today: t('reminders.sectionToday'),
+    upcoming: t('reminders.sectionUpcoming'),
+    overdue: t('reminders.sectionOverdue'),
+    completed: t('reminders.sectionCompleted'),
+    cancelled: t('reminders.sectionCancelled'),
+  };
+
   return (
-    <DashboardLayout breadcrumb="Reminders">
+    <DashboardLayout breadcrumb={t('nav.reminders')}>
       <div className="space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">
-              Smart Payment Reminders
+              {t('reminders.title')}
             </h1>
             <p className="text-[13.5px] text-[#57534E] mt-0.5">
-              Schedule payment follow-ups, track overdue accounts, and prepare customer messages
+              {t('reminders.subtitle')}
             </p>
           </div>
           <button
@@ -291,7 +320,7 @@ export default function RemindersPage() {
             style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
           >
             <Plus size={16} />
-            Create Reminder
+            {t('reminders.createReminder')}
           </button>
         </div>
 
@@ -299,7 +328,7 @@ export default function RemindersPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <SummaryCard
             icon={BellRing}
-            label="Total Reminders"
+            label={t('reminders.totalReminders')}
             value={loading ? '—' : summary.total}
             accent="#312E81"
             active={section === 'all'}
@@ -311,7 +340,7 @@ export default function RemindersPage() {
           />
           <SummaryCard
             icon={Clock}
-            label="Today's Reminders"
+            label={t('reminders.todayReminders')}
             value={loading ? '—' : summary.today}
             accent="#047857"
             active={section === 'today'}
@@ -323,7 +352,7 @@ export default function RemindersPage() {
           />
           <SummaryCard
             icon={Calendar}
-            label="Upcoming"
+            label={t('reminders.sectionUpcoming')}
             value={loading ? '—' : summary.upcoming}
             accent="#2563EB"
             active={section === 'upcoming'}
@@ -335,7 +364,7 @@ export default function RemindersPage() {
           />
           <SummaryCard
             icon={AlertCircle}
-            label="Overdue"
+            label={t('reminders.sectionOverdue')}
             value={loading ? '—' : summary.overdue}
             accent="#C2410C"
             active={section === 'overdue'}
@@ -347,7 +376,7 @@ export default function RemindersPage() {
           />
           <SummaryCard
             icon={CheckCircle2}
-            label="Completed"
+            label={t('reminders.sectionCompleted')}
             value={loading ? '—' : summary.completed}
             accent="#065F46"
             active={section === 'completed'}
@@ -379,7 +408,7 @@ export default function RemindersPage() {
                     : 'bg-white border border-[#EDEBE8] text-[#57534E] hover:bg-[#FAFAF9]'
                 }`}
               >
-                <span>{tab.label}</span>
+                <span>{t(tab.labelKey)}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
                     active ? 'bg-white/20 text-white' : 'bg-[#F5F5F4] text-[#57534E]'
@@ -399,8 +428,8 @@ export default function RemindersPage() {
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E]" />
               <input
                 type="text"
-                aria-label="Search reminders"
-                placeholder="Search customer, phone, or message…"
+                aria-label={t('reminders.searchAria')}
+                placeholder={t('reminders.searchPlaceholder')}
                 value={searchInput}
                 onChange={(e) => {
                   setSearchInput(e.target.value);
@@ -428,7 +457,7 @@ export default function RemindersPage() {
             <div className="md:col-span-3 relative">
               <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
               <select
-                aria-label="Filter by customer"
+                aria-label={t('reminders.filterByCustomer')}
                 value={customerFilter}
                 onChange={(e) => {
                   setCustomerFilter(e.target.value);
@@ -437,7 +466,7 @@ export default function RemindersPage() {
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
               >
-                <option value="">All Customers</option>
+                <option value="">{t('reminders.allCustomers')}</option>
                 {customers.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.name}
@@ -449,7 +478,7 @@ export default function RemindersPage() {
             <div className="md:col-span-2 relative">
               <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
               <select
-                aria-label="Filter by status"
+                aria-label={t('reminders.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -458,20 +487,20 @@ export default function RemindersPage() {
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
               >
-                <option value="all">All Statuses</option>
-                <option value="scheduled">Scheduled</option>
-                <option value="pending">Pending</option>
-                <option value="sent">Sent</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
-                <option value="failed">Failed</option>
+                <option value="all">{t('reminders.allStatuses')}</option>
+                <option value="scheduled">{t('reminders.statusScheduled')}</option>
+                <option value="pending">{t('reminders.statusPending')}</option>
+                <option value="sent">{t('reminders.statusSent')}</option>
+                <option value="completed">{t('reminders.statusCompleted')}</option>
+                <option value="cancelled">{t('reminders.statusCancelled')}</option>
+                <option value="failed">{t('reminders.statusFailed')}</option>
               </select>
             </div>
 
             <div className="md:col-span-3 relative">
               <ArrowUpDown size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
               <select
-                aria-label="Sort reminders"
+                aria-label={t('reminders.sortAria')}
                 value={sort}
                 onChange={(e) => {
                   setSort(e.target.value);
@@ -480,11 +509,11 @@ export default function RemindersPage() {
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
               >
-                <option value="scheduled_asc">Scheduled: Soonest First</option>
-                <option value="scheduled_desc">Scheduled: Latest First</option>
-                <option value="due_asc">Due Date: Earliest First</option>
-                <option value="amount_high">Amount: High to Low</option>
-                <option value="amount_low">Amount: Low to High</option>
+                <option value="scheduled_asc">{t('reminders.sortScheduledSoonest')}</option>
+                <option value="scheduled_desc">{t('reminders.sortScheduledLatest')}</option>
+                <option value="due_asc">{t('reminders.sortDueEarliest')}</option>
+                <option value="amount_high">{t('reminders.sortAmountHigh')}</option>
+                <option value="amount_low">{t('reminders.sortAmountLow')}</option>
               </select>
             </div>
           </div>
@@ -492,7 +521,7 @@ export default function RemindersPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] text-[#57534E]">
               <label className="inline-flex items-center gap-2">
-                <span>From:</span>
+                <span>{t('reminders.from')}</span>
                 <input
                   type="date"
                   value={startDate}
@@ -505,7 +534,7 @@ export default function RemindersPage() {
                 />
               </label>
               <label className="inline-flex items-center gap-2">
-                <span>To:</span>
+                <span>{t('reminders.to')}</span>
                 <input
                   type="date"
                   value={endDate}
@@ -524,7 +553,7 @@ export default function RemindersPage() {
                 onClick={handleResetFilters}
                 className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#047857] hover:underline"
               >
-                <RotateCcw size={13} /> Reset filters
+                <RotateCcw size={13} /> {t('reminders.resetFilters')}
               </button>
             )}
           </div>
@@ -534,18 +563,18 @@ export default function RemindersPage() {
         {loading ? (
           <div className="bg-white rounded-2xl border border-[#EDEBE8] py-20 flex flex-col items-center justify-center gap-3">
             <Loader2 size={28} className="animate-spin text-[#047857]" />
-            <p className="text-[13px] text-[#78716C]">Loading reminders…</p>
+            <p className="text-[13px] text-[#78716C]">{t('reminders.loading')}</p>
           </div>
         ) : fetchError ? (
           <div className="bg-white rounded-2xl border border-red-200 py-14 px-6 text-center">
-            <p className="text-[15px] font-semibold text-[#1A1A1A] mb-1">Could not load reminders</p>
+            <p className="text-[15px] font-semibold text-[#1A1A1A] mb-1">{t('reminders.loadErrorTitle')}</p>
             <p className="text-[13px] text-[#78716C] mb-5">{fetchError}</p>
             <button
               type="button"
               onClick={triggerReload}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold text-white bg-[#047857]"
             >
-              <RotateCcw size={14} /> Try Again
+              <RotateCcw size={14} /> {t('common.retry')}
             </button>
           </div>
         ) : reminders.length === 0 ? (
@@ -554,10 +583,14 @@ export default function RemindersPage() {
               <BellRing size={26} className="text-[#047857]" />
             </div>
             <h3 className="text-[18px] font-bold text-[#1A1A1A] mb-1.5">
-              {hasActiveFilters ? 'No matching reminders found' : `No ${section === 'all' ? '' : `${section} `}reminders`}
+              {hasActiveFilters
+                ? t('reminders.emptyNoMatch')
+                : section === 'all'
+                  ? t('reminders.emptyAll')
+                  : t('reminders.emptySection', { section: sectionLabel[section] || section })}
             </h3>
             <p className="text-[13.5px] text-[#78716C] max-w-sm mx-auto mb-6">
-              Schedule a payment reminder for customers with an outstanding balance.
+              {t('reminders.emptySub')}
             </p>
             <button
               type="button"
@@ -568,7 +601,7 @@ export default function RemindersPage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 text-white font-semibold text-[14px] rounded-xl"
               style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
             >
-              <Plus size={15} /> Create Reminder
+              <Plus size={15} /> {t('reminders.createReminder')}
             </button>
           </div>
         ) : (
@@ -589,7 +622,7 @@ export default function RemindersPage() {
                         onClick={() => cust._id && navigate(`/customers/${cust._id}`)}
                         className="text-[15.5px] font-bold text-[#1A1A1A] hover:text-[#047857] text-left"
                       >
-                        {cust.name || 'Customer'}
+                        {cust.name || t('reminders.customerFallback')}
                       </button>
                       <span
                         className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
@@ -599,33 +632,33 @@ export default function RemindersPage() {
                           borderColor: statusMeta.border,
                         }}
                       >
-                        {statusMeta.label}
+                        {statusLabel[r.status] || statusMeta.label}
                       </span>
                       {r.isOverdue && (
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
-                          Overdue {r.overdueDays}d
+                          {t('reminders.overdueBadge', { count: r.overdueDays })}
                         </span>
                       )}
                       <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F5F5F4] text-[#57534E]">
-                        {REMINDER_CHANNEL_MAP[r.channel]}
+                        {channelLabel[r.channel] || REMINDER_CHANNEL_MAP[r.channel]}
                       </span>
                       <span className="text-[11.5px] text-[#78716C]">
-                        {REMINDER_TYPE_MAP[r.reminderType]}
+                        {typeLabel[r.reminderType] || REMINDER_TYPE_MAP[r.reminderType]}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[#57534E]">
                       <span>
-                        Reminder: <strong className="text-[#1A1A1A]">{formatINR(r.amount)}</strong>
+                        {t('reminders.reminderLabel')} <strong className="text-[#1A1A1A]">{formatINR(r.amount)}</strong>
                       </span>
                       <span>
-                        Remaining Bal: <strong className="text-[#C2410C]">{formatINR(r.remainingBalance)}</strong>
+                        {t('reminders.remainingBalLabel')} <strong className="text-[#C2410C]">{formatINR(r.remainingBalance)}</strong>
                       </span>
                       <span>
-                        Due: <strong>{formatISTDate(r.dueDate)}</strong>
+                        {t('reminders.dueLabel')} <strong>{formatISTDate(r.dueDate)}</strong>
                       </span>
                       <span>
-                        Scheduled: <strong>{formatISTDateTime(r.scheduledAt)}</strong>
+                        {t('reminders.scheduledLabel')} <strong>{formatISTDateTime(r.scheduledAt)}</strong>
                       </span>
                     </div>
 
@@ -634,7 +667,7 @@ export default function RemindersPage() {
                     )}
                     {r.autoResolvedReason === 'balance_settled' && (
                       <p className="text-[11.5px] font-medium text-[#047857]">
-                        Auto-completed: Customer outstanding balance reached ₹0
+                        {t('reminders.autoResolved')}
                       </p>
                     )}
                   </div>
@@ -643,10 +676,10 @@ export default function RemindersPage() {
                     <button
                       type="button"
                       onClick={() => setDetailReminder(r)}
-                      title="View details"
+                      title={t('reminders.viewDetailsTitle')}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#FAFAF9] border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3]"
                     >
-                      <Eye size={13} /> Details
+                      <Eye size={13} /> {t('reminders.details')}
                     </button>
                     {r.whatsappUrl && isActive && (
                       <a
@@ -655,7 +688,7 @@ export default function RemindersPage() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
                       >
-                        <MessageCircle size={13} /> WhatsApp
+                        <MessageCircle size={13} /> {t('reminders.whatsapp')}
                       </a>
                     )}
                     {isActive && (
@@ -663,7 +696,7 @@ export default function RemindersPage() {
                         <button
                           type="button"
                           onClick={() => handleQuickComplete(r)}
-                          title="Mark completed"
+                          title={t('reminders.markCompletedTitle')}
                           className="p-2 rounded-xl bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
                         >
                           <CheckCircle2 size={14} />
@@ -674,7 +707,7 @@ export default function RemindersPage() {
                             setEditReminder(r);
                             setShowFormModal(true);
                           }}
-                          title="Edit reminder"
+                          title={t('reminders.editReminderTitle')}
                           className="p-2 rounded-xl bg-[#F5F5F4] text-[#57534E] hover:bg-[#E7E5E4]"
                         >
                           <Pencil size={14} />
@@ -682,7 +715,7 @@ export default function RemindersPage() {
                         <button
                           type="button"
                           onClick={() => handleQuickCancel(r)}
-                          title="Cancel reminder"
+                          title={t('reminders.cancelReminderTitle')}
                           className="p-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100"
                         >
                           <Ban size={14} />
@@ -692,7 +725,7 @@ export default function RemindersPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(r)}
-                      title="Delete reminder"
+                      title={t('reminders.deleteReminderTitle')}
                       className="p-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100"
                     >
                       <Trash2 size={14} />
@@ -706,11 +739,12 @@ export default function RemindersPage() {
             <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center justify-between sm:justify-start gap-4 text-[12.5px] text-[#78716C]">
                 <span>
-                  Showing <strong className="text-[#1A1A1A]">{startItem}–{endItem}</strong> of{' '}
-                  <strong className="text-[#1A1A1A]">{total}</strong> reminder{total === 1 ? '' : 's'}
+                  {t('reminders.showing')} <strong className="text-[#1A1A1A]">{startItem}–{endItem}</strong>{' '}
+                  {t('reminders.of')} <strong className="text-[#1A1A1A]">{total}</strong>{' '}
+                  {t(total === 1 ? 'reminders.reminderSingular' : 'reminders.reminderPlural')}
                 </span>
                 <label className="inline-flex items-center gap-1.5">
-                  <span>Rows:</span>
+                  <span>{t('reminders.rows')}</span>
                   <select
                     value={limit}
                     onChange={(e) => {
@@ -736,7 +770,7 @@ export default function RemindersPage() {
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] disabled:opacity-40"
                 >
-                  <ChevronLeft size={14} /> Prev
+                  <ChevronLeft size={14} /> {t('reminders.prev')}
                 </button>
                 {getPageNumbers(page, totalPages).map((item, idx) =>
                   item === '...' ? (
@@ -766,7 +800,7 @@ export default function RemindersPage() {
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] disabled:opacity-40"
                 >
-                  Next <ChevronRight size={14} />
+                  {t('reminders.next')} <ChevronRight size={14} />
                 </button>
               </div>
             </div>
@@ -811,10 +845,10 @@ export default function RemindersPage() {
           aria-modal="true"
         >
           <div className="bg-white rounded-2xl w-full max-w-sm p-6 border border-[#EDEBE8] shadow-2xl">
-            <h3 className="text-[17px] font-bold text-[#1A1A1A] mb-2">Delete Reminder</h3>
+            <h3 className="text-[17px] font-bold text-[#1A1A1A] mb-2">{t('reminders.deleteTitle')}</h3>
             <p className="text-[13.5px] text-[#78716C] mb-5">
-              Delete this reminder of <strong className="text-[#1A1A1A]">{formatINR(deleteTarget.amount)}</strong> for{' '}
-              <strong className="text-[#1A1A1A]">{deleteTarget.customer?.name || 'customer'}</strong>?
+              {t('reminders.deleteBodyPrefix')} <strong className="text-[#1A1A1A]">{formatINR(deleteTarget.amount)}</strong> {t('reminders.deleteBodyFor')}{' '}
+              <strong className="text-[#1A1A1A]">{deleteTarget.customer?.name || t('reminders.deleteCustomerFallback')}</strong>{t('reminders.deleteBodySuffix')}
             </p>
             <div className="flex gap-3">
               <button
@@ -823,7 +857,7 @@ export default function RemindersPage() {
                 onClick={() => setDeleteTarget(null)}
                 className="flex-1 py-2.5 rounded-xl border border-[#E7E5E4] text-[13px] font-semibold text-[#57534E]"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="button"
@@ -831,7 +865,7 @@ export default function RemindersPage() {
                 onClick={handleConfirmDelete}
                 className="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-[13px] font-semibold"
               >
-                {deleteLoading ? 'Deleting…' : 'Delete'}
+                {deleteLoading ? t('reminders.deleting') : t('common.delete')}
               </button>
             </div>
           </div>

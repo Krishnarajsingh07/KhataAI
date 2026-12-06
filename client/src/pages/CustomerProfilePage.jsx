@@ -32,6 +32,7 @@ import ReminderFormModal from '../components/reminders/ReminderFormModal';
 import ConfirmDeleteTransactionModal from '../components/transactions/ConfirmDeleteTransactionModal';
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
+import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import reminderService from '../services/reminderService';
@@ -101,6 +102,7 @@ function formatTxDate(dateStr) {
 }
 
 function ReminderItemRow({ r, onEdit, onComplete, onCancel }) {
+  const { t } = useTranslation();
   const statusMeta = REMINDER_STATUS_META[r.status] || REMINDER_STATUS_META.scheduled;
   const isActive = ['pending', 'scheduled', 'sent'].includes(r.status);
 
@@ -120,7 +122,7 @@ function ReminderItemRow({ r, onEdit, onComplete, onCancel }) {
           </span>
           {r.isOverdue && (
             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
-              Overdue {r.overdueDays}d
+              {t('dashboard.remindersOverdueDays', { days: r.overdueDays })}
             </span>
           )}
           <span className="text-[11.5px] font-medium text-[#57534E]">
@@ -131,8 +133,8 @@ function ReminderItemRow({ r, onEdit, onComplete, onCancel }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#78716C]">
-        <span>Due: {formatISTDate(r.dueDate)}</span>
-        <span>Scheduled: {formatISTDateTime(r.scheduledAt)}</span>
+        <span>{t('customers.dueLabel')} {formatISTDate(r.dueDate)}</span>
+        <span>{t('customers.scheduledLabel')} {formatISTDateTime(r.scheduledAt)}</span>
       </div>
 
       {r.message && <p className="text-[12.5px] text-[#57534E] line-clamp-2">{r.message}</p>}
@@ -144,21 +146,21 @@ function ReminderItemRow({ r, onEdit, onComplete, onCancel }) {
             onClick={() => onComplete(r)}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
           >
-            <CheckCircle2 size={12} /> Mark Completed
+            <CheckCircle2 size={12} /> {t('customers.markCompleted')}
           </button>
           <button
             type="button"
             onClick={() => onEdit(r)}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-white border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3]"
           >
-            <Pencil size={12} /> Edit
+            <Pencil size={12} /> {t('common.edit')}
           </button>
           <button
             type="button"
             onClick={() => onCancel(r)}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100"
           >
-            <Ban size={12} /> Cancel
+            <Ban size={12} /> {t('common.cancel')}
           </button>
         </div>
       )}
@@ -169,6 +171,7 @@ function ReminderItemRow({ r, onEdit, onComplete, onCancel }) {
 export default function CustomerProfilePage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [customer, setCustomer] = useState(null);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
@@ -216,9 +219,9 @@ export default function CustomerProfilePage() {
         if (cancelled) return;
         const status = err.response?.status;
         if (status === 404 || status === 403 || status === 400) {
-          setError('Customer not found or you do not have access.');
+          setError(t('customers.profileNotFoundAccess'));
         } else {
-          setError('Failed to load customer. Please try again.');
+          setError(t('customers.profileLoadFailed'));
         }
       })
       .finally(() => {
@@ -227,7 +230,7 @@ export default function CustomerProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, t]);
 
   // Load customer transactions & balance summary
   useEffect(() => {
@@ -283,19 +286,19 @@ export default function CustomerProfilePage() {
   const handleSaved = (updatedCustomer) => {
     setCustomer(updatedCustomer);
     setShowEdit(false);
-    setRemTick((t) => t + 1);
-    setToast({ message: 'Customer details updated.', type: 'success' });
+    setRemTick((n) => n + 1);
+    setToast({ message: t('customers.toastDetailsUpdated'), type: 'success' });
   };
 
   const handleDelete = async () => {
     setDeleteLoading(true);
     try {
       await customerService.delete(id);
-      navigate('/customers', { replace: true, state: { toast: 'Customer deleted successfully.' } });
+      navigate('/customers', { replace: true, state: { toast: t('customers.toastDeleted') } });
     } catch (err) {
       setShowDelete(false);
       setToast({
-        message: err.response?.data?.message || 'Failed to delete customer.',
+        message: err.response?.data?.message || t('customers.deleteFailed'),
         type: 'error',
       });
     } finally {
@@ -315,9 +318,9 @@ export default function CustomerProfilePage() {
     if (!isEdit) setTxPage(1);
     setTxLoading(true);
     setRemLoading(true);
-    setTxTick((t) => t + 1);
+    setTxTick((n) => n + 1);
     setToast({
-      message: isEdit ? 'Transaction updated successfully.' : 'Transaction recorded successfully.',
+      message: isEdit ? t('customers.toastTxUpdated') : t('customers.toastTxRecorded'),
       type: 'success',
     });
   };
@@ -332,11 +335,11 @@ export default function CustomerProfilePage() {
       if (deletingLastOnPage) setTxPage((p) => p - 1);
       setTxLoading(true);
       setRemLoading(true);
-      setTxTick((t) => t + 1);
-      setToast({ message: 'Transaction deleted successfully.', type: 'success' });
+      setTxTick((n) => n + 1);
+      setToast({ message: t('customers.toastTxDeleted'), type: 'success' });
     } catch (err) {
       setToast({
-        message: err.response?.data?.message || 'Failed to delete transaction.',
+        message: err.response?.data?.message || t('customers.deleteTxFailed'),
         type: 'error',
       });
     } finally {
@@ -348,9 +351,9 @@ export default function CustomerProfilePage() {
     setShowRemModal(false);
     setEditRem(null);
     setRemLoading(true);
-    setRemTick((t) => t + 1);
+    setRemTick((n) => n + 1);
     setToast({
-      message: isEdit ? 'Reminder updated successfully.' : 'Reminder scheduled successfully.',
+      message: isEdit ? t('customers.toastRemUpdated') : t('customers.toastRemScheduled'),
       type: 'success',
     });
   };
@@ -359,10 +362,10 @@ export default function CustomerProfilePage() {
     try {
       await reminderService.complete(r._id);
       setRemLoading(true);
-      setRemTick((t) => t + 1);
-      setToast({ message: 'Reminder marked as completed.', type: 'success' });
+      setRemTick((n) => n + 1);
+      setToast({ message: t('customers.toastRemCompleted'), type: 'success' });
     } catch (err) {
-      setToast({ message: err.response?.data?.message || 'Could not complete reminder.', type: 'error' });
+      setToast({ message: err.response?.data?.message || t('customers.remCompleteFailed'), type: 'error' });
     }
   };
 
@@ -370,16 +373,16 @@ export default function CustomerProfilePage() {
     try {
       await reminderService.cancel(r._id);
       setRemLoading(true);
-      setRemTick((t) => t + 1);
-      setToast({ message: 'Reminder cancelled.', type: 'success' });
+      setRemTick((n) => n + 1);
+      setToast({ message: t('customers.toastRemCancelled'), type: 'success' });
     } catch (err) {
-      setToast({ message: err.response?.data?.message || 'Could not cancel reminder.', type: 'error' });
+      setToast({ message: err.response?.data?.message || t('customers.remCancelFailed'), type: 'error' });
     }
   };
 
   if (loading) {
     return (
-      <DashboardLayout breadcrumb="Customer Profile">
+      <DashboardLayout breadcrumb={t('customers.profileBreadcrumb')}>
         <div className="flex items-center justify-center py-28">
           <Loader2 size={30} className="animate-spin text-[#047857]" />
         </div>
@@ -389,16 +392,16 @@ export default function CustomerProfilePage() {
 
   if (error || !customer) {
     return (
-      <DashboardLayout breadcrumb="Customer Profile">
+      <DashboardLayout breadcrumb={t('customers.profileBreadcrumb')}>
         <div className="text-center py-24">
-          <p className="text-[16px] font-bold mb-2 text-[#1A1A1A]">Customer not found</p>
+          <p className="text-[16px] font-bold mb-2 text-[#1A1A1A]">{t('customers.profileNotFound')}</p>
           <p className="text-[13px] mb-5 text-[#78716C]">{error}</p>
           <button
             type="button"
             onClick={() => navigate('/customers')}
             className="text-[13.5px] font-semibold text-[#047857] hover:underline"
           >
-            ← Back to Customers
+            ← {t('customers.backToCustomers')}
           </button>
         </div>
       </DashboardLayout>
@@ -410,17 +413,17 @@ export default function CustomerProfilePage() {
   const waUrl = hasPhone
     ? buildSafeWhatsAppUrl(
         customer.phone,
-        `Namaste ${customer.name || ''}, this is a friendly reminder regarding your account with us.`
+        t('dashboard.whatsAppMessage', { name: customer.name || '' })
       )
     : null;
 
   const balanceBadge = getBalanceBadge(summary.outstandingBalance);
   const balanceHint =
     summary.outstandingBalance > 0
-      ? 'Customer owes money'
+      ? t('customers.balanceOwes')
       : summary.outstandingBalance < 0
-        ? 'Customer has advance balance'
-        : 'Account settled';
+        ? t('customers.balanceAdvance')
+        : t('customers.balanceSettled');
 
   const customerWithBalance = {
     ...customer,
@@ -437,7 +440,7 @@ export default function CustomerProfilePage() {
           className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-[#78716C] hover:text-[#047857] transition self-start"
         >
           <ArrowLeft size={16} />
-          Back to Customers
+          {t('customers.backToCustomers')}
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -446,8 +449,8 @@ export default function CustomerProfilePage() {
             disabled={summary.outstandingBalance <= 0}
             title={
               summary.outstandingBalance <= 0
-                ? 'Customer has no outstanding balance'
-                : 'Schedule a payment reminder'
+                ? t('customers.tipNoOutstanding')
+                : t('customers.tipScheduleReminder')
             }
             onClick={() => {
               setEditRem(null);
@@ -456,7 +459,7 @@ export default function CustomerProfilePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-semibold bg-[#EEF2FF] text-[#3730A3] border border-[#C7D2FE] hover:bg-[#E0E7FF] transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             <BellRing size={15} />
-            Create Reminder
+            {t('dashboard.createReminder')}
           </button>
           <button
             type="button"
@@ -464,7 +467,7 @@ export default function CustomerProfilePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-semibold bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA] hover:bg-[#FFEDD5] transition cursor-pointer"
           >
             <ArrowUpRight size={15} />
-            Add Credit
+            {t('customers.addCredit')}
           </button>
           <button
             type="button"
@@ -473,7 +476,7 @@ export default function CustomerProfilePage() {
             style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
           >
             <ArrowDownLeft size={15} />
-            Receive Payment
+            {t('customers.receivePayment')}
           </button>
         </div>
       </div>
@@ -496,7 +499,7 @@ export default function CustomerProfilePage() {
                     {customer.name}
                   </h2>
                   <p className="text-[12.5px] mt-0.5 text-[#78716C]">
-                    Customer since{' '}
+                    {t('customers.customerSince')}{' '}
                     {new Date(customer.createdAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
                       month: 'long',
@@ -511,8 +514,8 @@ export default function CustomerProfilePage() {
                   type="button"
                   onClick={() => setShowEdit(true)}
                   className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition"
-                  title="Edit customer"
-                  aria-label="Edit customer"
+                  title={t('customers.editCustomer')}
+                  aria-label={t('customers.editCustomer')}
                 >
                   <Pencil size={15} />
                 </button>
@@ -520,8 +523,8 @@ export default function CustomerProfilePage() {
                   type="button"
                   onClick={() => setShowDelete(true)}
                   className="w-8 h-8 rounded-lg flex items-center justify-center bg-red-50 text-red-600 hover:bg-red-100 transition"
-                  title="Delete customer"
-                  aria-label="Delete customer"
+                  title={t('customers.deleteCustomer')}
+                  aria-label={t('customers.deleteCustomer')}
                 >
                   <Trash2 size={15} />
                 </button>
@@ -537,17 +540,17 @@ export default function CustomerProfilePage() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition"
                   >
                     <Phone size={13} />
-                    Call Customer
+                    {t('customers.callCustomer')}
                   </a>
                 ) : (
                   <button
                     type="button"
                     disabled
-                    title="Phone number not available."
+                    title={t('customers.phoneUnavailable')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#F5F5F4] text-[#A8A29E] cursor-not-allowed"
                   >
                     <Phone size={13} />
-                    Phone number not available
+                    {t('customers.phoneUnavailable')}
                   </button>
                 )}
 
@@ -559,17 +562,17 @@ export default function CustomerProfilePage() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#F5F5F3] text-[#1A1A1A] hover:bg-[#E7E5E4] transition"
                   >
                     <MessageCircle size={13} className="text-[#047857]" />
-                    WhatsApp Customer
+                    {t('customers.whatsappCustomer')}
                   </a>
                 ) : (
                   <button
                     type="button"
                     disabled
-                    title="Phone number not available."
+                    title={t('customers.phoneUnavailable')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#F5F5F4] text-[#A8A29E] cursor-not-allowed"
                   >
                     <MessageCircle size={13} />
-                    WhatsApp unavailable
+                    {t('customers.whatsappUnavailable')}
                   </button>
                 )}
 
@@ -579,17 +582,17 @@ export default function CustomerProfilePage() {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#F5F5F3] text-[#1A1A1A] hover:bg-[#E7E5E4] transition"
                   >
                     <Mail size={13} className="text-[#57534E]" />
-                    Email Customer
+                    {t('customers.emailCustomer')}
                   </a>
                 ) : (
                   <button
                     type="button"
                     disabled
-                    title="Email not available."
+                    title={t('customers.emailUnavailable')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#F5F5F4] text-[#A8A29E] cursor-not-allowed"
                   >
                     <Mail size={13} />
-                    Email not available
+                    {t('customers.emailUnavailable')}
                   </button>
                 )}
               </div>
@@ -599,21 +602,21 @@ export default function CustomerProfilePage() {
             <div>
               <InfoRow
                 icon={Phone}
-                label="Phone Number"
+                label={t('customers.infoPhone')}
                 value={hasPhone ? `+91 ${customer.phone}` : ''}
-                fallback="Phone number not available."
+                fallback={t('customers.phoneUnavailable')}
               />
               <InfoRow
                 icon={Mail}
-                label="Email"
+                label={t('customers.infoEmail')}
                 value={hasEmail ? customer.email : ''}
-                fallback="Email not available."
+                fallback={t('customers.emailUnavailable')}
               />
-              <InfoRow icon={MapPin} label="Address" value={customer.address} fallback="Not provided" />
-              <InfoRow icon={MessageSquare} label="Notes" value={customer.notes} fallback="No notes added" />
+              <InfoRow icon={MapPin} label={t('customers.infoAddress')} value={customer.address} fallback={t('customers.notProvided')} />
+              <InfoRow icon={MessageSquare} label={t('customers.infoNotes')} value={customer.notes} fallback={t('customers.noNotes')} />
               <InfoRow
                 icon={Calendar}
-                label="Created Date"
+                label={t('customers.infoCreated')}
                 value={new Date(customer.createdAt).toLocaleString('en-IN', {
                   day: 'numeric',
                   month: 'short',
@@ -623,7 +626,7 @@ export default function CustomerProfilePage() {
                 })}
               />
               {customer.owner && (
-                <InfoRow icon={Fingerprint} label="Owner ID" value={String(customer.owner)} />
+                <InfoRow icon={Fingerprint} label={t('customers.infoOwner')} value={String(customer.owner)} />
               )}
             </div>
           </div>
@@ -631,7 +634,7 @@ export default function CustomerProfilePage() {
           {/* Account summary */}
           <div className="bg-white rounded-2xl p-6 border border-[#EDEBE8] shadow-xs">
             <div className="flex items-center justify-between gap-2 mb-4">
-              <h3 className="text-[14.5px] font-bold text-[#1A1A1A]">Account Summary</h3>
+              <h3 className="text-[14.5px] font-bold text-[#1A1A1A]">{t('customers.accountSummary')}</h3>
               <span
                 className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
                 style={{
@@ -654,7 +657,7 @@ export default function CustomerProfilePage() {
               >
                 <div className="flex items-center gap-2.5">
                   <TrendingDown size={15} style={{ color: balanceBadge.color }} />
-                  <span className="text-[12.5px] font-semibold text-[#57534E]">Outstanding Balance</span>
+                  <span className="text-[12.5px] font-semibold text-[#57534E]">{t('customers.outstandingBalance')}</span>
                 </div>
                 <span className="text-[18px] font-bold" style={{ color: balanceBadge.color }}>
                   {formatINR(summary.outstandingBalance)}
@@ -664,7 +667,7 @@ export default function CustomerProfilePage() {
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#FFF7ED]">
                 <div className="flex items-center gap-2.5">
                   <IndianRupee size={15} className="text-[#C2410C]" />
-                  <span className="text-[12.5px] font-semibold text-[#57534E]">Total Credit</span>
+                  <span className="text-[12.5px] font-semibold text-[#57534E]">{t('customers.totalCredit')}</span>
                 </div>
                 <span className="text-[16px] font-bold text-[#C2410C]">
                   {formatINR(summary.totalCredit)}
@@ -674,7 +677,7 @@ export default function CustomerProfilePage() {
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#ECFDF5]">
                 <div className="flex items-center gap-2.5">
                   <TrendingUp size={15} className="text-[#047857]" />
-                  <span className="text-[12.5px] font-semibold text-[#57534E]">Total Payments</span>
+                  <span className="text-[12.5px] font-semibold text-[#57534E]">{t('customers.totalPayments')}</span>
                 </div>
                 <span className="text-[16px] font-bold text-[#047857]">
                   {formatINR(summary.totalPayments)}
@@ -683,14 +686,15 @@ export default function CustomerProfilePage() {
             </div>
 
             <p className="text-[11.5px] mt-3.5 text-[#78716C]">
-              Calculated from {summary.totalTransactions} transaction
-              {summary.totalTransactions === 1 ? '' : 's'} (Credit − Payments)
+              {summary.totalTransactions === 1
+                ? t('customers.calculatedFromOne', { count: summary.totalTransactions })
+                : t('customers.calculatedFrom', { count: summary.totalTransactions })}
             </p>
           </div>
 
           {/* Latest transaction card */}
           <div className="bg-white rounded-2xl p-6 border border-[#EDEBE8] shadow-xs">
-            <h3 className="text-[14.5px] font-bold text-[#1A1A1A] mb-3">Latest Transaction</h3>
+            <h3 className="text-[14.5px] font-bold text-[#1A1A1A] mb-3">{t('customers.latestTransaction')}</h3>
             {latestTransaction ? (
               (() => {
                 const meta = TRANSACTION_TYPE_MAP[latestTransaction.type] || TRANSACTION_TYPE_MAP.credit;
@@ -728,7 +732,7 @@ export default function CustomerProfilePage() {
                 );
               })()
             ) : (
-              <p className="text-[13px] text-[#A8A29E]">No transactions recorded for this customer yet.</p>
+              <p className="text-[13px] text-[#A8A29E]">{t('customers.noTxRecorded')}</p>
             )}
           </div>
         </div>
@@ -741,12 +745,16 @@ export default function CustomerProfilePage() {
               <div>
                 <h3 className="text-[15.5px] font-bold text-[#1A1A1A] flex items-center gap-2">
                   <BellRing size={16} className="text-[#047857]" />
-                  Payment Reminders
+                  {t('customers.paymentReminders')}
                 </h3>
                 <p className="text-[12px] mt-0.5 text-[#78716C]">
                   {reminderData.latestReminder
-                    ? `Latest status: ${(REMINDER_STATUS_META[reminderData.latestReminder.status]?.label || reminderData.latestReminder.status)}`
-                    : 'No reminders scheduled yet'}
+                    ? t('customers.latestStatus', {
+                        status:
+                          REMINDER_STATUS_META[reminderData.latestReminder.status]?.label ||
+                          reminderData.latestReminder.status,
+                      })
+                    : t('customers.noRemindersScheduled')}
                 </p>
               </div>
               <button
@@ -754,7 +762,7 @@ export default function CustomerProfilePage() {
                 disabled={summary.outstandingBalance <= 0}
                 title={
                   summary.outstandingBalance <= 0
-                    ? 'Cannot create a payment reminder when outstanding balance is ₹0'
+                    ? t('customers.tipCannotReminderZero')
                     : undefined
                 }
                 onClick={() => {
@@ -763,7 +771,7 @@ export default function CustomerProfilePage() {
                 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Plus size={14} /> Create Reminder
+                <Plus size={14} /> {t('dashboard.createReminder')}
               </button>
             </div>
 
@@ -776,14 +784,14 @@ export default function CustomerProfilePage() {
                 {summary.outstandingBalance <= 0 && (
                   <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[12.5px] text-[#065F46]">
                     <CheckCircle2 size={15} />
-                    <span>Account settled (₹0 outstanding). New payment reminders are disabled.</span>
+                    <span>{t('customers.accountSettledNotice')}</span>
                   </div>
                 )}
 
                 {reminderData.overdue.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-[11.5px] font-bold uppercase tracking-wider text-red-700 flex items-center gap-1.5">
-                      <AlertCircle size={13} /> Overdue Reminders ({reminderData.overdue.length})
+                      <AlertCircle size={13} /> {t('customers.overdueReminders', { count: reminderData.overdue.length })}
                     </p>
                     <div className="space-y-2">
                       {reminderData.overdue.map((r) => (
@@ -805,7 +813,7 @@ export default function CustomerProfilePage() {
                 {reminderData.upcoming.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-[11.5px] font-bold uppercase tracking-wider text-[#3730A3]">
-                      Upcoming &amp; Today Reminders ({reminderData.upcoming.length})
+                      {t('customers.upcomingReminders', { count: reminderData.upcoming.length })}
                     </p>
                     <div className="space-y-2">
                       {reminderData.upcoming.map((r) => (
@@ -827,7 +835,7 @@ export default function CustomerProfilePage() {
                 {reminderData.completed.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-[11.5px] font-bold uppercase tracking-wider text-[#047857]">
-                      Completed Reminder History ({reminderData.completed.length})
+                      {t('customers.completedReminders', { count: reminderData.completed.length })}
                     </p>
                     <div className="space-y-2">
                       {reminderData.completed.slice(0, 3).map((r) => (
@@ -845,7 +853,7 @@ export default function CustomerProfilePage() {
 
                 {reminderData.reminders.length === 0 && (
                   <p className="text-[13px] text-[#78716C] text-center py-4">
-                    No reminders created for {customer.name} yet.
+                    {t('customers.noRemindersFor', { name: customer.name })}
                   </p>
                 )}
               </div>
@@ -856,14 +864,16 @@ export default function CustomerProfilePage() {
           <div className="bg-white rounded-2xl overflow-hidden border border-[#EDEBE8] shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-6 py-4 border-b border-[#F5F5F3]">
               <div>
-                <h3 className="text-[15.5px] font-bold text-[#1A1A1A]">Transaction History</h3>
+                <h3 className="text-[15.5px] font-bold text-[#1A1A1A]">{t('customers.transactionHistory')}</h3>
                 <p className="text-[12px] mt-0.5 text-[#78716C]">
-                  {txTotal} recorded entr{txTotal === 1 ? 'y' : 'ies'} for {customer.name}
+                  {txTotal === 1
+                    ? t('customers.recordedEntry', { count: txTotal, name: customer.name })
+                    : t('customers.recordedEntries', { count: txTotal, name: customer.name })}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <select
-                  aria-label="Filter customer transactions by type"
+                  aria-label={t('customers.txFilterAria')}
                   value={txTypeFilter}
                   onChange={(e) => {
                     setTxTypeFilter(e.target.value);
@@ -872,10 +882,10 @@ export default function CustomerProfilePage() {
                   }}
                   className="px-3 py-1.5 text-[12.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
                 >
-                  <option value="all">All Types</option>
-                  {TRANSACTION_TYPE_OPTIONS.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.shortLabel}
+                  <option value="all">{t('customers.allTypes')}</option>
+                  {TRANSACTION_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.shortLabel}
                     </option>
                   ))}
                 </select>
@@ -885,7 +895,7 @@ export default function CustomerProfilePage() {
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition"
                 >
                   <Plus size={14} />
-                  Add
+                  {t('common.add')}
                 </button>
               </div>
             </div>
@@ -900,12 +910,10 @@ export default function CustomerProfilePage() {
                   <BookOpen size={26} className="text-[#047857]" strokeWidth={1.5} />
                 </div>
                 <p className="text-[15px] font-bold mb-2 text-[#1A1A1A]">
-                  {txTypeFilter === 'all' ? 'No transactions yet' : 'No transactions of this type'}
+                  {txTypeFilter === 'all' ? t('customers.noTxYet') : t('customers.noTxOfType')}
                 </p>
                 <p className="text-[13px] max-w-xs leading-relaxed mb-5 text-[#78716C]">
-                  {txTypeFilter === 'all'
-                    ? 'Record a credit entry or receive a payment to start tracking this customer’s balance.'
-                    : 'Try switching to All Types or add a new transaction.'}
+                  {txTypeFilter === 'all' ? t('customers.noTxYetBody') : t('customers.noTxOfTypeBody')}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   <button
@@ -913,7 +921,7 @@ export default function CustomerProfilePage() {
                     onClick={() => openTxModal('credit')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-semibold bg-[#FFF7ED] text-[#C2410C] border border-[#FED7AA]"
                   >
-                    <ArrowUpRight size={14} /> Add Credit
+                    <ArrowUpRight size={14} /> {t('customers.addCredit')}
                   </button>
                   <button
                     type="button"
@@ -921,7 +929,7 @@ export default function CustomerProfilePage() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-semibold text-white"
                     style={{ background: '#047857' }}
                   >
-                    <ArrowDownLeft size={14} /> Receive Payment
+                    <ArrowDownLeft size={14} /> {t('customers.receivePayment')}
                   </button>
                 </div>
               </div>
@@ -972,8 +980,8 @@ export default function CustomerProfilePage() {
                                 setEditTx(tx);
                                 setShowTxModal(true);
                               }}
-                              title="Edit transaction"
-                              aria-label="Edit transaction"
+                              title={t('customers.editTransaction')}
+                              aria-label={t('customers.editTransaction')}
                               className="p-1.5 rounded-lg text-[#047857] bg-[#ECFDF5] hover:bg-[#D1FAE5] transition"
                             >
                               <Pencil size={13} />
@@ -981,8 +989,8 @@ export default function CustomerProfilePage() {
                             <button
                               type="button"
                               onClick={() => setDeleteTxTarget(tx)}
-                              title="Delete transaction"
-                              aria-label="Delete transaction"
+                              title={t('customers.deleteTransaction')}
+                              aria-label={t('customers.deleteTransaction')}
                               className="p-1.5 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition"
                             >
                               <Trash2 size={13} />
@@ -997,8 +1005,8 @@ export default function CustomerProfilePage() {
                 {txTotalPages > 1 && (
                   <div className="px-6 py-3.5 border-t border-[#F5F5F3] flex items-center justify-between text-[12.5px] text-[#78716C]">
                     <span>
-                      Page <strong className="text-[#1A1A1A]">{txPage}</strong> of{' '}
-                      <strong className="text-[#1A1A1A]">{txTotalPages}</strong>
+                      {t('customers.pageLabel')} <strong className="text-[#1A1A1A]">{txPage}</strong>{' '}
+                      {t('customers.of')} <strong className="text-[#1A1A1A]">{txTotalPages}</strong>
                     </span>
                     <div className="flex items-center gap-1.5">
                       <button
@@ -1010,7 +1018,7 @@ export default function CustomerProfilePage() {
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] font-semibold text-[#57534E] disabled:opacity-40"
                       >
-                        <ChevronLeft size={13} /> Prev
+                        <ChevronLeft size={13} /> {t('customers.prev')}
                       </button>
                       <button
                         type="button"
@@ -1021,7 +1029,7 @@ export default function CustomerProfilePage() {
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] font-semibold text-[#57534E] disabled:opacity-40"
                       >
-                        Next <ChevronRight size={13} />
+                        {t('customers.next')} <ChevronRight size={13} />
                       </button>
                     </div>
                   </div>

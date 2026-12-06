@@ -1,22 +1,24 @@
 import { Bell, CheckCheck, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import notificationService from '../services/notificationService';
 import { formatISTDateTime } from '../utils/reminders';
 
-const TYPE_LABELS = {
-  all: 'All Notifications',
-  today_reminder: "Today's Reminders",
-  upcoming_reminder: 'Upcoming Reminders',
-  overdue_alert: 'Overdue Alerts',
-  payment_received: 'Payments Received',
-  reminder_completed: 'Completed Reminders',
-  morning_summary: 'Morning Summaries',
-  noon_summary: 'Noon Summaries',
+const TYPE_KEYS = {
+  all: 'typeAll',
+  today_reminder: 'typeTodayReminder',
+  upcoming_reminder: 'typeUpcomingReminder',
+  overdue_alert: 'typeOverdueAlert',
+  payment_received: 'typePaymentReceived',
+  reminder_completed: 'typeReminderCompleted',
+  morning_summary: 'typeMorningSummary',
+  noon_summary: 'typeNoonSummary',
 };
 
 export default function NotificationsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -61,15 +63,18 @@ export default function NotificationsPage() {
   };
 
   return (
-    <DashboardLayout breadcrumb="Notifications">
+    <DashboardLayout breadcrumb={t('notifications.breadcrumb')}>
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">Notification Center</h1>
+            <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">{t('notifications.centerTitle')}</h1>
             <p className="text-[13.5px] text-[#57534E] mt-0.5">
               {unreadCount > 0
-                ? `${unreadCount} unread alert${unreadCount === 1 ? '' : 's'}`
-                : 'All notifications are read'}
+                ? t(
+                    unreadCount === 1 ? 'notifications.unreadAlertOne' : 'notifications.unreadAlertMany',
+                    { count: unreadCount }
+                  )
+                : t('notifications.allRead')}
             </p>
           </div>
           {unreadCount > 0 && (
@@ -79,7 +84,7 @@ export default function NotificationsPage() {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition self-start sm:self-auto"
             >
               <CheckCheck size={16} />
-              Mark All as Read
+              {t('notifications.markAllRead')}
             </button>
           )}
         </div>
@@ -97,7 +102,7 @@ export default function NotificationsPage() {
                 !unreadOnly ? 'bg-[#047857] text-white' : 'bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4]'
               }`}
             >
-              All ({total})
+              {t('notifications.allTab', { count: total })}
             </button>
             <button
               type="button"
@@ -110,7 +115,7 @@ export default function NotificationsPage() {
                 unreadOnly ? 'bg-[#047857] text-white' : 'bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4]'
               }`}
             >
-              Unread ({unreadCount})
+              {t('notifications.unreadTab', { count: unreadCount })}
             </button>
           </div>
 
@@ -123,8 +128,8 @@ export default function NotificationsPage() {
             }}
             className="px-3 py-2 rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[13px] text-[#1A1A1A] outline-none"
           >
-            {Object.entries(TYPE_LABELS).map(([val, label]) => (
-              <option key={val} value={val}>{label}</option>
+            {Object.entries(TYPE_KEYS).map(([val, key]) => (
+              <option key={val} value={val}>{t(`notifications.${key}`)}</option>
             ))}
           </select>
         </div>
@@ -139,9 +144,9 @@ export default function NotificationsPage() {
               <div className="w-12 h-12 rounded-2xl bg-[#ECFDF5] flex items-center justify-center mx-auto mb-3">
                 <Bell size={22} className="text-[#047857]" />
               </div>
-              <p className="text-[15px] font-bold text-[#1A1A1A]">No notifications</p>
+              <p className="text-[15px] font-bold text-[#1A1A1A]">{t('notifications.emptyTitle')}</p>
               <p className="text-[13px] text-[#78716C] mt-1">
-                Payment alerts, today&apos;s reminders, and overdue notifications will appear here.
+                {t('notifications.emptyHint')}
               </p>
             </div>
           ) : (
@@ -163,7 +168,7 @@ export default function NotificationsPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-[14px] font-bold text-[#1A1A1A]">{n.title}</p>
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F5F5F4] text-[#57534E]">
-                          {TYPE_LABELS[n.type] || n.type}
+                          {TYPE_KEYS[n.type] ? t(`notifications.${TYPE_KEYS[n.type]}`) : n.type}
                         </span>
                       </div>
                       <p className="text-[13px] text-[#57534E] mt-0.5">{n.description}</p>
@@ -177,7 +182,7 @@ export default function NotificationsPage() {
                         onClick={() => navigate(`/customers/${n.customer._id}`)}
                         className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#FAFAF9] border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3]"
                       >
-                        View Customer
+                        {t('notifications.viewCustomer')}
                       </button>
                     )}
                     {!n.isRead && (
@@ -186,7 +191,7 @@ export default function NotificationsPage() {
                         onClick={() => handleMarkRead(n)}
                         className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
                       >
-                        Mark Read
+                        {t('notifications.markRead')}
                       </button>
                     )}
                   </div>
@@ -197,7 +202,7 @@ export default function NotificationsPage() {
 
           {totalPages > 1 && (
             <div className="px-5 py-3 border-t border-[#F5F5F3] flex items-center justify-between text-[12.5px] text-[#78716C]">
-              <span>Page {page} of {totalPages}</span>
+              <span>{t('notifications.pageOf', { page, totalPages })}</span>
               <div className="flex gap-1.5">
                 <button
                   type="button"
@@ -208,7 +213,7 @@ export default function NotificationsPage() {
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] disabled:opacity-40"
                 >
-                  <ChevronLeft size={13} /> Prev
+                  <ChevronLeft size={13} /> {t('notifications.prev')}
                 </button>
                 <button
                   type="button"
@@ -219,7 +224,7 @@ export default function NotificationsPage() {
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] disabled:opacity-40"
                 >
-                  Next <ChevronRight size={13} />
+                  {t('notifications.next')} <ChevronRight size={13} />
                 </button>
               </div>
             </div>

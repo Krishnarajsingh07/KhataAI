@@ -1,8 +1,11 @@
 import { Loader2, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
+import { useTranslation } from '../../i18n/language-context';
 import { TRANSACTION_TYPE_MAP, formatINR } from '../../utils/transactions';
 
 export default function ConfirmDeleteTransactionModal({ transaction, onConfirm, onCancel, loading }) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !loading) onCancel();
@@ -14,8 +17,16 @@ export default function ConfirmDeleteTransactionModal({ transaction, onConfirm, 
   if (!transaction) return null;
 
   const typeMeta = TRANSACTION_TYPE_MAP[transaction.type] || { shortLabel: transaction.type };
+  const typeLabel = {
+    credit: t('transactions.typeCredit'),
+    payment: t('transactions.typePayment'),
+    purchase: t('transactions.typePurchase'),
+    adjustment: t('transactions.typeAdjustment'),
+  };
   const customerName =
-    typeof transaction.customer === 'object' ? transaction.customer?.name : 'this customer';
+    typeof transaction.customer === 'object'
+      ? transaction.customer?.name
+      : t('transactions.deleteCustomerFallback');
 
   return (
     <div
@@ -35,13 +46,16 @@ export default function ConfirmDeleteTransactionModal({ transaction, onConfirm, 
           <Trash2 size={22} className="text-red-600" />
         </div>
         <h3 id="delete-tx-title" className="text-[18px] font-bold text-center mb-2 text-[#1A1A1A]">
-          Delete Transaction
+          {t('transactions.deleteTitle')}
         </h3>
         <p className="text-[13.5px] text-center leading-relaxed mb-6 text-[#78716C]">
-          Delete this <strong className="text-[#1A1A1A]">{typeMeta.shortLabel}</strong> entry of{' '}
-          <strong className="text-[#1A1A1A]">{formatINR(transaction.amount)}</strong> for{' '}
-          <strong className="text-[#1A1A1A]">{customerName}</strong>? Outstanding balances will recalculate
-          automatically.
+          {t('transactions.deleteBodyPrefix')}{' '}
+          <strong className="text-[#1A1A1A]">{typeLabel[transaction.type] || typeMeta.shortLabel}</strong>{' '}
+          {t('transactions.deleteBodyMid')}{' '}
+          <strong className="text-[#1A1A1A]">{formatINR(transaction.amount)}</strong>{' '}
+          {t('transactions.deleteBodyFor')}{' '}
+          <strong className="text-[#1A1A1A]">{customerName}</strong>
+          {t('transactions.deleteBodySuffix')}
         </p>
         <div className="flex gap-3">
           <button
@@ -50,7 +64,7 @@ export default function ConfirmDeleteTransactionModal({ transaction, onConfirm, 
             disabled={loading}
             className="flex-1 py-3 text-[13.5px] font-semibold rounded-xl border border-[#E7E5E4] text-[#57534E] bg-white hover:bg-[#F5F5F3] transition disabled:opacity-50"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -59,7 +73,7 @@ export default function ConfirmDeleteTransactionModal({ transaction, onConfirm, 
             className="flex-1 flex items-center justify-center gap-2 py-3 text-white text-[13.5px] font-semibold rounded-xl bg-red-600 hover:bg-red-700 transition disabled:opacity-60"
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
-            {loading ? 'Deleting…' : 'Delete'}
+            {loading ? t('transactions.deleting') : t('common.delete')}
           </button>
         </div>
       </div>

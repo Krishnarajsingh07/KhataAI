@@ -2,6 +2,7 @@ import { Eye, EyeOff, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
+import { useTranslation } from '../i18n/language-context';
 import { passwordStrength, validateRegisterForm } from '../utils/validators';
 
 // ─── KhataAI Logo Mark ─────────────────────────────────────────────────────
@@ -56,6 +57,7 @@ function StyledInput({ icon: Icon, error, children, ...props }) {
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
@@ -65,7 +67,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const strength = passwordStrength(form.password);
+  const strength = passwordStrength(form.password, t);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -76,7 +78,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const fieldErrors = validateRegisterForm(form);
+    const fieldErrors = validateRegisterForm(form, t);
     if (Object.keys(fieldErrors).length) { setErrors(fieldErrors); return; }
     setLoading(true);
     setServerError('');
@@ -84,7 +86,7 @@ export default function RegisterPage() {
       await register(form.name.trim(), form.email.trim(), form.phone.trim(), form.password);
       navigate('/dashboard', { replace: true });
     } catch (err) {
-      setServerError(err.response?.data?.message || 'Registration failed. Please try again.');
+      setServerError(err.response?.data?.message || t('auth.serverRegisterFailed'));
     } finally {
       setLoading(false);
     }
@@ -102,10 +104,10 @@ export default function RegisterPage() {
         {/* Heading */}
         <div className="mb-7">
           <h1 className="text-[28px] font-bold leading-tight mb-1.5" style={{ color: '#1A1A1A', letterSpacing: '-0.03em' }}>
-            Create your account
+            {t('auth.createAccountTitle')}
           </h1>
           <p className="text-[14px]" style={{ color: '#78716C' }}>
-            Start managing your khata digitally — free forever.
+            {t('auth.createAccountSubtitle')}
           </p>
         </div>
 
@@ -126,7 +128,7 @@ export default function RegisterPage() {
             {/* Full Name */}
             <div>
               <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
-                Full Name
+                {t('auth.fullName')}
               </label>
               <StyledInput
                 icon={User}
@@ -145,7 +147,7 @@ export default function RegisterPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
-                  Email Address
+                  {t('auth.emailAddress')}
                 </label>
                 <StyledInput
                   icon={Mail}
@@ -161,7 +163,7 @@ export default function RegisterPage() {
               </div>
               <div>
                 <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
-                  Mobile Number
+                  {t('auth.mobileNumber')}
                 </label>
                 <div>
                   <div className="relative">
@@ -200,7 +202,7 @@ export default function RegisterPage() {
 
             {/* Password */}
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>Password</label>
+              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>{t('auth.passwordLabel')}</label>
               <StyledInput
                 icon={Lock}
                 id="password"
@@ -209,7 +211,7 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={form.password}
                 onChange={handleChange}
-                placeholder="Minimum 6 characters"
+                placeholder={t('auth.passwordMinPlaceholder')}
                 error={errors.password}
               >
                 <button
@@ -238,7 +240,7 @@ export default function RegisterPage() {
 
             {/* Confirm Password */}
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>Confirm Password</label>
+              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>{t('auth.confirmPasswordLabel')}</label>
               <StyledInput
                 icon={Lock}
                 id="confirmPassword"
@@ -247,7 +249,7 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={form.confirmPassword}
                 onChange={handleChange}
-                placeholder="Re-enter your password"
+                placeholder={t('auth.confirmPasswordPlaceholder')}
                 error={errors.confirmPassword}
               >
                 <button
@@ -270,15 +272,15 @@ export default function RegisterPage() {
               style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
             >
               {loading && <Loader2 size={18} className="animate-spin" />}
-              {loading ? 'Creating account…' : 'Create Account'}
+              {loading ? t('auth.creatingAccount') : t('auth.createAccountCta')}
             </button>
           </form>
         </div>
 
         <p className="text-center text-[13.5px] mt-6" style={{ color: '#78716C' }}>
-          Already have an account?{' '}
+          {t('auth.haveAccount')}{' '}
           <Link to="/login" className="font-bold transition" style={{ color: '#047857' }}>
-            Sign In
+            {t('auth.signIn')}
           </Link>
         </p>
       </div>

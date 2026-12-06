@@ -25,10 +25,10 @@ import ConfirmDeleteTransactionModal from '../components/transactions/ConfirmDel
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
 import DashboardLayout from '../layouts/DashboardLayout';
+import { useTranslation } from '../i18n/language-context';
 import customerService from '../services/customerService';
 import transactionService from '../services/transactionService';
 import {
-  PAYMENT_METHOD_MAP,
   TRANSACTION_TYPE_MAP,
   TRANSACTION_TYPE_OPTIONS,
   formatINR,
@@ -85,6 +85,7 @@ function SummaryStatCard({ icon: Icon, label, value, subtext, accent }) {
 
 export default function TransactionsPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
@@ -168,7 +169,7 @@ export default function TransactionsPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setFetchError(err.response?.data?.message || 'Failed to load transactions. Please try again.');
+        setFetchError(err.response?.data?.message || t('transactions.loadError'));
       })
       .finally(() => {
         if (cancelled) return;
@@ -179,7 +180,7 @@ export default function TransactionsPage() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, customerFilter, typeFilter, startDate, endDate, sort, page, limit, refreshTick]);
+  }, [debouncedSearch, customerFilter, typeFilter, startDate, endDate, sort, page, limit, refreshTick, t]);
 
   const hasActiveFilters =
     Boolean(searchInput.trim()) ||
@@ -212,7 +213,7 @@ export default function TransactionsPage() {
     if (!isEdit) setPage(1);
     triggerReload();
     setToast({
-      message: isEdit ? 'Transaction updated successfully.' : 'Transaction recorded successfully.',
+      message: isEdit ? t('transactions.updated') : t('transactions.recorded'),
       type: 'success',
     });
   };
@@ -226,10 +227,10 @@ export default function TransactionsPage() {
       setDeleteTarget(null);
       if (deletingLastOnPage) setPage((p) => p - 1);
       triggerReload();
-      setToast({ message: 'Transaction deleted successfully.', type: 'success' });
+      setToast({ message: t('transactions.deleted'), type: 'success' });
     } catch (err) {
       setToast({
-        message: err.response?.data?.message || 'Failed to delete transaction.',
+        message: err.response?.data?.message || t('transactions.deleteError'),
         type: 'error',
       });
     } finally {
@@ -245,19 +246,41 @@ export default function TransactionsPage() {
 
   const startItem = total === 0 ? 0 : (page - 1) * limit + 1;
   const endItem = Math.min(total, page * limit);
-  const netBadge = getBalanceBadge(overallSummary.outstandingBalance);
+
+  const typeShortLabel = {
+    credit: t('transactions.typeCredit'),
+    payment: t('transactions.typePayment'),
+    purchase: t('transactions.typePurchase'),
+    adjustment: t('transactions.typeAdjustment'),
+  };
+
+  const methodLabel = {
+    cash: t('transactions.methodCash'),
+    upi: t('transactions.methodUpi'),
+    bank_transfer: t('transactions.methodBankTransfer'),
+    card: t('transactions.methodCard'),
+    cheque: t('transactions.methodCheque'),
+    other: t('transactions.methodOther'),
+  };
+
+  const balanceBadgeText = (balance) => {
+    const num = Number(balance) || 0;
+    if (num > 0) return t('transactions.badgeOwes', { amount: formatINR(num) });
+    if (num < 0) return t('transactions.badgeAdvance', { amount: formatINR(Math.abs(num)) });
+    return t('transactions.badgeSettled');
+  };
 
   return (
-    <DashboardLayout breadcrumb="Transactions">
+    <DashboardLayout breadcrumb={t('nav.transactions')}>
       <div className="space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">
-              Transactions &amp; Credit Ledger
+              {t('transactions.title')}
             </h1>
             <p className="text-[13.5px] text-[#57534E] mt-0.5">
-              Track udhaar given, payments received, purchases, and customer balances
+              {t('transactions.subtitle')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -267,7 +290,7 @@ export default function TransactionsPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[13.5px] font-semibold rounded-xl border border-[#047857]/30 bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition cursor-pointer"
             >
               <ArrowDownLeft size={15} />
-              Receive Payment
+              {t('transactions.receivePayment')}
             </button>
             <button
               type="button"
@@ -276,7 +299,7 @@ export default function TransactionsPage() {
               style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
             >
               <Plus size={16} />
-              Add Transaction
+              {t('transactions.addTransaction')}
             </button>
           </div>
         </div>
@@ -285,26 +308,26 @@ export default function TransactionsPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <SummaryStatCard
             icon={ArrowUpRight}
-            label="Total Credit Given"
+            label={t('transactions.totalCreditGiven')}
             value={loading ? '—' : formatINR(overallSummary.totalCredit)}
             accent="#C2410C"
           />
           <SummaryStatCard
             icon={ArrowDownLeft}
-            label="Total Payments Received"
+            label={t('transactions.totalPaymentsReceived')}
             value={loading ? '—' : formatINR(overallSummary.totalPayments)}
             accent="#047857"
           />
           <SummaryStatCard
             icon={IndianRupee}
-            label="Outstanding Balance"
+            label={t('transactions.outstandingBalance')}
             value={loading ? '—' : formatINR(overallSummary.outstandingBalance)}
-            subtext={loading ? '' : netBadge.label}
+            subtext={loading ? '' : balanceBadgeText(overallSummary.outstandingBalance)}
             accent={overallSummary.outstandingBalance > 0 ? '#C2410C' : '#047857'}
           />
           <SummaryStatCard
             icon={Receipt}
-            label="Total Transactions"
+            label={t('transactions.totalTransactions')}
             value={loading ? '—' : overallSummary.totalTransactions}
             accent="#312E81"
           />
@@ -317,7 +340,7 @@ export default function TransactionsPage() {
               <div className="flex items-center gap-2">
                 <Users size={16} className="text-[#047857]" />
                 <h2 className="text-[14.5px] font-bold text-[#1A1A1A]">
-                  Customer-Wise Outstanding Balances
+                  {t('transactions.customerBalancesTitle')}
                 </h2>
               </div>
               {customerFilter && (
@@ -330,7 +353,7 @@ export default function TransactionsPage() {
                   }}
                   className="text-[12px] font-semibold text-[#047857] hover:underline"
                 >
-                  Show all customers
+                  {t('transactions.showAllCustomers')}
                 </button>
               )}
             </div>
@@ -357,19 +380,19 @@ export default function TransactionsPage() {
                           {cb.name}
                         </p>
                         <p className="text-[11.5px] text-[#78716C]">
-                          {cb.phone ? `+91 ${cb.phone}` : 'No phone'}
+                          {cb.phone ? `+91 ${cb.phone}` : t('transactions.noPhone')}
                         </p>
                       </button>
                       <span
                         className="text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap"
                         style={{ background: badge.bg, color: badge.color, borderColor: badge.border }}
                       >
-                        {badge.label}
+                        {balanceBadgeText(cb.outstandingBalance)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[11.5px] text-[#78716C] pt-1 border-t border-[#EDEBE8]">
-                      <span>Credit: {formatINR(cb.totalCredit)}</span>
-                      <span>Paid: {formatINR(cb.totalPayments)}</span>
+                      <span>{t('transactions.creditLabel', { amount: formatINR(cb.totalCredit) })}</span>
+                      <span>{t('transactions.paidLabel', { amount: formatINR(cb.totalPayments) })}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -379,7 +402,7 @@ export default function TransactionsPage() {
                         }}
                         className="font-semibold text-[#047857] hover:underline"
                       >
-                        {isSelected ? 'Filtered' : 'Filter'}
+                        {isSelected ? t('transactions.filtered') : t('transactions.filter')}
                       </button>
                     </div>
                   </div>
@@ -397,8 +420,8 @@ export default function TransactionsPage() {
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E]" />
               <input
                 type="text"
-                aria-label="Search transactions"
-                placeholder="Search customer, description, notes…"
+                aria-label={t('transactions.searchAria')}
+                placeholder={t('transactions.searchPlaceholder')}
                 value={searchInput}
                 onChange={(e) => {
                   setSearchInput(e.target.value);
@@ -410,7 +433,7 @@ export default function TransactionsPage() {
               {searchInput && (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={t('transactions.clearSearch')}
                   onClick={() => {
                     setSearchInput('');
                     setDebouncedSearch('');
@@ -428,7 +451,7 @@ export default function TransactionsPage() {
             <div className="md:col-span-3 relative">
               <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
               <select
-                aria-label="Filter by customer"
+                aria-label={t('transactions.filterByCustomer')}
                 value={customerFilter}
                 onChange={(e) => {
                   setCustomerFilter(e.target.value);
@@ -437,7 +460,7 @@ export default function TransactionsPage() {
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
               >
-                <option value="">All Customers</option>
+                <option value="">{t('transactions.allCustomers')}</option>
                 {customers.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.name}
@@ -450,7 +473,7 @@ export default function TransactionsPage() {
             <div className="md:col-span-2 relative">
               <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
               <select
-                aria-label="Filter by transaction type"
+                aria-label={t('transactions.filterByType')}
                 value={typeFilter}
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
@@ -459,10 +482,10 @@ export default function TransactionsPage() {
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
               >
-                <option value="all">All Types</option>
-                {TRANSACTION_TYPE_OPTIONS.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.shortLabel}
+                <option value="all">{t('transactions.allTypes')}</option>
+                {TRANSACTION_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {typeShortLabel[opt.value] || opt.shortLabel}
                   </option>
                 ))}
               </select>
@@ -472,7 +495,7 @@ export default function TransactionsPage() {
             <div className="md:col-span-3 relative">
               <ArrowUpDown size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
               <select
-                aria-label="Sort transactions"
+                aria-label={t('transactions.sortAria')}
                 value={sort}
                 onChange={(e) => {
                   setSort(e.target.value);
@@ -481,10 +504,10 @@ export default function TransactionsPage() {
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
               >
-                <option value="newest">Date: Newest First</option>
-                <option value="oldest">Date: Oldest First</option>
-                <option value="amount_high">Amount: High to Low</option>
-                <option value="amount_low">Amount: Low to High</option>
+                <option value="newest">{t('transactions.sortNewest')}</option>
+                <option value="oldest">{t('transactions.sortOldest')}</option>
+                <option value="amount_high">{t('transactions.sortAmountHigh')}</option>
+                <option value="amount_low">{t('transactions.sortAmountLow')}</option>
               </select>
             </div>
           </div>
@@ -494,10 +517,10 @@ export default function TransactionsPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <label className="inline-flex items-center gap-2 text-[12.5px] text-[#57534E]">
                 <Calendar size={14} className="text-[#A8A29E]" />
-                <span>From:</span>
+                <span>{t('transactions.from')}</span>
                 <input
                   type="date"
-                  aria-label="Start date"
+                  aria-label={t('transactions.startDate')}
                   value={startDate}
                   onChange={(e) => {
                     setStartDate(e.target.value);
@@ -508,10 +531,10 @@ export default function TransactionsPage() {
                 />
               </label>
               <label className="inline-flex items-center gap-2 text-[12.5px] text-[#57534E]">
-                <span>To:</span>
+                <span>{t('transactions.to')}</span>
                 <input
                   type="date"
-                  aria-label="End date"
+                  aria-label={t('transactions.endDate')}
                   value={endDate}
                   onChange={(e) => {
                     setEndDate(e.target.value);
@@ -526,7 +549,9 @@ export default function TransactionsPage() {
             {hasActiveFilters && (
               <div className="flex items-center gap-4 text-[12.5px] text-[#78716C]">
                 <span>
-                  Filtered net: <strong className="text-[#1A1A1A]">{formatINR(summary.outstandingBalance)}</strong> ({total} entries)
+                  {t('transactions.filteredNetLabel')}{' '}
+                  <strong className="text-[#1A1A1A]">{formatINR(summary.outstandingBalance)}</strong>{' '}
+                  {t('transactions.entriesCount', { count: total })}
                 </span>
                 <button
                   type="button"
@@ -534,7 +559,7 @@ export default function TransactionsPage() {
                   className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
                 >
                   <RotateCcw size={13} />
-                  Reset filters
+                  {t('transactions.resetFilters')}
                 </button>
               </div>
             )}
@@ -545,11 +570,11 @@ export default function TransactionsPage() {
         {loading ? (
           <div className="bg-white rounded-2xl border border-[#EDEBE8] py-20 flex flex-col items-center justify-center gap-3">
             <Loader2 size={28} className="animate-spin text-[#047857]" />
-            <p className="text-[13px] text-[#78716C]">Loading transactions…</p>
+            <p className="text-[13px] text-[#78716C]">{t('transactions.loading')}</p>
           </div>
         ) : fetchError ? (
           <div className="bg-white rounded-2xl border border-red-200 py-14 px-6 text-center">
-            <p className="text-[15px] font-semibold text-[#1A1A1A] mb-1">Could not load transactions</p>
+            <p className="text-[15px] font-semibold text-[#1A1A1A] mb-1">{t('transactions.loadErrorTitle')}</p>
             <p className="text-[13px] text-[#78716C] mb-5">{fetchError}</p>
             <button
               type="button"
@@ -557,7 +582,7 @@ export default function TransactionsPage() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold text-white bg-[#047857]"
             >
               <RotateCcw size={14} />
-              Try Again
+              {t('transactions.tryAgain')}
             </button>
           </div>
         ) : transactions.length === 0 ? (
@@ -566,14 +591,14 @@ export default function TransactionsPage() {
               <BookOpen size={26} className="text-[#047857]" strokeWidth={1.75} />
             </div>
             <h3 className="text-[18px] font-bold text-[#1A1A1A] mb-1.5">
-              {hasActiveFilters ? 'No matching transactions found' : 'No transactions recorded yet'}
+              {hasActiveFilters ? t('transactions.emptyNoMatch') : t('transactions.emptyNone')}
             </h3>
             <p className="text-[13.5px] text-[#78716C] max-w-sm mx-auto mb-6 leading-relaxed">
               {hasActiveFilters
-                ? 'Try clearing or adjusting your search and filter criteria.'
+                ? t('transactions.emptyNoMatchSub')
                 : customers.length === 0
-                  ? 'Add a customer first, then record credit (udhaar) and payments.'
-                  : 'Record your first credit or payment entry to automatically calculate customer balances.'}
+                  ? t('transactions.emptyNoCustomerSub')
+                  : t('transactions.emptyFirstSub')}
             </p>
             {hasActiveFilters ? (
               <button
@@ -582,7 +607,7 @@ export default function TransactionsPage() {
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13.5px] font-semibold border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3] transition"
               >
                 <RotateCcw size={14} />
-                Clear Filters
+                {t('transactions.clearFilters')}
               </button>
             ) : customers.length === 0 ? (
               <button
@@ -592,7 +617,7 @@ export default function TransactionsPage() {
                 style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
               >
                 <Users size={15} />
-                Go to Customers
+                {t('transactions.goToCustomers')}
               </button>
             ) : (
               <button
@@ -602,7 +627,7 @@ export default function TransactionsPage() {
                 style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
               >
                 <Plus size={15} />
-                Record First Transaction
+                {t('transactions.recordFirst')}
               </button>
             )}
           </div>
@@ -614,14 +639,14 @@ export default function TransactionsPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[#F5F5F3] bg-[#FAFAF9]">
-                      {['Customer', 'Type', 'Amount', 'Method', 'Date', 'Description', 'Actions'].map((h, idx) => (
+                      {['colCustomer', 'colType', 'colAmount', 'colMethod', 'colDate', 'colDescription', 'colActions'].map((headerKey, idx) => (
                         <th
-                          key={h}
+                          key={headerKey}
                           className={`px-5 py-3.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#78716C] ${
                             idx === 6 ? 'text-right' : 'text-left'
                           }`}
                         >
-                          {h}
+                          {t(`transactions.${headerKey}`)}
                         </th>
                       ))}
                     </tr>
@@ -648,11 +673,11 @@ export default function TransactionsPage() {
                                   {cust.name}
                                 </p>
                                 <p className="text-[11.5px] text-[#78716C]">
-                                  {cust.phone ? `+91 ${cust.phone}` : 'No phone'}
+                                  {cust.phone ? `+91 ${cust.phone}` : t('transactions.noPhone')}
                                 </p>
                               </button>
                             ) : (
-                              <span className="text-[13px] text-[#A8A29E]">Unknown customer</span>
+                              <span className="text-[13px] text-[#A8A29E]">{t('transactions.unknownCustomer')}</span>
                             )}
                           </td>
                           <td className="px-5 py-3.5 whitespace-nowrap">
@@ -664,7 +689,7 @@ export default function TransactionsPage() {
                                 borderColor: typeMeta.badgeBorder,
                               }}
                             >
-                              {typeMeta.shortLabel}
+                              {typeShortLabel[tx.type] || typeMeta.shortLabel}
                             </span>
                           </td>
                           <td className="px-5 py-3.5 whitespace-nowrap">
@@ -675,7 +700,7 @@ export default function TransactionsPage() {
                           </td>
                           <td className="px-5 py-3.5 whitespace-nowrap">
                             <span className="text-[13px] text-[#57534E]">
-                              {PAYMENT_METHOD_MAP[tx.paymentMethod] || tx.paymentMethod}
+                              {methodLabel[tx.paymentMethod] || tx.paymentMethod}
                             </span>
                           </td>
                           <td className="px-5 py-3.5 whitespace-nowrap">
@@ -699,8 +724,8 @@ export default function TransactionsPage() {
                                   setEditTransaction(tx);
                                   setShowModal(true);
                                 }}
-                                title="Edit transaction"
-                                aria-label="Edit transaction"
+                                title={t('transactions.editAria')}
+                                aria-label={t('transactions.editAria')}
                                 className="p-2 rounded-lg text-[#047857] bg-[#ECFDF5] hover:bg-[#D1FAE5] transition"
                               >
                                 <Pencil size={14} />
@@ -708,8 +733,8 @@ export default function TransactionsPage() {
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(tx)}
-                                title="Delete transaction"
-                                aria-label="Delete transaction"
+                                title={t('transactions.deleteAria')}
+                                aria-label={t('transactions.deleteAria')}
                                 className="p-2 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition"
                               >
                                 <Trash2 size={14} />
@@ -742,12 +767,12 @@ export default function TransactionsPage() {
                           className="text-left"
                         >
                           <p className="text-[15px] font-bold text-[#1A1A1A] truncate">
-                            {cust?.name || 'Customer'}
+                            {cust?.name || t('transactions.customerFallback')}
                           </p>
                         </button>
                         <p className="text-[12px] text-[#78716C]">
                           {formatDisplayDate(tx.transactionDate)} ·{' '}
-                          {PAYMENT_METHOD_MAP[tx.paymentMethod] || tx.paymentMethod}
+                          {methodLabel[tx.paymentMethod] || tx.paymentMethod}
                         </p>
                       </div>
                       <div className="text-right">
@@ -763,7 +788,7 @@ export default function TransactionsPage() {
                             borderColor: typeMeta.badgeBorder,
                           }}
                         >
-                          {typeMeta.shortLabel}
+                          {typeShortLabel[tx.type] || typeMeta.shortLabel}
                         </span>
                       </div>
                     </div>
@@ -784,14 +809,14 @@ export default function TransactionsPage() {
                         }}
                         className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-[#ECFDF5] text-[#047857] flex items-center justify-center gap-1.5"
                       >
-                        <Pencil size={13} /> Edit
+                        <Pencil size={13} /> {t('common.edit')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(tx)}
                         className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-red-50 text-red-600 flex items-center justify-center gap-1.5"
                       >
-                        <Trash2 size={13} /> Delete
+                        <Trash2 size={13} /> {t('common.delete')}
                       </button>
                     </div>
                   </div>
@@ -803,13 +828,14 @@ export default function TransactionsPage() {
             <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center justify-between sm:justify-start gap-4 text-[12.5px] text-[#78716C]">
                 <span>
-                  Showing <strong className="text-[#1A1A1A]">{startItem}–{endItem}</strong> of{' '}
-                  <strong className="text-[#1A1A1A]">{total}</strong> transaction{total === 1 ? '' : 's'}
+                  {t('transactions.showing')} <strong className="text-[#1A1A1A]">{startItem}–{endItem}</strong>{' '}
+                  {t('transactions.of')} <strong className="text-[#1A1A1A]">{total}</strong>{' '}
+                  {t(total === 1 ? 'transactions.transactionSingular' : 'transactions.transactionPlural')}
                 </span>
                 <label className="inline-flex items-center gap-1.5">
-                  <span>Rows:</span>
+                  <span>{t('transactions.rows')}</span>
                   <select
-                    aria-label="Transactions per page"
+                    aria-label={t('transactions.perPageAria')}
                     value={limit}
                     onChange={(e) => {
                       setLimit(Number(e.target.value));
@@ -833,11 +859,11 @@ export default function TransactionsPage() {
                     setPage((p) => Math.max(1, p - 1));
                     setFetching(true);
                   }}
-                  aria-label="Previous page"
+                  aria-label={t('transactions.prevPageAria')}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   <ChevronLeft size={14} />
-                  Prev
+                  {t('transactions.prev')}
                 </button>
 
                 {getPageNumbers(page, totalPages).map((item, idx) =>
@@ -874,10 +900,10 @@ export default function TransactionsPage() {
                     setPage((p) => Math.min(totalPages, p + 1));
                     setFetching(true);
                   }}
-                  aria-label="Next page"
+                  aria-label={t('transactions.nextPageAria')}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
-                  Next
+                  {t('transactions.next')}
                   <ChevronRight size={14} />
                 </button>
               </div>

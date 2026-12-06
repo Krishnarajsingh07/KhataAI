@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from '../../i18n/language-context';
 import customerService from '../../services/customerService';
 import reminderService from '../../services/reminderService';
 import {
@@ -31,6 +32,7 @@ export default function ReminderFormModal({
   onClose,
   onSaved,
 }) {
+  const { t } = useTranslation();
   const isEdit = Boolean(reminder);
   const lockedCustomer = !isEdit && defaultCustomer ? defaultCustomer : null;
 
@@ -77,7 +79,7 @@ export default function ReminderFormModal({
         if (!cancelled) setCustomers(res.data.customers || []);
       })
       .catch(() => {
-        if (!cancelled) setServerError('Could not load customers.');
+        if (!cancelled) setServerError(t('reminders.customersLoadError'));
       })
       .finally(() => {
         if (!cancelled) setLoadingCustomers(false);
@@ -85,7 +87,7 @@ export default function ReminderFormModal({
     return () => {
       cancelled = true;
     };
-  }, [passedCustomers, lockedCustomer]);
+  }, [passedCustomers, lockedCustomer, t]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -151,7 +153,7 @@ export default function ReminderFormModal({
 
   const applyTemplate = (templateBody) => {
     const text = interpolateReminderTemplate(templateBody, {
-      customerName: selectedCustomer?.name || 'Customer',
+      customerName: selectedCustomer?.name || t('reminders.customerFallback'),
       amount: Number(form.amount) || outstandingBalance || 0,
     });
     setForm((prev) => ({ ...prev, message: text }));
@@ -181,7 +183,7 @@ export default function ReminderFormModal({
       ...form,
       maxAmount: selectedCustomer ? outstandingBalance : undefined,
       customer: selectedCustomer,
-    });
+    }, t);
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
       return;
@@ -205,7 +207,7 @@ export default function ReminderFormModal({
         : await reminderService.create(payload);
       onSaved(res.data.reminder, isEdit);
     } catch (err) {
-      setServerError(err.response?.data?.message || 'Could not save reminder. Please try again.');
+      setServerError(err.response?.data?.message || t('reminders.saveError'));
     } finally {
       setLoading(false);
     }
@@ -214,9 +216,27 @@ export default function ReminderFormModal({
   const previewMessage =
     form.message.trim() ||
     interpolateReminderTemplate(REMINDER_TEMPLATES[0].body, {
-      customerName: selectedCustomer?.name || 'Customer',
+      customerName: selectedCustomer?.name || t('reminders.customerFallback'),
       amount: Number(form.amount) || 0,
     });
+
+  const typeLabel = {
+    payment_reminder: t('reminders.typePaymentReminder'),
+    overdue_reminder: t('reminders.typeOverdueReminder'),
+    follow_up: t('reminders.typeFollowUp'),
+  };
+  const channelShort = {
+    in_app: t('reminders.channelInAppShort'),
+    whatsapp: t('reminders.channelWhatsApp'),
+    sms: t('reminders.channelSmsShort'),
+    email: t('reminders.channelEmailShort'),
+  };
+  const channelFull = {
+    in_app: t('reminders.channelInAppFull'),
+    whatsapp: t('reminders.channelWhatsApp'),
+    sms: t('reminders.channelSmsFull'),
+    email: t('reminders.channelEmailFull'),
+  };
 
   return (
     <div
@@ -236,17 +256,17 @@ export default function ReminderFormModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#F5F5F3]">
           <div>
             <h3 id="reminder-modal-title" className="text-[17px] font-bold text-[#1A1A1A]">
-              {isEdit ? 'Edit Payment Reminder' : 'Schedule Payment Reminder'}
+              {isEdit ? t('reminders.modalEditTitle') : t('reminders.modalCreateTitle')}
             </h3>
             <p className="text-[12px] text-[#78716C] mt-0.5">
-              Follow up on pending balances without altering transaction history
+              {t('reminders.formSubtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            aria-label="Close modal"
+            aria-label={t('reminders.closeModalAria')}
             className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#F5F5F3] text-[#78716C] hover:bg-[#E7E5E4] transition"
           >
             <X size={16} />
@@ -268,7 +288,7 @@ export default function ReminderFormModal({
           {!isEdit && !lockedCustomer ? (
             <div className="space-y-2">
               <label htmlFor="rem-customer" className="block text-[12.5px] font-semibold text-[#57534E]">
-                Customer *
+                {t('reminders.customerRequired')}
               </label>
               <div className="relative">
                 <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E]" />
@@ -276,7 +296,7 @@ export default function ReminderFormModal({
                   type="text"
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
-                  placeholder="Search customer by name or phone…"
+                  placeholder={t('reminders.customerSearchPlaceholder')}
                   className="w-full pl-9 pr-3 py-2 text-[13px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:bg-white focus:border-[#047857]"
                 />
               </div>
@@ -293,12 +313,12 @@ export default function ReminderFormModal({
                 } text-[#1A1A1A]`}
               >
                 <option value="">
-                  {loadingCustomers ? 'Loading customers…' : 'Select a customer'}
+                  {loadingCustomers ? t('reminders.loadingCustomers') : t('reminders.selectCustomer')}
                 </option>
                 {filteredCustomers.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.name}
-                    {c.phone ? ` (+91 ${c.phone})` : ''} — Bal: {formatINR(c.outstandingBalance || 0)}
+                    {c.phone ? ` (+91 ${c.phone})` : ''} {t('reminders.balanceSuffix', { amount: formatINR(c.outstandingBalance || 0) })}
                   </option>
                 ))}
               </select>
@@ -317,17 +337,17 @@ export default function ReminderFormModal({
                   <div className="flex flex-wrap items-center gap-3 mt-1 text-[12px] text-[#57534E]">
                     <span className="inline-flex items-center gap-1">
                       <Phone size={12} className={hasPhone ? 'text-[#047857]' : 'text-[#A8A29E]'} />
-                      {hasPhone ? `+91 ${selectedCustomer.phone}` : 'Phone not available'}
+                      {hasPhone ? `+91 ${selectedCustomer.phone}` : t('reminders.phoneNotAvailable')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Mail size={12} className={hasEmail ? 'text-[#047857]' : 'text-[#A8A29E]'} />
-                      {hasEmail ? selectedCustomer.email : 'Email not available'}
+                      {hasEmail ? selectedCustomer.email : t('reminders.emailNotAvailable')}
                     </span>
                   </div>
                 </div>
                 <div className="text-right">
                   <p className="text-[11px] uppercase tracking-wider font-semibold text-[#78716C]">
-                    Outstanding
+                    {t('reminders.outstanding')}
                   </p>
                   <p
                     className={`text-[16px] font-bold ${
@@ -343,7 +363,7 @@ export default function ReminderFormModal({
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[12px] text-amber-800">
                   <AlertCircle size={14} className="flex-shrink-0" />
                   <span>
-                    This customer has no outstanding balance. Payment reminders can only be created when balance is greater than ₹0.
+                    {t('reminders.noOutstandingWarning')}
                   </span>
                 </div>
               )}
@@ -354,7 +374,7 @@ export default function ReminderFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="rem-amount" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Reminder Amount (₹) *
+                {t('reminders.amountLabel')}
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[14px] font-bold text-[#78716C]">
@@ -382,7 +402,7 @@ export default function ReminderFormModal({
 
             <div>
               <label htmlFor="rem-type" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Reminder Type
+                {t('reminders.typeLabel')}
               </label>
               <select
                 id="rem-type"
@@ -391,9 +411,9 @@ export default function ReminderFormModal({
                 onChange={handleChange}
                 className="w-full px-4 py-3 text-[14px] rounded-xl border border-[#E7E5E4] bg-white text-[#1A1A1A] outline-none focus:border-[#047857]"
               >
-                {REMINDER_TYPE_OPTIONS.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
+                {REMINDER_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {typeLabel[opt.value] || opt.label}
                   </option>
                 ))}
               </select>
@@ -404,7 +424,7 @@ export default function ReminderFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label htmlFor="rem-due" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Due Date *
+                {t('reminders.dueDateLabel')}
               </label>
               <input
                 id="rem-due"
@@ -420,7 +440,7 @@ export default function ReminderFormModal({
             </div>
             <div>
               <label htmlFor="rem-date" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Reminder Date *
+                {t('reminders.reminderDateLabel')}
               </label>
               <input
                 id="rem-date"
@@ -438,7 +458,7 @@ export default function ReminderFormModal({
             </div>
             <div>
               <label htmlFor="rem-time" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                Reminder Time *
+                {t('reminders.reminderTimeLabel')}
               </label>
               <input
                 id="rem-time"
@@ -459,7 +479,7 @@ export default function ReminderFormModal({
           {/* Channel selection with contact availability */}
           <div>
             <label className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-              Reminder Channel
+              {t('reminders.channelLabel')}
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {REMINDER_CHANNEL_OPTIONS.map((ch) => {
@@ -477,7 +497,7 @@ export default function ReminderFormModal({
                       setForm((prev) => ({ ...prev, channel: ch.value }));
                       if (errors.channel) setErrors((prev) => ({ ...prev, channel: '' }));
                     }}
-                    title={disabled ? 'Required contact info missing for this customer' : undefined}
+                    title={disabled ? t('reminders.channelTooltipDisabled') : undefined}
                     className={`px-2.5 py-2 rounded-xl border text-[12px] font-semibold transition text-center ${
                       active
                         ? 'border-[#047857] bg-[#ECFDF5] text-[#065F46]'
@@ -487,7 +507,7 @@ export default function ReminderFormModal({
                     }`}
                   >
                     {ch.value === 'whatsapp' && <MessageCircle size={12} className="inline mr-1" />}
-                    {ch.label.split(' ')[0]}
+                    {channelShort[ch.value] || ch.label}
                   </button>
                 );
               })}
@@ -499,7 +519,7 @@ export default function ReminderFormModal({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <label htmlFor="rem-message" className="text-[12.5px] font-semibold text-[#57534E]">
-                Custom Message
+                {t('reminders.customMessage')}
               </label>
               <div className="flex items-center gap-1.5">
                 {REMINDER_TEMPLATES.map((tpl) => (
@@ -510,7 +530,7 @@ export default function ReminderFormModal({
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition"
                   >
                     <Sparkles size={11} />
-                    {tpl.id === 'english' ? 'English' : 'हिंदी'}
+                    {tpl.id === 'english' ? t('reminders.templateEnglish') : t('reminders.templateHindi')}
                   </button>
                 ))}
                 <button
@@ -519,7 +539,7 @@ export default function ReminderFormModal({
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F5F5F4] text-[#57534E] hover:bg-[#E7E5E4] transition"
                 >
                   <Eye size={11} />
-                  {showPreview ? 'Edit' : 'Preview'}
+                  {showPreview ? t('common.edit') : t('reminders.preview')}
                 </button>
               </div>
             </div>
@@ -527,9 +547,9 @@ export default function ReminderFormModal({
             {showPreview ? (
               <div className="rounded-xl border border-[#EDEBE8] bg-[#FAFAF9] p-4 space-y-2">
                 <div className="flex items-center justify-between text-[11.5px] text-[#78716C]">
-                  <span>Channel: <strong>{REMINDER_CHANNEL_MAP[form.channel]}</strong></span>
+                  <span>{t('reminders.channelPreview')} <strong>{channelFull[form.channel] || REMINDER_CHANNEL_MAP[form.channel]}</strong></span>
                   <span>
-                    Schedule: <strong>{form.reminderDate} {form.reminderTime} IST</strong>
+                    {t('reminders.schedulePreview')} <strong>{form.reminderDate} {form.reminderTime} IST</strong>
                   </span>
                 </div>
                 <p className="text-[13.5px] text-[#1A1A1A] whitespace-pre-wrap leading-relaxed">
@@ -544,7 +564,7 @@ export default function ReminderFormModal({
                 maxLength={1000}
                 value={form.message}
                 onChange={handleChange}
-                placeholder="Write a polite reminder message or click English / हिंदी template…"
+                placeholder={t('reminders.messagePlaceholder')}
                 className="w-full px-4 py-3 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-white text-[#1A1A1A] outline-none focus:border-[#047857] resize-none"
               />
             )}
@@ -559,7 +579,7 @@ export default function ReminderFormModal({
               disabled={loading}
               className="flex-1 py-3 text-[13.5px] font-semibold rounded-xl border border-[#E7E5E4] text-[#57534E] bg-white hover:bg-[#F5F5F3] transition"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -568,7 +588,7 @@ export default function ReminderFormModal({
               style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
             >
               {loading && <Loader2 size={15} className="animate-spin" />}
-              {loading ? 'Saving…' : isEdit ? 'Update Reminder' : 'Schedule Reminder'}
+              {loading ? t('reminders.saving') : isEdit ? t('reminders.updateButton') : t('reminders.scheduleButton')}
             </button>
           </div>
         </form>

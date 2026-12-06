@@ -1,7 +1,9 @@
 import { Loader2, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
+import { useTranslation } from '../../i18n/language-context';
 
 export default function ConfirmDeleteModal({ customer, onConfirm, onCancel, loading }) {
+  const { t } = useTranslation();
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && !loading) onCancel();
@@ -28,11 +30,12 @@ export default function ConfirmDeleteModal({ customer, onConfirm, onCancel, load
           <Trash2 size={22} className="text-red-600" />
         </div>
         <h3 id="delete-modal-title" className="text-[18px] font-bold text-center mb-2 text-[#1A1A1A]">
-          Delete Customer
+          {t('customers.deleteTitle')}
         </h3>
         <p className="text-[13.5px] text-center leading-relaxed mb-6 text-[#78716C]">
-          Are you sure you want to delete <strong className="text-[#1A1A1A]">{customer.name}</strong>
-          {customer.phone ? ` (+91 ${customer.phone})` : ''}? This action cannot be undone.
+          {t('customers.deleteConfirmPrefix')}{' '}
+          <strong className="text-[#1A1A1A]">{customer.name}</strong>
+          {customer.phone ? ` (+91 ${customer.phone})` : ''}? {t('customers.deleteConfirmSuffix')}
         </p>
         <div className="flex gap-3">
           <button
@@ -41,7 +44,7 @@ export default function ConfirmDeleteModal({ customer, onConfirm, onCancel, load
             disabled={loading}
             className="flex-1 py-3 text-[13.5px] font-semibold rounded-xl border border-[#E7E5E4] text-[#57534E] bg-white hover:bg-[#F5F5F3] transition disabled:opacity-50"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -50,7 +53,7 @@ export default function ConfirmDeleteModal({ customer, onConfirm, onCancel, load
             className="flex-1 flex items-center justify-center gap-2 py-3 text-white text-[13.5px] font-semibold rounded-xl bg-red-600 hover:bg-red-700 transition disabled:opacity-60"
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
-            {loading ? 'Deleting…' : 'Delete'}
+            {loading ? t('customers.deleting') : t('common.delete')}
           </button>
         </div>
       </div>
