@@ -1,0 +1,244 @@
+'use strict';
+const mongoose = require('mongoose');
+const Business  = require('../models/Business');
+const Service   = require('../models/Service');
+const { BUSINESS_CATEGORIES, CATEGORY_ICONS } = require('../models/Business');
+const {
+  BUSINESS_TYPES,
+  MODULES_BY_TYPE,
+  TERMINOLOGY_BY_TYPE,
+  deriveBusinessType,
+  businessTypeKind,
+  billTypeForBusinessType,
+  defaultItemsForType,
+} = require('../config/businessModules');
+
+// ─── Helpers ───────────────────────────────────────────────────────────────
+
+const checkDB = (res) => {
+  if (mongoose.connection.readyState !== 1) {
+    res.status(503).json({ success: false, message: 'Database not connected.' });
+    return false;
+  }
+  return true;
+};
+
+const assertBusinessOwner = async (businessId, userId, res) => {
+  if (!mongoose.Types.ObjectId.isValid(businessId)) {
+    res.status(400).json({ success: false, message: 'Invalid business ID.' });
+    return null;
+  }
+  const biz = await Business.findById(businessId);
+  if (!biz) {
+    res.status(404).json({ success: false, message: 'Business not found.' });
+    return null;
+  }
+  if (biz.owner.toString() !== userId.toString()) {
+    res.status(403).json({ success: false, message: 'Access denied.' });
+    return null;
+  }
+  return biz;
+};
+
+// ─── GET /api/businesses ───────────────────────────────────────────────────
+const getBusinesses = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+
+    const businesses = await Business.find({ owner: req.user._id })
+      .sort({ isDefault: -1, createdAt: 1 });
+
+    return res.status(200).json({ success: true, count: businesses.length, businesses });
+  } catch (err) {
+    console.error('getBusinesses:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
+// ─── POST /api/businesses ──────────────────────────────────────────────────
+const createBusiness = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+
+    const { name, category, ownerName, phone, address, gstNumber, description, seedTemplate = true } = req.body || {};
+
+    if (!name || typeof name !== 'string' || !name.trim())
+      return res.status(400).json({ success: false, message: 'Business name is required.' });
+    if (!category || !BUSINESS_CATEGORIES.includes(category))
+      return res.status(400).json({ success: false, message: `Category must be one of: ${BUSINESS_CATEGORIES.join(', ')}.` });
+
+    // First business for this user becomes the default
+    const existingCount = await Business.countDocuments({ owner: req.user._id });
+    const isDefault = existingCount === 0;
+
+    const business = await Business.create({
+      owner:       req.user._id,
+      name:        name.trim(),
+      category,
+      businessType: deriveBusinessType(category),
+      ownerName:   typeof ownerName === 'string' ? ownerName.trim() : '',
+      phone:       typeof phone     === 'string' ? phone.trim()     : '',
+      address:     typeof address   === 'string' ? address.trim()   : '',
+      gstNumber:   typeof gstNumber === 'string' ? gstNumber.trim() : '',
+      description: typeof description === 'string' ? description.trim() : '',
+      isActive:    true,
+      isDefault,
+    });
+
+    // Seed the business-type-specific default item catalogue for this business.
+    // Idempotent (upsert on owner+business+name) so refreshing or re-running
+    // never creates duplicates.
+    let seededServicesCount = 0;
+    if (seedTemplate) {
+      const { inserted } = await Service.seedDefaultsForBusiness({
+        owner:    req.user._id,
+        business,
+      });
+      seededServicesCount = inserted;
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'Business created successfully.',
+      business,
+      seededServicesCount,
+      icon: CATEGORY_ICONS[category] || '💼',
+    });
+  } catch (err) {
+    if (err.name === 'ValidationError')
+      return res.status(400).json({ success: false, message: Object.values(err.errors).map((e) => e.message).join('. ') });
+    console.error('createBusiness:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
+// ─── GET /api/businesses/:id ───────────────────────────────────────────────
+const getBusinessById = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+    const biz = await assertBusinessOwner(req.params.id, req.user._id, res);
+    if (!biz) return;
+    return res.status(200).json({ success: true, business: biz });
+  } catch (err) {
+    console.error('getBusinessById:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
+// ─── PUT /api/businesses/:id ───────────────────────────────────────────────
+const updateBusiness = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+    const biz = await assertBusinessOwner(req.params.id, req.user._id, res);
+    if (!biz) return;
+
+    const { name, category, ownerName, phone, address, gstNumber, description, logoUrl, isActive } = req.body || {};
+
+    if (name !== undefined) {
+      if (!name.trim()) return res.status(400).json({ success: false, message: 'Business name cannot be empty.' });
+      biz.name = name.trim();
+    }
+    if (category !== undefined) {
+      if (!BUSINESS_CATEGORIES.includes(category))
+        return res.status(400).json({ success: false, message: 'Invalid category.' });
+      biz.category = category;
+    }
+    if (ownerName   !== undefined) biz.ownerName   = ownerName.trim();
+    if (phone       !== undefined) biz.phone       = phone.trim();
+    if (address     !== undefined) biz.address     = address.trim();
+    if (gstNumber   !== undefined) biz.gstNumber   = gstNumber.trim();
+    if (description !== undefined) biz.description = description.trim();
+    if (logoUrl     !== undefined) biz.logoUrl     = logoUrl.trim();
+    if (isActive    !== undefined) biz.isActive    = Boolean(isActive);
+
+    await biz.save();
+    return res.status(200).json({ success: true, message: 'Business updated.', business: biz });
+  } catch (err) {
+    if (err.name === 'ValidationError')
+      return res.status(400).json({ success: false, message: Object.values(err.errors).map((e) => e.message).join('. ') });
+    console.error('updateBusiness:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
+// ─── PATCH /api/businesses/:id/set-default ────────────────────────────────
+// Marks a business as the owner's default (used for persistence across sessions)
+const setDefault = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+    const biz = await assertBusinessOwner(req.params.id, req.user._id, res);
+    if (!biz) return;
+
+    // Clear previous default for this owner
+    await Business.updateMany({ owner: req.user._id }, { isDefault: false });
+    biz.isDefault = true;
+    await biz.save();
+
+    return res.status(200).json({ success: true, message: 'Default business updated.', business: biz });
+  } catch (err) {
+    console.error('setDefault:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
+// ─── GET /api/businesses/validate/:id ────────────────────────────────────
+// Frontend calls this to verify that a stored businessId still belongs to the user
+const validateAccess = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+    const biz = await Business.findOne({ _id: req.params.id, owner: req.user._id, isActive: true });
+    if (!biz) return res.status(404).json({ success: false, message: 'Business not accessible.' });
+    return res.status(200).json({ success: true, business: biz });
+  } catch {
+    return res.status(400).json({ success: false, message: 'Invalid business ID.' });
+  }
+};
+
+// ─── GET /api/businesses/meta ─────────────────────────────────────────────
+// Returns category metadata (icons, labels, templates) + the business-type
+// configuration (modules + terminology) — no DB hit. The client uses this to
+// show only the modules that apply to the selected business and to pick the
+// right wording (Product vs Equipment, Sales vs Services, …).
+const getMeta = async (req, res) => {
+  const labels = {
+    tractor_services:       'Tractor Services',
+    transport:              'Truck / Transport',
+    kirana:                 'Kirana / Grocery',
+    agriculture:            'Agriculture',
+    workshop:               'Workshop / Mechanic',
+    equipment_rental:       'Equipment Rental',
+    general_store:          'General Store',
+    agricultural_chemicals: 'Kheti Ki Dawa',
+    other:                  'Other',
+  };
+
+  // Launch from whichever business is selected so the client never has to
+  // hard-code the mapping.
+  const selectedBusiness = req.business || null;
+  const selectedType = selectedBusiness?.businessType || null;
+
+  return res.status(200).json({
+    success: true,
+    categories: BUSINESS_CATEGORIES.map((c) => ({
+      value:        c,
+      label:        labels[c],
+      icon:         CATEGORY_ICONS[c],
+      // The catalogue actually seeded for a business of this category.
+      template:     defaultItemsForType(deriveBusinessType(c)),
+      businessType: deriveBusinessType(c),
+    })),
+    // The full business-type → { modules, terminology, kind, billType } map.
+    businessTypes: BUSINESS_TYPES.reduce((acc, type) => {
+      acc[type] = {
+        kind:        businessTypeKind(type),
+        billType:    billTypeForBusinessType(type),
+        modules:     MODULES_BY_TYPE[type],
+        terminology: TERMINOLOGY_BY_TYPE[type],
+      };
+      return acc;
+    }, {}),
+    selectedBusinessType: selectedType,
+  });
+};
+
+module.exports = { getBusinesses, createBusiness, getBusinessById, updateBusiness, setDefault, validateAccess, getMeta };

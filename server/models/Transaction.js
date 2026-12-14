@@ -59,6 +59,13 @@ const transactionSchema = new mongoose.Schema(
       maxlength: [1000, 'Notes cannot exceed 1000 characters'],
       default: '',
     },
+    // Optional business reference — null = legacy / single-business records
+    business: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Business',
+      default: null,
+      index: true,
+    },
   },
   { timestamps: true }
 );

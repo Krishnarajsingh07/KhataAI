@@ -126,29 +126,29 @@ const clearConversation = async (userId, conversationId) => {
 
 // ─── Intent execution against the secure tool layer ─────────────────────────
 
-const runIntent = async (userId, intent, ctx) => {
+const runIntent = async (userId, intent, ctx, scope = {}) => {
   switch (intent) {
     case INTENTS.GREETING:
     case INTENTS.HELP:
       return { payload: {} };
 
     case INTENTS.CUSTOMER_BALANCE: {
-      const balance = await tools.getCustomerBalance(userId, ctx.customer._id);
+      const balance = await tools.getCustomerBalance(userId, ctx.customer._id, scope);
       return { payload: { customer: ctx.customer, balance } };
     }
 
     case INTENTS.CUSTOMER_LAST_PAYMENT: {
       const [lastPayment, balance] = await Promise.all([
-        tools.getCustomerLastPayment(userId, ctx.customer._id),
-        tools.getCustomerBalance(userId, ctx.customer._id),
+        tools.getCustomerLastPayment(userId, ctx.customer._id, scope),
+        tools.getCustomerBalance(userId, ctx.customer._id, scope),
       ]);
       return { payload: { customer: ctx.customer, lastPayment: lastPayment || null, balance } };
     }
 
     case INTENTS.CUSTOMER_HISTORY: {
       const [balance, transactions] = await Promise.all([
-        tools.getCustomerBalance(userId, ctx.customer._id),
-        tools.getCustomerTransactions(userId, ctx.customer._id, 10),
+        tools.getCustomerBalance(userId, ctx.customer._id, scope),
+        tools.getCustomerTransactions(userId, ctx.customer._id, 10, scope),
       ]);
       return { payload: { customer: ctx.customer, balance, transactions } };
     }
@@ -156,26 +156,26 @@ const runIntent = async (userId, intent, ctx) => {
     case INTENTS.TOTAL_CREDIT:
     case INTENTS.TOTAL_PAYMENTS:
     case INTENTS.TOTAL_OUTSTANDING: {
-      const totals = await tools.getLifetimeTotals(userId);
+      const totals = await tools.getLifetimeTotals(userId, scope);
       return { payload: totals };
     }
 
     case INTENTS.TODAY_COLLECTION: {
-      const c = await tools.getTodayCollection(userId);
+      const c = await tools.getTodayCollection(userId, scope);
       return {
         payload: { totalCollected: c.totalCollected, paymentCount: methodCount(c), hasData: c.hasData },
       };
     }
 
     case INTENTS.LAST7_COLLECTION: {
-      const c = await tools.getLast7DaysCollection(userId);
+      const c = await tools.getLast7DaysCollection(userId, scope);
       return {
         payload: { totalCollected: c.totalCollected, paymentCount: methodCount(c), hasData: c.hasData },
       };
     }
 
     case INTENTS.MONTHLY_COLLECTION: {
-      const c = await tools.getMonthlyCollections(userId);
+      const c = await tools.getMonthlyCollections(userId, scope);
       return {
         payload: {
           totalCollected: c.totalCollected,
@@ -188,12 +188,12 @@ const runIntent = async (userId, intent, ctx) => {
     }
 
     case INTENTS.MONTHLY_CREDIT: {
-      const c = await tools.getMonthlyCollections(userId);
+      const c = await tools.getMonthlyCollections(userId, scope);
       return { payload: { creditGiven: c.creditGiven, hasData: c.hasData } };
     }
 
     case INTENTS.COLLECTION_PERCENTAGE: {
-      const c = await tools.getMonthlyCollections(userId);
+      const c = await tools.getMonthlyCollections(userId, scope);
       return {
         payload: {
           collectionPercentage: c.collectionPercentage,
@@ -205,27 +205,27 @@ const runIntent = async (userId, intent, ctx) => {
     }
 
     case INTENTS.HIGHEST_OUTSTANDING: {
-      const data = await tools.getHighestOutstandingCustomer(userId);
+      const data = await tools.getHighestOutstandingCustomer(userId, scope);
       return { payload: data };
     }
 
     case INTENTS.ZERO_BALANCE: {
-      const data = await tools.getZeroBalanceCustomers(userId);
+      const data = await tools.getZeroBalanceCustomers(userId, scope);
       return { payload: data };
     }
 
     case INTENTS.PENDING_PAYMENTS: {
-      const data = await tools.getPendingPayments(userId);
+      const data = await tools.getPendingPayments(userId, scope);
       return { payload: { ...data, hasData: data.count > 0 || data.totalPending > 0 } };
     }
 
     case INTENTS.PERIOD_COMPARISON: {
-      const data = await tools.getMonthComparison(userId);
+      const data = await tools.getMonthComparison(userId, scope);
       return { payload: data };
     }
 
     case INTENTS.INSIGHTS: {
-      const data = await tools.getInsights(userId);
+      const data = await tools.getInsights(userId, scope);
       return { payload: data };
     }
 
@@ -242,7 +242,7 @@ const CUSTOMER_SCOPED = new Set([
 
 // ─── Main chat entry point ──────────────────────────────────────────────────
 
-const chat = async (userId, body = {}) => {
+const chat = async (userId, body = {}, scope = {}) => {
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   if (!message) return { error: 'Please type a question first.', status: 400 };
   if (message.length > MAX_MESSAGE_LENGTH) {
@@ -254,7 +254,7 @@ const chat = async (userId, body = {}) => {
   const conversation = convoResult.conversation;
 
   // 1) Understand the question (pure, no DB)
-  const customers = await tools.listCustomers(userId);
+  const customers = await tools.listCustomers(userId, scope);
   const normalized = nlu.normalize(message);
   const language = nlu.detectLanguage(message, normalized);
   const range = nlu.detectRange(normalized);
@@ -291,7 +291,7 @@ const chat = async (userId, body = {}) => {
   const payload =
     intent === INTENTS.AMBIGUOUS_CUSTOMER
       ? { query: message, candidates: match.candidates || [] }
-      : (await runIntent(userId, intent, { customer, range })).payload;
+      : (await runIntent(userId, intent, { customer, range }, scope)).payload;
 
   const formatted = formatter.build(intent, payload, { language, customer });
 
@@ -346,7 +346,7 @@ const chat = async (userId, body = {}) => {
   };
 };
 
-const getInsightsForUser = async (userId) => tools.getInsights(userId);
+const getInsightsForUser = async (userId, scope = {}) => tools.getInsights(userId, scope);
 
 module.exports = {
   SUGGESTIONS,

@@ -26,6 +26,22 @@ export const RANGE_PRESETS = [
   { value: 'custom', labelKey: 'analytics.rangeCustom' },
 ];
 
+// Reporting presets for the Product Sales / Equipment analytics modules.
+// These map to the extended server-side resolver (utils/reportingRange.js) and
+// must NOT be merged into RANGE_PRESETS above — the Day-8 analytics endpoints
+// only understand the 6 original presets.
+export const REPORT_RANGE_PRESETS = [
+  { value: 'today', labelKey: 'productSales.rangeToday' },
+  { value: 'yesterday', labelKey: 'productSales.rangeYesterday' },
+  { value: 'week', labelKey: 'productSales.rangeWeek' },
+  { value: 'month', labelKey: 'productSales.rangeMonth' },
+  { value: 'lastMonth', labelKey: 'productSales.rangeLastMonth' },
+  { value: '3m', labelKey: 'productSales.range3m' },
+  { value: '6m', labelKey: 'productSales.range6m' },
+  { value: 'year', labelKey: 'productSales.rangeYear' },
+  { value: 'custom', labelKey: 'productSales.rangeCustom' },
+];
+
 export const CHART_COLORS = {
   credit: '#064E3B',
   payments: '#D4AF70',

@@ -9,6 +9,7 @@ import {
   Filter,
   IndianRupee,
   Loader2,
+  Paperclip,
   Pencil,
   Plus,
   Receipt,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import DocumentSectionModal from '../components/documents/DocumentSectionModal';
 import ConfirmDeleteTransactionModal from '../components/transactions/ConfirmDeleteTransactionModal';
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
@@ -116,6 +118,7 @@ export default function TransactionsPage() {
   const [editTransaction, setEditTransaction] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [docTarget, setDocTarget] = useState(null);
   const [toast, setToast] = useState(null);
 
   // Load customers dropdown once
@@ -720,6 +723,15 @@ export default function TransactionsPage() {
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
+                                onClick={() => setDocTarget(tx)}
+                                title={t('documents.transactionDocuments')}
+                                aria-label={t('documents.transactionDocuments')}
+                                className="p-2 rounded-lg text-[#57534E] bg-[#F5F5F3] hover:bg-[#E7E5E4] transition"
+                              >
+                                <Paperclip size={14} />
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => {
                                   setEditTransaction(tx);
                                   setShowModal(true);
@@ -801,6 +813,13 @@ export default function TransactionsPage() {
                     )}
 
                     <div className="flex items-center gap-2 pt-2 border-t border-[#F5F5F3]">
+                      <button
+                        type="button"
+                        onClick={() => setDocTarget(tx)}
+                        className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-[#F5F5F3] text-[#57534E] flex items-center justify-center gap-1.5"
+                      >
+                        <Paperclip size={13} /> {t('documents.sectionTitle')}
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -933,6 +952,19 @@ export default function TransactionsPage() {
         }}
         loading={deleteLoading}
       />
+
+      {docTarget && (
+        <DocumentSectionModal
+          context={{
+            transaction: docTarget._id,
+            customer:
+              typeof docTarget.customer === 'object' ? docTarget.customer?._id : docTarget.customer,
+          }}
+          title={t('documents.transactionDocuments')}
+          uploadDefaultType="bill_photo"
+          onClose={() => setDocTarget(null)}
+        />
+      )}
 
       {toast && <Toast {...toast} onClose={() => setToast(null)} />}
     </DashboardLayout>

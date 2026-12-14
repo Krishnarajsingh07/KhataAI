@@ -11,6 +11,9 @@ client/.env
 # Build output
 client/dist/
 
+# Uploaded documents (bill photos, PDFs, payment screenshots)
+server/uploads/
+
 # Logs
 *.log
 npm-debug.log*
@@ -20,6 +23,13 @@ server/server_output.txt
 server/srv_err.txt
 server/srv_out.txt
 test_results.txt
+
+# Local scratch / one-off scripts & backup copies
+_unused.txt
+fix_*.py
+client/build-error.txt
+*.backup.js
+*.backup.jsx
 
 # OS
 .DS_Store

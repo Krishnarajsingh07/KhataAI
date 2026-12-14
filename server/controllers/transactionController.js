@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Customer = require('../models/Customer');
 const Transaction = require('../models/Transaction');
 const { TRANSACTION_TYPES, PAYMENT_METHODS } = require('../models/Transaction');
+const { businessFilter } = require('../middleware/businessScope');
 const { createPaymentReceivedNotification } = require('../services/notificationService');
 const { reconcileCustomerRemindersAfterBalanceChange } = require('../services/reminderService');
 
@@ -34,35 +35,27 @@ const transactionPayload = (t) => ({
   updatedAt: t.updatedAt,
 });
 
-const assertCustomerOwner = async (customerId, userId, res) => {
+const assertCustomerOwner = async (customerId, userId, res, scope = {}) => {
   if (!mongoose.Types.ObjectId.isValid(customerId)) {
     res.status(400).json({ success: false, message: 'Invalid customer ID.' });
     return null;
   }
-  const customer = await Customer.findById(customerId);
+  const customer = await Customer.findOne({ _id: customerId, owner: userId, ...scope });
   if (!customer) {
     res.status(404).json({ success: false, message: 'Customer not found.' });
-    return null;
-  }
-  if (customer.owner.toString() !== userId.toString()) {
-    res.status(403).json({ success: false, message: 'Access denied.' });
     return null;
   }
   return customer;
 };
 
-const assertTransactionOwner = async (transactionId, userId, res) => {
+const assertTransactionOwner = async (transactionId, userId, res, scope = {}) => {
   if (!mongoose.Types.ObjectId.isValid(transactionId)) {
     res.status(400).json({ success: false, message: 'Invalid transaction ID.' });
     return null;
   }
-  const transaction = await Transaction.findById(transactionId);
+  const transaction = await Transaction.findOne({ _id: transactionId, owner: userId, ...scope });
   if (!transaction) {
     res.status(404).json({ success: false, message: 'Transaction not found.' });
-    return null;
-  }
-  if (transaction.owner.toString() !== userId.toString()) {
-    res.status(403).json({ success: false, message: 'Access denied.' });
     return null;
   }
   return transaction;
@@ -231,13 +224,14 @@ const createTransaction = async (req, res) => {
 
     if (!checkDB(res)) return;
 
-    const customer = await assertCustomerOwner(data.customer, req.user._id, res);
+    const customer = await assertCustomerOwner(data.customer, req.user._id, res, businessFilter(req));
     if (!customer) return;
 
     const created = await Transaction.create({
       ...data,
       customer: customer._id,
       owner: req.user._id,
+      business: req.businessId || null,
     });
 
     if (created.type === 'payment') {
@@ -287,10 +281,11 @@ const getTransactions = async (req, res) => {
     } = req.query;
 
     const targetCustomerId = customerId || customer;
-    const conditions = [{ owner: req.user._id }];
+    const scope = businessFilter(req);
+    const conditions = [{ owner: req.user._id, ...scope }];
 
     if (targetCustomerId) {
-      const ownedCustomer = await assertCustomerOwner(targetCustomerId, req.user._id, res);
+      const ownedCustomer = await assertCustomerOwner(targetCustomerId, req.user._id, res, scope);
       if (!ownedCustomer) return;
       conditions.push({ customer: ownedCustomer._id });
     }
@@ -318,6 +313,7 @@ const getTransactions = async (req, res) => {
       const regex = new RegExp(escapeRegex(search.trim()), 'i');
       const matchingCustomers = await Customer.find({
         owner: req.user._id,
+        ...scope,
         $or: [{ name: regex }, { phone: regex }],
       }).select('_id');
       const customerIds = matchingCustomers.map((c) => c._id);
@@ -374,7 +370,7 @@ const getTransactionSummary = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const ownerMatch = { owner: req.user._id };
+    const ownerMatch = { owner: req.user._id, ...businessFilter(req) };
 
     const [summary, totalCustomers, recentTransactions, customerBalances] = await Promise.all([
       computeBalanceSummary(ownerMatch),
@@ -445,11 +441,11 @@ const getCustomerTransactions = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const customer = await assertCustomerOwner(req.params.customerId, req.user._id, res);
+    const customer = await assertCustomerOwner(req.params.customerId, req.user._id, res, businessFilter(req));
     if (!customer) return;
 
     const { type = 'all', search, startDate, endDate, sort = 'newest' } = req.query;
-    const baseMatch = { owner: req.user._id, customer: customer._id };
+    const baseMatch = { owner: req.user._id, customer: customer._id, ...businessFilter(req) };
     const conditions = [baseMatch];
 
     if (type && type !== 'all') {
@@ -520,7 +516,7 @@ const getTransactionById = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const transaction = await assertTransactionOwner(req.params.id, req.user._id, res);
+    const transaction = await assertTransactionOwner(req.params.id, req.user._id, res, businessFilter(req));
     if (!transaction) return;
 
     await transaction.populate('customer', 'name phone');
@@ -548,13 +544,13 @@ const updateTransaction = async (req, res) => {
 
     if (!checkDB(res)) return;
 
-    const transaction = await assertTransactionOwner(req.params.id, req.user._id, res);
+    const transaction = await assertTransactionOwner(req.params.id, req.user._id, res, businessFilter(req));
     if (!transaction) return;
 
     const previousCustomerId = transaction.customer;
 
     if (data.customer) {
-      const customer = await assertCustomerOwner(data.customer, req.user._id, res);
+      const customer = await assertCustomerOwner(data.customer, req.user._id, res, businessFilter(req));
       if (!customer) return;
       data.customer = customer._id;
     }
@@ -590,7 +586,7 @@ const deleteTransaction = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const transaction = await assertTransactionOwner(req.params.id, req.user._id, res);
+    const transaction = await assertTransactionOwner(req.params.id, req.user._id, res, businessFilter(req));
     if (!transaction) return;
 
     const targetCustomerId = transaction.customer;

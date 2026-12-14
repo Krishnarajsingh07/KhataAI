@@ -1,17 +1,38 @@
 import axios from 'axios';
 
+// API base URL comes from the environment so the same build works against any
+// backend. On the host (Vercel) set VITE_API_URL to the deployed API, e.g.
+//   VITE_API_URL=https://khataai-api.onrender.com/api
+// Locally it falls back to the dev backend.
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
+  // Loud, actionable signal instead of a silent failure against localhost.
+  console.error(
+    '[KhataAI] VITE_API_URL is not set for this production build. API requests ' +
+    'will fall back to http://localhost:5000/api and fail. Set VITE_API_URL in ' +
+    'the frontend project settings before deploying.'
+  );
+}
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Attach JWT token to every request if available
+// Attach JWT token + active business to every request if available.
+// The `x-business-id` header lets the backend scope each request to the
+// currently selected business, so shop and tractor data can never mix.
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  const businessId = localStorage.getItem('activeBizId');
+  if (businessId) {
+    config.headers['x-business-id'] = businessId;
   }
   return config;
 });

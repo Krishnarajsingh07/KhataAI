@@ -62,3 +62,830 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #A8A29E;
 }
+
+/*
+ * Voice Assistant language dropdown (scoped — affects only this control).
+ *
+ * A native <select> is painted by the OS/browser, not by the page's Tailwind
+ * utilities. On Windows with a dark OS theme, Chrome/Edge render the option
+ * popup and the select arrow with the dark palette (light text / light arrow),
+ * which is invisible on this page's white surface. Pinning the control to the
+ * light palette via `color-scheme` and setting explicit colours keeps the
+ * value, every option and the arrow readable in every theme, on desktop and
+ * mobile. Named for the component so no other form control is affected.
+ */
+.voice-lang-select {
+  color-scheme: light;
+  background-color: #FFFFFF;
+  color: #1F2937; /* selected value */
+  border: 1px solid #D1D5DB;
+  cursor: pointer;
+}
+
+.voice-lang-select:hover {
+  background-color: #EFF6FF;
+}
+
+.voice-lang-select:focus,
+.voice-lang-select:focus-visible {
+  outline: none;
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.voice-lang-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  background-color: #FFFFFF;
+}
+
+/* Native option list — explicit colours so options are never inherited light. */
+.voice-lang-select option {
+  background-color: #FFFFFF;
+  color: #1F2937;
+}
+
+.voice-lang-select option:hover,
+.voice-lang-select option:checked {
+  background-color: #EFF6FF;
+  color: #1F2937;
+}
+
+/* =========================================================================
+ * Premium 3D login page — scoped to the `.khata-login` root so no other
+ * screen is affected. Neumorphic surfaces use paired light/dark shadows for
+ * depth; the red khata book uses CSS 3D transforms (perspective + preserve-3d).
+ * ========================================================================= */
+.khata-login {
+  --khata-left-bg: #EDF1F7;
+  --khata-shade: 163, 177, 198;
+}
+
+.khata-login-left {
+  background:
+    radial-gradient(120% 120% at 18% 8%, #F8FBFF 0%, var(--khata-left-bg) 55%, #E2E9F3 100%);
+}
+
+/* Neumorphic raised card (light theme) */
+.neu-card {
+  background: linear-gradient(145deg, #FFFFFF 0%, #E9EEF6 100%);
+  border-radius: 26px;
+  box-shadow:
+    16px 16px 34px rgba(var(--khata-shade), 0.55),
+    -14px -14px 30px rgba(255, 255, 255, 0.95);
+}
+
+/* Neumorphic inset fields */
+.neu-inset {
+  border-radius: 16px;
+  background: #E8EDF5;
+  box-shadow:
+    inset 4px 4px 9px rgba(var(--khata-shade), 0.6),
+    inset -4px -4px 9px rgba(255, 255, 255, 0.95);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.neu-inset:focus-within {
+  background: #EEF4FC;
+  box-shadow:
+    inset 3px 3px 7px rgba(37, 99, 235, 0.22),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.95),
+    0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* Premium blue primary action */
+.neu-btn-primary {
+  background: linear-gradient(180deg, #3B82F6 0%, #2563EB 48%, #1D4ED8 100%);
+  box-shadow:
+    0 12px 24px -10px rgba(37, 99, 235, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.neu-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.neu-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Neumorphic pill (secondary actions) */
+.neu-pill {
+  background: #FFFFFF;
+  box-shadow:
+    6px 6px 14px rgba(var(--khata-shade), 0.42),
+    -6px -6px 14px rgba(255, 255, 255, 0.95);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.neu-pill:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    9px 9px 20px rgba(var(--khata-shade), 0.5),
+    -9px -9px 20px rgba(255, 255, 255, 1);
+}
+
+/* Deep navy feature showcase */
+.khata-login-right {
+  background: radial-gradient(130% 120% at 80% 0%, #17295C 0%, #0B1730 46%, #060C1B 100%);
+}
+
+/* Floating 3D glass feature cards */
+.khata-feature {
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 46%, rgba(255, 255, 255, 0.02) 100%);
+  box-shadow:
+    0 24px 44px -22px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 0.35s ease;
+}
+
+.khata-feature:hover {
+  transform: translateY(-6px) rotateX(3deg) rotateY(-3deg);
+  box-shadow:
+    0 34px 56px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+/* Floating animation lives on a wrapper so the card's hover transform is free */
+.khata-float {
+  animation: khataFloat 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.khata-float.d1 { animation-delay: 0s; }
+.khata-float.d2 { animation-delay: 0.9s; }
+.khata-float.d3 { animation-delay: 1.8s; }
+.khata-float.d4 { animation-delay: 2.7s; }
+
+@keyframes khataFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* ---------- Red Khata book opening animation (login success) ---------- */
+
+.khata-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(120% 120% at 50% 38%, #1A2749 0%, #0A1122 58%, #04070E 100%);
+  animation: khataOverlayIn 0.4s ease-out both;
+  transition: opacity 0.42s ease;
+}
+
+.khata-overlay.khata-out {
+  opacity: 0;
+}
+
+@keyframes khataOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.khata-scene {
+  position: relative;
+  perspective: 1500px;
+  perspective-origin: 50% 45%;
+}
+
+.khata-book {
+  position: relative;
+  width: 230px;
+  height: 312px;
+  transform-style: preserve-3d;
+  transform: rotateX(10deg) rotateY(-18deg) scale(1);
+  animation: khataBookIn 0.7s cubic-bezier(0.2, 0.8, 0.25, 1) 0.05s both;
+}
+
+@keyframes khataBookIn {
+  0% { transform: rotateX(20deg) rotateY(-32deg) scale(0.55); opacity: 0; }
+  100% { transform: rotateX(10deg) rotateY(-18deg) scale(1); opacity: 1; }
+}
+
+.khata-pages {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px 15px 15px 5px;
+  background: repeating-linear-gradient(90deg, #FFFDF6 0px, #FFFDF6 3px, #EFE6CF 3px, #EFE6CF 4px);
+  box-shadow:
+    0 34px 54px -22px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(212, 175, 112, 0.55);
+  overflow: hidden;
+}
+
+.khata-page-inner {
+  position: absolute;
+  inset: 12px 16px 12px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  opacity: 0;
+  animation: khataPageFade 0.6s ease-out 1.35s both;
+}
+
+@keyframes khataPageFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.khata-cover {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  animation: khataCoverOpen 1.15s cubic-bezier(0.55, 0.05, 0.25, 1) 0.55s both;
+}
+
+@keyframes khataCoverOpen {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(-168deg); }
+}
+
+.khata-cover-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px 15px 15px 5px;
+  backface-visibility: hidden;
+}
+
+.khata-cover-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: linear-gradient(135deg, #B4232C 0%, #8E1620 46%, #6E0F17 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(212, 175, 112, 0.55),
+    0 34px 54px -20px rgba(0, 0, 0, 0.9);
+}
+
+/* Gold spine along the hinged edge of the front cover */
+.khata-cover-front::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(#EBCB86, #8A6B2F, #EBCB86);
+  opacity: 0.85;
+}
+
+.khata-cover-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, #7E141C, #5A0B12);
+  box-shadow: inset 0 0 0 2px rgba(212, 175, 112, 0.35);
+}
+
+.khata-cover-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #F3E3B8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.khata-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 560px;
+  height: 560px;
+  margin-left: -280px;
+  margin-top: -280px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(212, 175, 112, 0.6) 0%, rgba(212, 175, 112, 0) 62%);
+  filter: blur(24px);
+  opacity: 0;
+  animation: khataGlow 2.2s ease-out 0.7s both;
+}
+
+@keyframes khataGlow {
+  0% { opacity: 0; transform: scale(0.6); }
+  45% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+
+.khata-welcome {
+  position: absolute;
+  bottom: 11%;
+  text-align: center;
+  opacity: 0;
+  animation: khataWelcome 0.6s ease-out 1.7s both;
+}
+
+@keyframes khataWelcome {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Reduced motion: show the finished state instantly, no animation */
+.khata-overlay[data-reduced='true'] .khata-book,
+.khata-overlay[data-reduced='true'] .khata-cover,
+.khata-overlay[data-reduced='true'] .khata-glow,
+.khata-overlay[data-reduced='true'] .khata-page-inner,
+.khata-overlay[data-reduced='true'] .khata-welcome {
+  animation: none !important;
+}
+
+.khata-overlay[data-reduced='true'] .khata-book {
+  transform: rotateX(8deg) rotateY(-12deg) scale(1);
+  opacity: 1;
+}
+
+.khata-overlay[data-reduced='true'] .khata-cover {
+  transform: rotateY(-168deg);
+}
+
+.khata-overlay[data-reduced='true'] .khata-page-inner,
+.khata-overlay[data-reduced='true'] .khata-welcome {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .khata-float {
+    animation: none !important;
+  }
+}
+
+/* =========================================================================
+ * Premium 3D fintech design system — scoped to `.khata-app` (the dashboard
+ * shell). The shell wraps every authenticated page, so the sidebar, top bar
+ * and voice panel upgrades apply app-wide while the login screen and any
+ * other surface stay unaffected.
+ *
+ * Depth is built from layered surfaces, inset/outset shadow pairs, subtle
+ * gradients and CSS perspective — not flat cards with a single box-shadow.
+ * ========================================================================= */
+.khata-app {
+  /* Palette */
+  --d3-bg: #EEF0FA;
+  --d3-ink: #1E1B33;
+  --d3-muted: #6B7280;
+  --d3-navy: #1B1846;
+  --d3-indigo: #4F46E5;
+  --d3-blue: #3B82F6;
+  --d3-teal: #14B8A6;
+  --d3-mint: #34D399;
+  --d3-amber: #F59E0B;
+  --d3-coral: #F87171;
+  /* Shadow tint, reused by every elevation rule below */
+  --d3-shade: 90, 94, 140;
+
+  background:
+    radial-gradient(110% 80% at 100% 0%, #E8E6FC 0%, transparent 52%),
+    radial-gradient(120% 90% at -10% 100%, #E1F4F1 0%, transparent 52%),
+    var(--d3-bg);
+  color: var(--d3-ink);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+
+.d3-sidebar {
+  position: relative;
+  background:
+    radial-gradient(85% 55% at 0% 0%, rgba(79, 70, 229, 0.45) 0%, transparent 58%),
+    radial-gradient(75% 45% at 100% 100%, rgba(20, 184, 166, 0.28) 0%, transparent 58%),
+    linear-gradient(180deg, #221E52 0%, #1A1740 55%, #14122E 100%);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Elevated 3D navigation button */
+.d3-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border-radius: 14px;
+  padding: 11px 12px;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.74);
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.22s ease,
+    box-shadow 0.22s ease,
+    color 0.22s ease;
+}
+
+.d3-nav:hover:not(.d3-nav-active):not(.d3-nav-off) {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  box-shadow:
+    0 14px 24px -14px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.d3-nav:active:not(.d3-nav-active):not(.d3-nav-off) {
+  transform: translateY(0);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* Locked / not-yet-available destination — no lift, reduced emphasis */
+.d3-nav-off {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Icon sits on its own raised tile so it reads as a 3D object */
+.d3-nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.d3-nav:hover .d3-nav-icon {
+  transform: translateY(-1px) scale(1.06) rotate(-3deg);
+}
+
+.d3-nav-off:hover .d3-nav-icon {
+  transform: none;
+}
+
+/* Recessed active state */
+.d3-nav-active {
+  color: #fff;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 3px 3px 8px rgba(0, 0, 0, 0.48),
+    inset -2px -2px 7px rgba(255, 255, 255, 0.1),
+    0 0 24px -8px rgba(99, 102, 241, 0.75);
+}
+
+.d3-nav-active .d3-nav-icon {
+  background: linear-gradient(150deg, #6366F1, #4338CA);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 14px -6px rgba(99, 102, 241, 0.95);
+}
+
+/* Floating active indicator */
+.d3-nav-active::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  width: 4px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(#A5B4FC, #6366F1);
+  box-shadow: 0 0 12px 2px rgba(99, 102, 241, 0.9);
+  animation: d3Ind 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes d3Ind {
+  from { transform: translateY(-50%) scaleY(0.15); opacity: 0; }
+  to { transform: translateY(-50%) scaleY(1); opacity: 1; }
+}
+
+/* ── Glass surfaces (top bar controls) ───────────────────────────────────── */
+
+.d3-glass {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62));
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 10px 24px -18px rgba(var(--d3-shade), 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+}
+
+.d3-topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.78));
+  border-bottom: 1px solid rgba(226, 228, 244, 0.95);
+  box-shadow: 0 14px 28px -26px rgba(var(--d3-shade), 0.9);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+}
+
+/* ── Panels (section containers) ─────────────────────────────────────────── */
+
+.d3-panel {
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(162deg, #FFFFFF 0%, #F7F8FE 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 22px 42px -28px rgba(var(--d3-shade), 0.9),
+    0 6px 14px -10px rgba(var(--d3-shade), 0.5);
+}
+
+/* ── Tiltable 3D metric card ─────────────────────────────────────────────── */
+
+.d3-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --lift: 0px;
+  position: relative;
+  border-radius: 20px;
+  padding: 18px;
+  perspective: 900px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift));
+  background: linear-gradient(150deg, var(--c1, #FFFFFF) 0%, var(--c2, #F4F6FF) 62%, var(--c3, #EDF1FE) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 6px rgba(var(--d3-shade), 0.08),
+    0 18px 34px -24px rgba(var(--d3-shade), 0.95),
+    0 5px 12px -8px rgba(var(--d3-shade), 0.55);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.d3-card:hover {
+  --lift: -6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 34px 54px -26px rgba(var(--d3-shade), 1),
+    0 12px 22px -12px rgba(var(--d3-shade), 0.6);
+}
+
+/* Ambient light sheen across the top-right of the card */
+.d3-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 80% at 88% -12%, rgba(255, 255, 255, 0.9), transparent 56%);
+  pointer-events: none;
+}
+
+/* Floating 3D icon chip */
+.d3-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(150deg, var(--chip-1, #6366F1), var(--chip-2, #312E81));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.22),
+    0 12px 20px -8px var(--chip-glow, rgba(79, 70, 229, 0.9));
+  transform: translateZ(30px);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.d3-card:hover .d3-chip {
+  transform: translateZ(48px) translateY(-3px);
+}
+
+.d3-metric {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* ── Buttons with natural press depth ────────────────────────────────────── */
+
+.d3-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 999px;
+  font-weight: 600;
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.d3-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+.d3-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+
+.d3-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.d3-btn-primary {
+  color: #fff;
+  background: linear-gradient(160deg, #4F46E5 0%, #312E81 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 12px 22px -12px rgba(79, 70, 229, 0.95);
+}
+
+.d3-btn-teal {
+  color: #fff;
+  background: linear-gradient(160deg, #0D9488 0%, #065F46 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 12px 22px -12px rgba(13, 148, 136, 0.95);
+}
+
+.d3-btn-danger {
+  color: #FECACA;
+  background: linear-gradient(160deg, rgba(248, 113, 113, 0.22), rgba(190, 24, 24, 0.2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 18px -12px rgba(220, 38, 38, 0.75);
+}
+
+/* ── Premium sidebar profile card ────────────────────────────────────────── */
+
+.d3-profile {
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 16px 28px -20px rgba(0, 0, 0, 0.9);
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease;
+}
+
+.d3-profile:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 22px 34px -20px rgba(0, 0, 0, 0.95);
+}
+
+.d3-avatar {
+  background: linear-gradient(150deg, #6366F1, #312E81);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 10px 18px -8px rgba(79, 70, 229, 0.95);
+}
+
+/* ── Floating AI / voice control panel ───────────────────────────────────── */
+
+.d3-voice {
+  position: relative;
+  border-radius: 22px;
+  transform-style: preserve-3d;
+  background: linear-gradient(160deg, #FFFFFF 0%, #F2F4FF 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 24px 44px -30px rgba(var(--d3-shade), 1),
+    0 6px 16px -10px rgba(var(--d3-shade), 0.55);
+  transition: box-shadow 0.3s ease;
+}
+
+.d3-voice:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 30px 52px -30px rgba(var(--d3-shade), 1),
+    0 10px 22px -12px rgba(var(--d3-shade), 0.6);
+}
+
+.d3-mic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(150deg, #4F46E5 0%, #1E1B4B 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 12px 20px -9px rgba(79, 70, 229, 0.95);
+  transform: translateZ(24px);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.d3-voice:hover .d3-mic {
+  transform: translateZ(40px) scale(1.05);
+}
+
+/* Recessed message input */
+.d3-input-recess {
+  border-radius: 14px;
+  background: #EDEFF9;
+  box-shadow:
+    inset 3px 3px 7px rgba(var(--d3-shade), 0.42),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.95);
+  transition: box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.d3-voice:hover .d3-input-recess {
+  background: #EAF6F5;
+  box-shadow:
+    inset 3px 3px 7px rgba(var(--d3-shade), 0.42),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.95),
+    0 0 0 3px rgba(20, 184, 166, 0.12);
+}
+
+/* Animated listening indicator */
+.d3-pulse {
+  position: relative;
+  display: inline-flex;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--d3-teal);
+}
+
+.d3-pulse::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid rgba(20, 184, 166, 0.55);
+  animation: d3Pulse 1.6s ease-out infinite;
+}
+
+@keyframes d3Pulse {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* ── Loading skeleton (shimmer) ──────────────────────────────────────────── */
+
+.d3-skel {
+  border-radius: 14px;
+  background: linear-gradient(100deg, #E7EAF7 30%, #F6F8FF 50%, #E7EAF7 70%);
+  background-size: 200% 100%;
+  animation: d3Skel 1.35s ease-in-out infinite;
+}
+
+@keyframes d3Skel {
+  to { background-position: -200% 0; }
+}
+
+/* ── Gentle float for empty-state illustrations ──────────────────────────── */
+
+@keyframes d3FloatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.d3-float {
+  animation: d3FloatY 4.5s ease-in-out infinite;
+}
+
+/* ── Reduced motion: keep depth, drop movement ───────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .khata-app .d3-card,
+  .khata-app .d3-nav,
+  .khata-app .d3-btn,
+  .khata-app .d3-chip,
+  .khata-app .d3-mic,
+  .khata-app .d3-voice,
+  .khata-app .d3-profile,
+  .khata-app .d3-input-recess {
+    transition: none !important;
+  }
+
+  .khata-app .d3-card:hover {
+    --lift: 0px;
+  }
+
+  .khata-app .d3-card:hover .d3-chip,
+  .khata-app .d3-voice:hover .d3-mic,
+  .khata-app .d3-profile:hover,
+  .khata-app .d3-nav:hover .d3-nav-icon {
+    transform: none;
+  }
+
+  .khata-app .d3-float,
+  .khata-app .d3-skel,
+  .khata-app .d3-nav-active::before,
+  .khata-app .d3-pulse::after {
+    animation: none !important;
+  }
+}

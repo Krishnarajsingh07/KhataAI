@@ -98,10 +98,10 @@ const BALANCE_GROUP = {
  * cumulative totals strictly BEFORE the range ("opening"). Used to derive any
  * stock value (outstanding) without a second collection scan.
  */
-const sumBalances = async (ownerId, start, end) => {
+const sumBalances = async (ownerId, start, end, scope = {}) => {
   const owner = toObjId(ownerId);
   const [facet] = await Transaction.aggregate([
-    { $match: { owner, transactionDate: { $lte: end } } },
+    { $match: { owner, ...scope, transactionDate: { $lte: end } } },
     {
       $facet: {
         period: [
@@ -127,11 +127,11 @@ const outstandingFrom = (credit, payments) => round2(round2(credit) - round2(pay
 
 // ─── OVERVIEW ───────────────────────────────────────────────────────────────
 
-const getOverview = async (ownerId, range) => {
+const getOverview = async (ownerId, range, scope = {}) => {
   const owner = toObjId(ownerId);
   const [{ period, opening, hasData }, totalCustomers] = await Promise.all([
-    sumBalances(ownerId, range.start, range.end),
-    Customer.countDocuments({ owner }),
+    sumBalances(ownerId, range.start, range.end, scope),
+    Customer.countDocuments({ owner, ...scope }),
   ]);
 
   const periodCredit = round2(period.credit);
@@ -172,12 +172,12 @@ const getOverview = async (ownerId, range) => {
 
 // ─── MONTHLY SERIES ─────────────────────────────────────────────────────────
 
-const getMonthly = async (ownerId, range) => {
+const getMonthly = async (ownerId, range, scope = {}) => {
   const owner = toObjId(ownerId);
 
   const [rows, openingAgg] = await Promise.all([
     Transaction.aggregate([
-      { $match: { owner, transactionDate: { $gte: range.start, $lte: range.end } } },
+      { $match: { owner, ...scope, transactionDate: { $gte: range.start, $lte: range.end } } },
       {
         $group: {
           _id: {
@@ -196,7 +196,7 @@ const getMonthly = async (ownerId, range) => {
       },
     ]),
     Transaction.aggregate([
-      { $match: { owner, transactionDate: { $lt: range.start } } },
+      { $match: { owner, ...scope, transactionDate: { $lt: range.start } } },
       {
         $group: {
           _id: null,
@@ -253,11 +253,11 @@ const getMonthly = async (ownerId, range) => {
 
 // ─── DAILY SERIES ───────────────────────────────────────────────────────────
 
-const getDaily = async (ownerId, range) => {
+const getDaily = async (ownerId, range, scope = {}) => {
   const owner = toObjId(ownerId);
 
   const rows = await Transaction.aggregate([
-    { $match: { owner, transactionDate: { $gte: range.start, $lte: range.end } } },
+    { $match: { owner, ...scope, transactionDate: { $gte: range.start, $lte: range.end } } },
     {
       $group: {
         _id: {
@@ -323,14 +323,14 @@ const getDaily = async (ownerId, range) => {
 
 // ─── CUSTOMER ANALYTICS ─────────────────────────────────────────────────────
 
-const buildCustomerRows = async (ownerId, range) => {
+const buildCustomerRows = async (ownerId, range, scope = {}) => {
   const owner = toObjId(ownerId);
   const startOfTodayIST = istStartOfDay(new Date());
 
   const [customers, txAgg, reminderAgg] = await Promise.all([
-    Customer.find({ owner }).select('name phone email createdAt').lean(),
+    Customer.find({ owner, ...scope }).select('name phone email createdAt').lean(),
     Transaction.aggregate([
-      { $match: { owner, transactionDate: { $lte: range.end } } },
+      { $match: { owner, ...scope, transactionDate: { $lte: range.end } } },
       {
         $group: {
           _id: '$customer',
@@ -439,8 +439,68 @@ const takeSorted = (rows, selector, limit = 10, filter = () => true) =>
     .sort((a, b) => selector(b) - selector(a))
     .slice(0, limit);
 
-const getCustomers = async (ownerId, range) => {
-  const rows = await buildCustomerRows(ownerId, range);
+const getCashFlowForecast = async (ownerId, range, forecastMonths = 3) => {
+  const owner = toObjId(ownerId);
+  const historicalMonths = enumerateMonths(range.start, range.end);
+  if (historicalMonths.length < 2) {
+    return { forecast: [], assumptions: "Insufficient historical data for forecasting. Minimum 2 months required.", confidence: "low", forecastPeriod: forecastMonths };
+  }
+  const historicalCredits = [];
+  const historicalPayments = [];
+  const historicalNet = [];
+  for (const monthKey of historicalMonths) {
+    const monthlyData = await getMonthlyHelper(owner, { start: new Date(monthKey + "-01"), end: new Date(monthKey + "-31") });
+    historicalCredits.push(monthlyData.totals.credit || 0);
+    historicalPayments.push(monthlyData.totals.payments || 0);
+    historicalNet.push(monthlyData.totals.net || 0);
+  }
+  const avgCredit = historicalCredits.reduce((a, b) => a + b, 0) / historicalCredits.length;
+  const avgPayments = historicalPayments.reduce((a, b) => a + b, 0) / historicalPayments.length;
+  const avgNet = historicalNet.reduce((a, b) => a + b, 0) / historicalNet.length;
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+  for (let i = 0; i < historicalNet.length; i++) {
+    sumX += i;
+    sumY += historicalNet[i];
+    sumXY += i * historicalNet[i];
+    sumX2 += i * i;
+  }
+  const n = historicalNet.length;
+  const slope = n * sumXY - sumX * sumY !== 0 ? (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX) : 0;
+  const intercept = (sumY - slope * sumX) / n;
+  const forecast = [];
+  const forecastStart = new Date(range.end);
+  for (let i = 1; i <= forecastMonths; i++) {
+    const monthIdx = historicalNet.length + i - 1;
+    const predictedNet = round2(intercept + slope * monthIdx);
+    const predictedCredit = round2(avgCredit);
+    const predictedPayments = round2(avgPayments);
+    const dataVolumeFactor = Math.min(historicalMonths.length / 12, 1);
+    const confidence = slope !== 0 && dataVolumeFactor > 0.5 ? "medium" : "low";
+    forecast.push({
+      month: istDateKey(new Date(forecastStart.getTime() + i * 30 * 24 * 60 * 60 * 1000)),
+      label: monthLabel(new Date(forecastStart.getTime() + i * 30 * 24 * 60 * 60 * 1000)),
+      period: new Date(forecastStart.getTime() + i * 30 * 24 * 60 * 60 * 1000),
+      predictedCredit,
+      predictedPayments,
+      predictedNet,
+      confidence,
+      assumption: "Based on historical average patterns",
+    });
+  }
+  return {
+    forecast,
+    assumptions: "Forecast based on historical collection and payment patterns. Actual results may vary due to seasonal variations, business changes, or unexpected events.",
+    confidence: "historical average pattern",
+    forecastPeriod: forecastMonths,
+    historicalAverageCredit: round2(avgCredit),
+    historicalAveragePayments: round2(avgPayments),
+    historicalAverageNet: round2(avgNet),
+    trend: slope > 0 ? "increasing" : slope < 0 ? "decreasing" : "stable",
+  };
+};
+
+const getCustomers = async (ownerId, range, scope = {}) => {
+  const rows = await buildCustomerRows(ownerId, range, scope);
 
   const withOutstanding = rows.filter((r) => r.outstandingBalance > 0);
   const zeroOutstanding = rows.filter((r) => r.outstandingBalance === 0 && r.transactions > 0);
@@ -477,13 +537,13 @@ const PAYMENT_METHOD_LABELS = {
   other: 'Other',
 };
 
-const getCollections = async (ownerId, range) => {
+const getCollections = async (ownerId, range, scope = {}) => {
   const owner = toObjId(ownerId);
 
   const [{ period, opening }, methodRows, customerPayRows, customerCreditRows] = await Promise.all([
-    sumBalances(ownerId, range.start, range.end),
+    sumBalances(ownerId, range.start, range.end, scope),
     Transaction.aggregate([
-      { $match: { owner, type: 'payment', transactionDate: { $gte: range.start, $lte: range.end } } },
+      { $match: { owner, ...scope, type: 'payment', transactionDate: { $gte: range.start, $lte: range.end } } },
       {
         $group: {
           _id: '$paymentMethod',
@@ -494,11 +554,11 @@ const getCollections = async (ownerId, range) => {
       { $sort: { amount: -1 } },
     ]),
     Transaction.aggregate([
-      { $match: { owner, type: 'payment', transactionDate: { $gte: range.start, $lte: range.end } } },
+      { $match: { owner, ...scope, type: 'payment', transactionDate: { $gte: range.start, $lte: range.end } } },
       { $group: { _id: '$customer', payments: { $sum: '$amount' }, count: { $sum: 1 } } },
     ]),
     Transaction.aggregate([
-      { $match: { owner, type: 'credit', transactionDate: { $gte: range.start, $lte: range.end } } },
+      { $match: { owner, ...scope, type: 'credit', transactionDate: { $gte: range.start, $lte: range.end } } },
       { $group: { _id: '$customer', credit: { $sum: '$amount' } } },
     ]),
   ]);
@@ -526,7 +586,7 @@ const getCollections = async (ownerId, range) => {
     ]),
   ];
   const customers = customerIds.length
-    ? await Customer.find({ owner, _id: { $in: customerIds } }).select('name phone').lean()
+    ? await Customer.find({ owner, ...scope, _id: { $in: customerIds } }).select('name phone').lean()
     : [];
   const nameById = new Map(customers.map((c) => [c._id.toString(), c]));
   const payById = new Map(customerPayRows.map((r) => [r._id.toString(), r]));
@@ -568,16 +628,16 @@ const getCollections = async (ownerId, range) => {
 
 // ─── MONTHLY BUSINESS REPORT ────────────────────────────────────────────────
 
-const computeMonthMetrics = async (ownerId, monthInfo) => {
+const computeMonthMetrics = async (ownerId, monthInfo, scope = {}) => {
   const owner = toObjId(ownerId);
 
   const [periodAgg, cumulativeAgg, newCustomers, dailyRows] = await Promise.all([
     Transaction.aggregate([
-      { $match: { owner, transactionDate: { $gte: monthInfo.start, $lte: monthInfo.end } } },
+      { $match: { owner, ...scope, transactionDate: { $gte: monthInfo.start, $lte: monthInfo.end } } },
       { $group: { _id: null, ...BALANCE_GROUP } },
     ]),
     Transaction.aggregate([
-      { $match: { owner, transactionDate: { $lte: monthInfo.end } } },
+      { $match: { owner, ...scope, transactionDate: { $lte: monthInfo.end } } },
       {
         $group: {
           _id: null,
@@ -586,9 +646,9 @@ const computeMonthMetrics = async (ownerId, monthInfo) => {
         },
       },
     ]),
-    Customer.countDocuments({ owner, createdAt: { $gte: monthInfo.start, $lte: monthInfo.end } }),
+    Customer.countDocuments({ owner, ...scope, createdAt: { $gte: monthInfo.start, $lte: monthInfo.end } }),
     Transaction.aggregate([
-      { $match: { owner, type: 'payment', transactionDate: { $gte: monthInfo.start, $lte: monthInfo.end } } },
+      { $match: { owner, ...scope, type: 'payment', transactionDate: { $gte: monthInfo.start, $lte: monthInfo.end } } },
       {
         $group: {
           _id: { $dateToString: { format: '%Y-%m-%d', date: '$transactionDate', timezone: IST_TIMEZONE } },
@@ -630,13 +690,13 @@ const computeMonthMetrics = async (ownerId, monthInfo) => {
   };
 };
 
-const getReport = async (ownerId, monthInfo, prevMonthInfo) => {
-  const current = await computeMonthMetrics(ownerId, monthInfo);
+const getReport = async (ownerId, monthInfo, prevMonthInfo, scope = {}) => {
+  const current = await computeMonthMetrics(ownerId, monthInfo, scope);
   current.averageCollectionPerDay = monthInfo.days
     ? round2(current.totalPayments / monthInfo.days)
     : 0;
 
-  const previous = prevMonthInfo ? await computeMonthMetrics(ownerId, prevMonthInfo) : null;
+  const previous = prevMonthInfo ? await computeMonthMetrics(ownerId, prevMonthInfo, scope) : null;
   if (previous) {
     previous.averageCollectionPerDay = prevMonthInfo.days
       ? round2(previous.totalPayments / prevMonthInfo.days)
@@ -667,10 +727,10 @@ const getReport = async (ownerId, monthInfo, prevMonthInfo) => {
 };
 
 /** Distinct months that contain at least one transaction, newest first. */
-const getAvailableMonths = async (ownerId) => {
+const getAvailableMonths = async (ownerId, scope = {}) => {
   const owner = toObjId(ownerId);
   const rows = await Transaction.aggregate([
-    { $match: { owner } },
+    { $match: { owner, ...scope } },
     {
       $group: {
         _id: { $dateToString: { format: '%Y-%m', date: '$transactionDate', timezone: IST_TIMEZONE } },
@@ -697,23 +757,25 @@ const getAvailableMonths = async (ownerId) => {
       hasActivity: rows.some((r) => r._id === key && r.transactions > 0),
     }));
 };
-
-/** Raw transactions within a range — used by CSV export. */
-const getTransactionRows = async (ownerId, range, { limit = 0 } = {}) => {
+/**
+ * Raw transaction rows inside the selected range with the customer populated
+ * so CSV exports can include name/phone. Newest first, capped so a runaway
+ * range can never build an unbounded response.
+ */
+const getTransactionRows = async (ownerId, range, scope = {}) => {
   const owner = toObjId(ownerId);
-  const query = Transaction.find({ owner, transactionDate: { $gte: range.start, $lte: range.end } })
+  return Transaction.find({
+    owner,
+    ...scope,
+    transactionDate: { $gte: range.start, $lte: range.end },
+  })
     .populate('customer', 'name phone')
-    .sort({ transactionDate: 1, createdAt: 1 })
+    .sort({ transactionDate: -1, createdAt: -1 })
+    .limit(5000)
     .lean();
-  if (limit > 0) query.limit(limit);
-  return query;
 };
 
 module.exports = {
-  ACTIVE_STATUSES,
-  round2,
-  safeDiv,
-  pctChange,
   getOverview,
   getMonthly,
   getDaily,
@@ -721,6 +783,6 @@ module.exports = {
   getCollections,
   getReport,
   getAvailableMonths,
+  getCashFlowForecast,
   getTransactionRows,
-  PAYMENT_METHOD_LABELS,
 };

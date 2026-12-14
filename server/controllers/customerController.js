@@ -3,6 +3,7 @@ const Customer = require('../models/Customer');
 const Notification = require('../models/Notification');
 const Reminder = require('../models/Reminder');
 const Transaction = require('../models/Transaction');
+const { businessFilter } = require('../middleware/businessScope');
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -20,6 +21,9 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const customerPayload = (c, balanceInfo) => ({
   _id: c._id,
   owner: c.owner,
+  ownerId: c.owner,
+  business: c.business || null,
+  businessId: c.business || null,
   name: c.name,
   phone: c.phone,
   email: c.email,
@@ -42,10 +46,10 @@ const customerPayload = (c, balanceInfo) => ({
       }),
 });
 
-const getBalancesByCustomerIds = async (ownerId, customerIds) => {
+const getBalancesByCustomerIds = async (ownerId, customerIds, scope = {}) => {
   if (!customerIds.length) return new Map();
   const rows = await Transaction.aggregate([
-    { $match: { owner: ownerId, customer: { $in: customerIds } } },
+    { $match: { owner: ownerId, ...scope, customer: { $in: customerIds } } },
     {
       $group: {
         _id: '$customer',
@@ -130,15 +134,24 @@ const parseCustomerInput = (body, { isUpdate = false } = {}) => {
   return { data };
 };
 
-// Guard: ensure the customer belongs to the authenticated user.
-const assertOwner = async (customerId, userId, res) => {
-  const customer = await Customer.findById(customerId);
+// Guard: ensure the customer belongs to the authenticated user AND the selected
+// business. Scoping by owner + business means a customer that belongs to another
+// business is reported as "not found" (never leaked), which is what rejects
+// unauthorized cross-business access.
+const assertOwner = async (customerId, userId, res, scope = {}) => {
+  const customer = await Customer.findOne({ _id: customerId, owner: userId, ...scope });
   if (!customer) {
+    if (scope.business) {
+      const owned = await Customer.findOne({ _id: customerId, owner: userId }).select('business');
+      if (owned && String(owned.business || '') !== String(scope.business)) {
+        res.status(403).json({
+          success: false,
+          message: 'Access denied. This customer belongs to another business.',
+        });
+        return null;
+      }
+    }
     res.status(404).json({ success: false, message: 'Customer not found.' });
-    return null;
-  }
-  if (customer.owner.toString() !== userId.toString()) {
-    res.status(403).json({ success: false, message: 'Access denied.' });
     return null;
   }
   return customer;
@@ -151,8 +164,8 @@ const SORT_MAP = {
   name_desc: { name: -1, createdAt: -1 },
 };
 
-const buildCustomerFilter = (ownerId, { search, filter, dateRange }) => {
-  const conditions = [{ owner: ownerId }];
+const buildCustomerFilter = (ownerId, { search, filter, dateRange }, scope = {}) => {
+  const conditions = [{ owner: ownerId, ...scope }];
 
   if (search?.trim()) {
     const regex = new RegExp(escapeRegex(search.trim()), 'i');
@@ -196,8 +209,13 @@ const createCustomer = async (req, res) => {
 
     if (!checkDB(res)) return;
 
+    if (!req.businessId) {
+      return res.status(400).json({ success: false, message: 'Select a business to add a customer.' });
+    }
+
     const customer = await Customer.create({
       owner: req.user._id, // Always from JWT, never from body
+      business: req.businessId,
       ...data,
     });
 
@@ -211,7 +229,7 @@ const createCustomer = async (req, res) => {
     if (err.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: 'A customer with this phone number already exists in your account.',
+        message: 'A customer with this phone number already exists in this business.',
       });
     }
     // Mongoose validation errors
@@ -230,7 +248,8 @@ const getCustomers = async (req, res) => {
     if (!checkDB(res)) return;
 
     const { search, filter = 'all', dateRange = 'all', sort = 'newest' } = req.query;
-    const query = buildCustomerFilter(req.user._id, { search, filter, dateRange });
+    const scope = businessFilter(req);
+    const query = buildCustomerFilter(req.user._id, { search, filter, dateRange }, scope);
     const sortSpec = SORT_MAP[sort] || SORT_MAP.newest;
 
     const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
@@ -247,7 +266,7 @@ const getCustomers = async (req, res) => {
       listQuery,
       Customer.countDocuments(query),
       Customer.aggregate([
-        { $match: { owner: req.user._id } },
+        { $match: { owner: req.user._id, ...scope } },
         {
           $group: {
             _id: null,
@@ -275,7 +294,8 @@ const getCustomers = async (req, res) => {
     const totalPages = hasPagination ? Math.max(1, Math.ceil(total / limit)) : 1;
     const balancesMap = await getBalancesByCustomerIds(
       req.user._id,
-      customers.map((c) => c._id)
+      customers.map((c) => c._id),
+      scope
     );
 
     return res.status(200).json({
@@ -299,10 +319,10 @@ const getCustomerById = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const customer = await assertOwner(req.params.id, req.user._id, res);
+    const customer = await assertOwner(req.params.id, req.user._id, res, businessFilter(req));
     if (!customer) return;
 
-    const balancesMap = await getBalancesByCustomerIds(req.user._id, [customer._id]);
+    const balancesMap = await getBalancesByCustomerIds(req.user._id, [customer._id], businessFilter(req));
 
     return res.status(200).json({
       success: true,
@@ -327,7 +347,7 @@ const updateCustomer = async (req, res) => {
 
     if (!checkDB(res)) return;
 
-    const customer = await assertOwner(req.params.id, req.user._id, res);
+    const customer = await assertOwner(req.params.id, req.user._id, res, businessFilter(req));
     if (!customer) return;
 
     Object.assign(customer, data);
@@ -342,7 +362,7 @@ const updateCustomer = async (req, res) => {
     if (err.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: 'A customer with this phone number already exists in your account.',
+        message: 'A customer with this phone number already exists in this business.',
       });
     }
     if (err.name === 'ValidationError') {
@@ -362,11 +382,11 @@ const deleteCustomer = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const customer = await assertOwner(req.params.id, req.user._id, res);
+    const customer = await assertOwner(req.params.id, req.user._id, res, businessFilter(req));
     if (!customer) return;
 
     await Promise.all([
-      Transaction.deleteMany({ owner: req.user._id, customer: customer._id }),
+      Transaction.deleteMany({ owner: req.user._id, customer: customer._id, ...businessFilter(req) }),
       Reminder.deleteMany({ owner: req.user._id, customer: customer._id }),
       Notification.deleteMany({ owner: req.user._id, customer: customer._id }),
       customer.deleteOne(),

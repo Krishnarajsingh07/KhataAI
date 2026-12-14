@@ -19,6 +19,7 @@ const {
 } = require('../utils/analyticsDate');
 const analyticsService = require('../services/analyticsService');
 const exportService = require('../services/analyticsExportService');
+const { businessFilter } = require('../middleware/businessScope');
 
 const checkDB = (res) => {
   if (mongoose.connection.readyState !== 1) {
@@ -55,7 +56,7 @@ const getOverview = async (req, res) => {
     const range = resolveOrFail(req, res);
     if (!range) return;
 
-    const overview = await analyticsService.getOverview(req.user._id, range);
+    const overview = await analyticsService.getOverview(req.user._id, range, businessFilter(req));
     return res.status(200).json({
       success: true,
       range: serializeRange(range),
@@ -73,7 +74,7 @@ const getMonthly = async (req, res) => {
     const range = resolveOrFail(req, res);
     if (!range) return;
 
-    const data = await analyticsService.getMonthly(req.user._id, range);
+    const data = await analyticsService.getMonthly(req.user._id, range, businessFilter(req));
     return res.status(200).json({
       success: true,
       range: serializeRange(range),
@@ -91,7 +92,7 @@ const getDaily = async (req, res) => {
     const range = resolveOrFail(req, res);
     if (!range) return;
 
-    const data = await analyticsService.getDaily(req.user._id, range);
+    const data = await analyticsService.getDaily(req.user._id, range, businessFilter(req));
     return res.status(200).json({
       success: true,
       range: serializeRange(range),
@@ -109,7 +110,7 @@ const getCustomers = async (req, res) => {
     const range = resolveOrFail(req, res);
     if (!range) return;
 
-    const data = await analyticsService.getCustomers(req.user._id, range);
+    const data = await analyticsService.getCustomers(req.user._id, range, businessFilter(req));
     return res.status(200).json({
       success: true,
       range: serializeRange(range),
@@ -127,7 +128,7 @@ const getCollections = async (req, res) => {
     const range = resolveOrFail(req, res);
     if (!range) return;
 
-    const data = await analyticsService.getCollections(req.user._id, range);
+    const data = await analyticsService.getCollections(req.user._id, range, businessFilter(req));
     return res.status(200).json({
       success: true,
       range: serializeRange(range),
@@ -159,8 +160,8 @@ const getReports = async (req, res) => {
     };
 
     const [data, availableMonths] = await Promise.all([
-      analyticsService.getReport(req.user._id, monthInfo, prevMonthInfo),
-      analyticsService.getAvailableMonths(req.user._id),
+      analyticsService.getReport(req.user._id, monthInfo, prevMonthInfo, businessFilter(req)),
+      analyticsService.getAvailableMonths(req.user._id, businessFilter(req)),
     ]);
 
     return res.status(200).json({
@@ -205,7 +206,11 @@ const exportTransactionsCsv = async (req, res) => {
     const range = resolveOrFail(req, res);
     if (!range) return;
 
-    const transactions = await analyticsService.getTransactionRows(req.user._id, range);
+    const transactions = await analyticsService.getTransactionRows(
+      req.user._id,
+      range,
+      businessFilter(req)
+    );
     const csv = exportService.buildTransactionsCsv(transactions);
     return sendCsv(res, safeFilename(`khataai-transactions-${range.startKey}_${range.endKey}`, 'csv'), csv);
   } catch (err) {
@@ -220,7 +225,7 @@ const exportMonthlyCsv = async (req, res) => {
     const range = resolveOrFail(req, res);
     if (!range) return;
 
-    const { months } = await analyticsService.getMonthly(req.user._id, range);
+    const { months } = await analyticsService.getMonthly(req.user._id, range, businessFilter(req));
     const csv = exportService.buildMonthlySummaryCsv(months);
     return sendCsv(res, safeFilename(`khataai-monthly-summary-${range.startKey}_${range.endKey}`, 'csv'), csv);
   } catch (err) {
@@ -236,10 +241,10 @@ const exportReportPdf = async (req, res) => {
     if (!range) return;
 
     const [overview, monthly, collections, customers] = await Promise.all([
-      analyticsService.getOverview(req.user._id, range),
-      analyticsService.getMonthly(req.user._id, range),
-      analyticsService.getCollections(req.user._id, range),
-      analyticsService.getCustomers(req.user._id, range),
+      analyticsService.getOverview(req.user._id, range, businessFilter(req)),
+      analyticsService.getMonthly(req.user._id, range, businessFilter(req)),
+      analyticsService.getCollections(req.user._id, range, businessFilter(req)),
+      analyticsService.getCustomers(req.user._id, range, businessFilter(req)),
     ]);
 
     const buffer = await exportService.buildReportPdf({

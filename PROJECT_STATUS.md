@@ -6,6 +6,159 @@ Built with React + Vite (frontend) and Node.js + Express + MongoDB (backend).
 
 ---
 
+## ✅ Completed (Business-Specific Modules, Equipment & Full Billing/Financial Isolation)
+
+Every business now has its own **operational structure, modules, billing system and terminology**. Shop data (products/inventory) and tractor data (equipment/usage) can never mix, and every financial figure is computed per business.
+
+**Business-type abstraction (single source of truth):**
+- [x] `server/config/businessModules.js` + `client/src/config/businessModules.js` — shared data-only config exporting 3 business types (`agricultural_shop`, `grocery_shop`, `tractor_business`) derived from the 9 legacy `Business.category` values, plus `MODULES_BY_TYPE`, `TERMINOLOGY_BY_TYPE`, `billTypeForBusinessType`, `modulesForType`, `terminologyForType`, `isModuleEnabled`
+- [x] Shops get `inventory` + `productSales` modules (never `equipment`); tractor businesses get `equipment` (never `inventory`/`productSales`); the common ledger/billing modules are shared
+- [x] Terminology is per-type (Products/Items/Stock vs Equipment/Machinery/Working Hours); tractor labels never contain the words "product" or "inventory"
+
+**Billing isolation (Phase 3):**
+- [x] `server/models/Bill.js` — every bill carries `owner`, `business`, `billType` (`shop`|`tractor`), `customer`, line items, totals + payment fields; index `{ owner, business, billType, status }`; a tractor line references `equipment`+`equipmentName`+`servicePerformed`, a shop line references `service`+`serviceName`; a line needs a product **or** an equipment reference
+- [x] Each business retrieves only its own bills (`businessFilter` merged into every query)
+
+**Equipment management (Phase 4):**
+- [x] `server/models/Equipment.js` — independent, business-scoped fleet records (name, type, optional registration number, hourly rate, fixed service rate, status `available|in_use|maintenance`); name unique per `{owner,business}`
+- [x] `server/models/EquipmentUsage.js` — business- and equipment-scoped usage records (unit `hour|day|trip|acre|fixed`)
+- [x] `server/controllers/equipmentController.js` + `server/routes/equipment.js` — full CRUD, strictly business-scoped
+
+**Scoping middleware (Phase 6/7):**
+- [x] `server/middleware/businessScope.js` — `attachBusinessScope` resolves the business from query→body→`x-business-id` header and **verifies ownership** (400 malformed id, 404 missing, **403 foreign business**); `businessFilter(req)` returns `{}` for legacy unscoped clients or `{ business }` when scoped
+- [x] Client sends `x-business-id` automatically from `localStorage.activeBizId` (axios interceptor), and `DashboardLayout` remounts the page on switch (`key={version}`) so no stale state is shown
+
+**Financial isolation (Phase 5):** `scope` threaded through every financial surface so figures are never combined across businesses:
+- [x] `server/services/analyticsService.js` (overview/monthly/daily/customers/collections/reports/available-months)
+- [x] `server/services/equipmentAnalyticsService.js` and `server/services/productSalesService.js`
+- [x] Controllers pass `businessFilter(req)`; routes `/api/analytics`, `/api/equipment-analytics`, `/api/product-sales` now use `attachBusinessScope` (alongside billing, equipment, customers, transactions, inventory, expenses)
+
+**Frontend business switching:**
+- [x] `client/src/pages/CreateBillPage.jsx` — switches between a product selector (shop) and an equipment selector + "Service Performed" + billing-unit input (tractor); subtotal/titles/labels are terminology-driven
+- [x] `client/src/pages/SmartBillingPage.jsx` — catalogue title, empty states and "Total Sales"/"Total Tractor Billing" are business-aware
+- [x] `client/src/context/BusinessContext.jsx` — exposes `businessType`, `modules`, `terminology`, `isTractor`, `billType`, `version`, `switching`
+
+**Bug fixes:**
+- [x] `Bill` and `Business` `pre('validate')` hooks were callback-style and silently threw `next is not a function` under the installed Mongoose/Kareem; converted to synchronous hooks (this had also affected real bill creation)
+
+**Verification:**
+- [x] `server/tests/businessIsolation.test.js` — deterministic suite (no DB/network): module gating, terminology, bill-type mapping + schema guarantees, equipment/usage/equipment-vs-inventory separation, cross-business customer independence, scoping middleware, and 401 on every business-scoped API (incl. the newly-scoped analytics routes)
+- [x] Full server suite `npm test` → **50 passed, 0 failed**; client `npm run build` → passed
+- [x] No existing records are deleted or rewritten; records without a `business` remain valid (legacy/unscoped)
+
+---
+
+## ✅ Completed (Phase 4 — OCR / Document Recognition)
+
+Bill & payment-screenshot **recognition with human review**. Recognition is **inert**: extracting or reviewing a document never creates a bill, a transaction or a payment. Only an explicit bill confirmation writes money, and a **payment screenshot can never be auto-confirmed**. Values that were not recognised are left empty — nothing is invented or defaulted.
+
+**Backend (`server/`):**
+- [x] `server/services/ocr/ocrProvider.js` — Optional external **vision** provider mirroring `assistant/provider.js`. Reports `engine: 'text-rules'` unless `AI_ENABLED` + `AI_API_KEY` + `AI_PROVIDER` are all set. Reuses the existing `axios` dependency (no new packages); the API key is never returned. `recognize()` returns `{ ok:false, configured:false }` when unconfigured and never fabricates output
+- [x] `server/services/ocr/ocrService.js` — Pure (`no DB / no I/O`) recogniser: deterministic **text-rules** engine (`,₹ / Rs / INR`, lakh grouping, day-first + ISO + month-name dates, GST/discount/subtotal/grand-total labels, UPI/NEFT/cheque/cash method detection, payment-status detection, line-item parsing) + `reconcileLineItems` (`quantity × rate`, `derived`/`mismatched`, `totalsMatch`) + `matchCustomer` (phone-exact wins, ambiguity surfaced) + `suggestProducts` (token scoring, `confident` flag) + `normalizeProviderResult` + `finalize` (missing/uncertain warnings, honest `overallConfidence`) + `unavailableResult`
+- [x] `server/services/ocr/ocrPipeline.js` — Orchestration: `runExtraction` (vision → text-rules → honest `not_configured`/`no_input`/`provider_failed`), `buildMatches` (owner-scoped, read-only), `buildDedupeKey` (content fingerprint), `applyExtraction`/`serializeOcr`, `extractFromDocument`, and `confirmBill`
+- [x] `server/controllers/ocrController.js` — Thin handlers with `checkDB` 503 guard and a consistent error envelope; exports `extractionForBuffer` for upload-time OCR
+- [x] `server/routes/ocr.js` — Protected `/api/ocr` router (`protect` on every route + DB-ready guard); per-user rate limiters (30/min) on extract/confirm
+- [x] `server/app.js` — Mounted `/api/ocr`
+- [x] `server/models/Document.js` — Added the `ocr` sub-document (`status`, `engine`, `providerLabel`, `language`, `documentKind`, `confidence`, `warnings`, `fields`, `lineItems`, `customer`, `processedAt`, `dedupeKey`, `confirmedBill`, `confirmedAt`) + index `{ owner: 1, 'ocr.dedupeKey': 1 }`
+- [x] `server/controllers/documentController.js` — Opt-in upload-time OCR (`runOcr`), never fatal; `sanitize()` now returns the `ocr` block
+- [x] No new runtime npm dependency was required
+
+**Frontend (`client/`):**
+- [x] `client/src/services/ocrService.js` — Axios wrappers for `getMeta`, `extractDocument`, `reviewDocument`, `extractBill`, `extractPayment`, `matchCustomer`, `matchProducts`, `confirmBill`
+- [x] `client/src/components/documents/OcrReviewModal.jsx` — Review & correction UI: scan/rescan, editable extracted fields, line items with best-match pre-selection (★), customer picker, total reconciliation warnings, and a confirm action. Payment screenshots show a safety notice and **no confirm button**
+- [x] `client/src/components/documents/DocumentPreviewModal.jsx` — "Scan" action that opens the review modal
+- [x] `client/src/components/documents/DocumentsPanel.jsx` — Wired the review modal into the gallery/preview flow
+- [x] `client/src/i18n/translations/ocr.js` — New `ocr` namespace in all 5 languages (`en/hi/hinglish/mr/gu`), registered in `translations/index.js`
+
+**OCR APIs (all JWT-protected):**
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| GET | `/api/ocr/meta` | Provider status + supported document types + safety note (no secrets) |
+| POST | `/api/ocr/bills/extract` | Extract a bill (by `documentId`, inline `data` URL or pasted `text`); rejects `payment_screenshot` |
+| POST | `/api/ocr/payments/extract` | Extract a payment screenshot; returns `paymentConfirmation:{allowed:false}` |
+| POST | `/api/ocr/documents/:id/extract` | Recognise an uploaded document and persist the review block |
+| GET | `/api/ocr/documents/:id/review` | Load the stored review + fresh customer/product matches |
+| POST | `/api/ocr/match/customer` | Match a name/phone against the owner's customers |
+| POST | `/api/ocr/match/products` | Suggest catalogue services for extracted line items |
+| POST | `/api/ocr/bills/confirm` | Confirm a reviewed bill → creates the real Bill via the shared bill engine (rate-limited 30/min) |
+
+**Safety guarantees:**
+- **No fabrication** — unrecognised fields stay empty (`''`/`null`) and are flagged `missing:*`; low-confidence values are flagged `uncertain:*`; line/total discrepancies are reported (`line_items_mismatch`, `totals_mismatch`) rather than "fixed"
+- **Inert recognition** — extract/review never write money
+- **Payment safety (3 layers)** — `extractBill` rejects payment docs; `extractPayment` + `getDocumentReview` return `paymentConfirmation:{allowed:false, reason:'payment_screenshots_never_auto_confirm'}`; `ocrPipeline.confirmBill` throws `400` for payment docs; the UI hides the confirm button for payments
+- **No duplicate bills** — `confirmBill` rejects an already-confirmed document (`409`) and a content-duplicate (`409`) via `ocr.dedupeKey`
+- **Reuses existing billing/inventory** — confirmation delegates to `billService.createBillForUser` (transaction + credit/payment ledger entries + `inventoryService.applyStockForBill`), so no duplicated money/stock logic
+
+**Verification (Phase 4):**
+- [x] `node --check` on all touched server files → syntax OK; `require('./app')` loads → `APP_OK`
+- [x] Client `npm run build` → passed; `npx eslint` on all touched client files → 0 problems
+- [x] `server/tests/ocr.test.js` — **13 new deterministic tests** (currency/date parsing, bill + payment extraction, honest empty-field behaviour, reconciliation, matching, dedupe, provider-config detection, `/api/ocr` mount + `protect`); no DB or network required
+- [x] Full server suite `npm test` → **18 passed, 0 failed** (no regressions); no temporary records were created (all OCR tests are offline)
+
+---
+
+## ✅ Completed (Phase 5 — Smart Payment Reminder System)
+
+Advanced, **configurable** automatic payment reminders that **reuse** the existing Day 7 Reminder / Notification / Customer / Transaction / Bill infrastructure and the existing WhatsApp (Meta Cloud API) + SMS (MSG91 / 2Factor) integrations. **Nothing is simulated**: unconfigured or unconsented sends return honest `{ success:false, configured:false, reason }`, and no customer message is ever sent without owner permission + customer consent.
+
+**Audit (reused, not duplicated):**
+- `Reminder` model + `reminderService` (IST helpers, balance map, `syncOwnerReminders`, dashboard summary) — **extended**, not replaced
+- `Notification` model (partial unique `dedupeKey` index) — **reused** for dedupe semantics
+- `PaymentPromise` model — **extended** with `followUpNotes`
+- `whatsappService` (real Meta Cloud API, `graph.facebook.com/v17.0`) — **reused**; throws when unconfigured
+- `otpProvider` SMS config (MSG91 / 2Factor, secret redaction) — **reused** by the new `smsService`
+- `Customer` / `Transaction` / `Bill` / `User` — read-only reuse for balances, bills and business name
+
+**Backend (`server/`):**
+- [x] `server/models/ReminderSchedule.js` — Per-owner automatic-reminder rules (`enabled`, `beforeDue`, `onDue`, `afterDue`, `dailyOverdue`, `weeklyFollowUp`, `customSchedules`, `defaultChannel`, `defaultLanguage`, `quietHours`, `lastRun*`); unique `owner` index; exports `SCHEDULE_CHANNELS`, `SCHEDULE_LANGUAGES`, `isValidTimeOfDay`
+- [x] `server/services/reminderSchedulerService.js` — IST scheduling (`computeScheduledAtIST`, `computeTodayAtIST`, `minutesOfDay`, `isInQuietHours`), `buildAutoTriggers` (relative + recurring planning within a horizon, **no back-fill** of past days), `resolveCustomerDueDate`, `runOwnerReminderAutomation` (dry-run aware, dedupe-safe), `getOwnerDeliveryStats`, `getPromiseOverview`, `getCollectionOverview`
+- [x] `server/services/reminderMessagingService.js` — Deterministic **AI Reminder Assistant** `generateReminderMessage` (English / Hindi / Hinglish, `mr`/`gu`→Hindi fallback, omits missing fields instead of inventing them), `checkSendPermission` (owner preference + customer consent/opt-out gate), `dispatchReminder` (injectable transport; real WhatsApp + SMS only)
+- [x] `server/services/smsService.js` — `readSmsConfig`, `describeSmsProvider`, `normalizeRecipient`, `sendTransactionalSms` reusing the existing MSG91 / 2Factor config; reports `configured:false` honestly when unset
+- [x] `server/models/PaymentPromise.js` — **Extended** with `followUpNoteSchema` / `followUpNotes` (statuses unchanged)
+- [x] `server/controllers/reminderController.js` — **Extended** with `getSchedule`, `updateSchedule` (full validation), `runAutomation`, `getDeliveryStatistics`, `generateReminderDraft` (AI, permission-gated), `sendReminder` (real consent-gated delivery); `dashboard-summary` enriched with `paymentsDueToday`, `overduePayments`, `upcomingReminders`, missed/pending/fulfilled/upcoming promises, `successfulCollections`, `deliveryStats`
+- [x] `server/controllers/paymentPromiseController.js` — **Extended** with `summary` (pending/fulfilled/missed/upcoming), `addNote` (1–1000 chars), `destroy`, and a shared `serializePromise`
+- [x] `server/routes/reminders.js` — Registered `/delivery-stats`, `/schedule` (GET/PUT), `/run-automation`, `/generate-message`, `/:id/send`
+- [x] `server/routes/paymentPromises.js` — Registered `/summary`, `/:id/notes`, `/:id`
+- [x] `server/routes/whatsapp.js` — **Rewritten** to be honest: `GET /status` (configured/disconnected report), `POST /connect` (200 if configured else **501**, never fakes), `POST /disconnect` (**501**), real `send-text`/`send-template`, `status/:messageId`, owner-scoped `send-reminder` (consent-gated via `dispatchReminder`), owner-scoped `GET /consent/:customerId`
+- [x] `server/.env.example` — Documented `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_VERIFY_TOKEN`, `MSG91_SMS_TEMPLATE_ID`, `SMS_SENDER_ID`
+- [x] No new runtime npm dependency was required (reused `axios`)
+
+**Frontend (`client/`):**
+- [x] `client/src/pages/RemindersPage.jsx` — Added a collapsible **Automatic Reminders** panel (enable, before/on/after due, daily-overdue, recurring follow-up, quiet hours, message language) with `Save schedule`, `Preview` (dry run) and `Run now`
+- [x] `client/src/components/reminders/ReminderDetailModal.jsx` — Added the **AI Reminder Assistant** (draft with a chosen language, shows the honest sending-permission result) and a real **Send now** action
+- [x] `client/src/services/reminderService.js` — Added `getDeliveryStats`, `getSchedule`, `updateSchedule`, `runAutomation`, `generateMessage`, `send`
+- [x] `client/src/services/paymentPromiseService.js` — Added `getSummary`, `addNote`, `delete`
+- [x] `client/src/pages/PaymentPromisesDashboard.jsx` — Added a promise overview strip (Upcoming / Missed / Fulfilled / Pending) and follow-up notes (list + add) per promise
+- [x] `client/src/pages/WhatsAppSettingsPage.jsx` — Rewritten as a truthful status page (connection + required env vars + WhatsApp delivery stats)
+- [x] `client/src/i18n/translations/reminders.js` — Added the new Phase 5 keys in all 5 languages (`en/hi/hinglish/mr/gu`)
+
+**Phase 5 APIs (all JWT-protected):**
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| GET | `/api/reminders/schedule` | Load the owner's automatic-reminder rules |
+| PUT | `/api/reminders/schedule` | Update automatic-reminder rules (validated) |
+| POST | `/api/reminders/run-automation` | Run the scheduler now (`dryRun` supported) |
+| GET | `/api/reminders/delivery-stats` | Reminder delivery statistics |
+| POST | `/api/reminders/generate-message` | AI Reminder Assistant draft (+ permission) |
+| POST | `/api/reminders/:id/send` | Real, consent-gated delivery (WhatsApp / SMS / in-app) |
+| GET | `/api/payment-promises/summary` | Pending / fulfilled / missed / upcoming promises |
+| POST | `/api/payment-promises/:id/notes` | Append a follow-up note |
+| DELETE | `/api/payment-promises/:id` | Delete a promise (owner-verified) |
+| GET | `/api/whatsapp/status` | Honest WhatsApp configuration status |
+| POST | `/api/whatsapp/connect` \| `/disconnect` | 501 when the provider is not configured (never faked) |
+| GET | `/api/whatsapp/consent/:customerId` | Owner-scoped consent / opt-out state |
+
+**Safety guarantees:** no duplicate reminders (active `{owner,customer,type,channel,IST-day}` check + partial-unique notification dedupe); every query owner-scoped (`403` on cross-owner); real WhatsApp/SMS only (unconfigured → honest failure, **never a simulated success**); WhatsApp requires recorded consent and no opt-out; the AI assistant only drafts — it never auto-sends.
+
+**Verification (Phase 5):**
+- [x] `server/tests/reminders.test.js` — **13 new deterministic tests** (33 total in the suite): IST boundaries across the UTC-midnight gap, `computeScheduledAtIST`/`computeTodayAtIST`, overnight quiet hours, `buildAutoTriggers` planning + no-back-fill, `generateReminderMessage` (en/hi/hinglish + `mr→hi` fallback + missing-field omission), `checkSendPermission` consent gating, `dispatchReminder` WhatsApp/SMS with an injected transport (delivered / rejected / unconfigured-throw), `smsService` MSG91 + 2Factor with secret redaction, schema dedupe/owner guarantees, and route-mount + `401` auth protection. **Messaging is mocked only** — no real customer message is sent in tests
+- [x] Full server suite `npm test` → **33 passed, 0 failed**
+- [x] Client `npm run build` → **passed** (`3187` modules); no temporary records created
+
+---
+
 ## ✅ Completed (Day 9 — AI Financial Assistant)
 
 A **rules-based** financial assistant (Hindi / English / Hinglish) with **zero mandatory API cost**. The assistant **never computes money itself** — it detects intent, then calls the existing Day 6 / Day 8 calculation services and phrases the already-computed figures. **The AI layer never touches MongoDB directly;** all data access is funneled through a single read-only, owner-scoped tool module.

@@ -89,8 +89,8 @@ const getISTGreetingMeta = (hour) => {
  * Dynamically computes per-customer financial balances from Transactions.
  * Formula: Outstanding Balance = Total Credit - Total Payments
  */
-const getCustomerBalanceMap = async (ownerId, customerIds = null) => {
-  const match = { owner: new mongoose.Types.ObjectId(ownerId) };
+const getCustomerBalanceMap = async (ownerId, customerIds = null, scope = {}) => {
+  const match = { owner: new mongoose.Types.ObjectId(ownerId), ...scope };
   if (Array.isArray(customerIds)) {
     if (customerIds.length === 0) return new Map();
     match.customer = {
@@ -128,8 +128,8 @@ const getCustomerBalanceMap = async (ownerId, customerIds = null) => {
   return map;
 };
 
-const getSingleCustomerBalance = async (ownerId, customerId) => {
-  const map = await getCustomerBalanceMap(ownerId, [customerId]);
+const getSingleCustomerBalance = async (ownerId, customerId, scope = {}) => {
+  const map = await getCustomerBalanceMap(ownerId, [customerId], scope);
   return (
     map.get(customerId.toString()) || {
       totalCredit: 0,
@@ -350,15 +350,21 @@ const enrichReminder = (r, balanceMap, ist) => {
 /**
  * Computes full reminder & IST greeting summary for Dashboard and Reminders page.
  */
-const getReminderDashboardSummary = async (ownerId, { createGreetingNotification = false } = {}) => {
+const getReminderDashboardSummary = async (ownerId, { createGreetingNotification = false, scope = {} } = {}) => {
   const { ist } = await syncOwnerReminders(ownerId);
 
+  const customerQuery = { owner: ownerId, ...scope };
+  const scopedCustomers = await Customer.find(customerQuery).select('name phone email');
+  const scopedCustomerIds = scopedCustomers.map((c) => c._id);
+  const reminderQuery = { owner: ownerId };
+  if (scope.business) reminderQuery.customer = { $in: scopedCustomerIds };
+
   const [allReminders, allCustomers, allBalances, paymentsTodayAgg] = await Promise.all([
-    Reminder.find({ owner: ownerId })
+    Reminder.find(reminderQuery)
       .populate('customer', 'name phone email')
       .sort({ scheduledAt: 1, createdAt: -1 }),
-    Customer.find({ owner: ownerId }).select('name phone email'),
-    getCustomerBalanceMap(ownerId),
+    Promise.resolve(scopedCustomers),
+    getCustomerBalanceMap(ownerId, scope.business ? scopedCustomerIds : null),
     Transaction.aggregate([
       {
         $match: {

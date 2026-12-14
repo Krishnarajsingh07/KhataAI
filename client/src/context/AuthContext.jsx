@@ -26,6 +26,15 @@ export function AuthProvider({ children }) {
     return res.data;
   }, []);
 
+  const verifyOtp = useCallback(async (phone, otp) => {
+    const res = await authService.verifyOtp(phone, otp);
+    if (res.data?.token && res.data?.user) {
+      localStorage.setItem('token', res.data.token);
+      setUser(res.data.user);
+    }
+    return res.data;
+  }, []);
+
   const register = useCallback(async (name, email, phone, password) => {
     const res = await authService.register({ name, email, phone, password });
     localStorage.setItem('token', res.data.token);
@@ -39,7 +48,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, verifyOtp, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

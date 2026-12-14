@@ -1,38 +1,76 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
-import AnalyticsPage from './pages/AnalyticsPage';
-import AssistantPage from './pages/AssistantPage';
-import CustomerProfilePage from './pages/CustomerProfilePage';
-import CustomersPage from './pages/CustomersPage';
-import DashboardPage from './pages/DashboardPage';
-import LoginPage from './pages/LoginPage';
-import NotificationsPage from './pages/NotificationsPage';
-import RegisterPage from './pages/RegisterPage';
-import RemindersPage from './pages/RemindersPage';
-import TransactionsPage from './pages/TransactionsPage';
+import { BusinessProvider } from './context/BusinessContext';
+
+import AddBusinessPage       from './pages/AddBusinessPage';
+import AICallingDashboard     from './pages/AICallingDashboard';
+import AnalyticsPage         from './pages/AnalyticsPage';
+import AssistantPage         from './pages/AssistantPage';
+import CreateBillPage        from './pages/CreateBillPage';
+import CustomerProfilePage   from './pages/CustomerProfilePage';
+import CustomersPage         from './pages/CustomersPage';
+import DashboardPage         from './pages/DashboardPage';
+import EquipmentAnalyticsPage from './pages/EquipmentAnalyticsPage';
+import EquipmentManagementPage from './pages/EquipmentManagementPage';
+import InventoryPage        from './pages/InventoryPage';
+import LoginPage             from './pages/LoginPage';
+import ManageBusinessesPage  from './pages/ManageBusinessesPage';
+import NotificationsPage     from './pages/NotificationsPage';
+import PaymentsPage          from './pages/PaymentsPage';
+import PaymentPromisesDashboard from './pages/PaymentPromisesDashboard';
+import ProductSalesAnalyticsPage from './pages/ProductSalesAnalyticsPage';
+import RegisterPage          from './pages/RegisterPage';
+import RemindersPage         from './pages/RemindersPage';
+import SmartBillingPage      from './pages/SmartBillingPage';
+import TransactionsPage      from './pages/TransactionsPage';
+import VoiceAssistantPage    from './pages/VoiceAssistantPage';
+import WhatsAppSettingsPage  from './pages/WhatsAppSettingsPage';
+import SettingsPage          from './pages/SettingsPage';
 
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
-        {/* Public */}
-        <Route path="/login"    element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+      {/* BusinessProvider is inside AuthProvider so it can use the JWT token */}
+      <BusinessProvider>
+        <Routes>
+          {/* Public routes */}
+          <Route path="/login"    element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
-        {/* Protected */}
-        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-        <Route path="/customers" element={<ProtectedRoute><CustomersPage /></ProtectedRoute>} />
-        <Route path="/customers/:id" element={<ProtectedRoute><CustomerProfilePage /></ProtectedRoute>} />
-        <Route path="/transactions" element={<ProtectedRoute><TransactionsPage /></ProtectedRoute>} />
-        <Route path="/reminders" element={<ProtectedRoute><RemindersPage /></ProtectedRoute>} />
-        <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
-        <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
-        <Route path="/assistant" element={<ProtectedRoute><AssistantPage /></ProtectedRoute>} />
+          {/* Protected routes */}
+          <Route path="/dashboard"      element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+          <Route path="/customers"      element={<ProtectedRoute><CustomersPage /></ProtectedRoute>} />
+          <Route path="/customers/:id"  element={<ProtectedRoute><CustomerProfilePage /></ProtectedRoute>} />
+          <Route path="/transactions"   element={<ProtectedRoute><TransactionsPage /></ProtectedRoute>} />
+          <Route path="/reminders"      element={<ProtectedRoute><RemindersPage /></ProtectedRoute>} />
+          <Route path="/notifications"  element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+          <Route path="/analytics"      element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+          <Route path="/assistant"      element={<ProtectedRoute><AssistantPage /></ProtectedRoute>} />
+          <Route path="/voice"          element={<ProtectedRoute><VoiceAssistantPage /></ProtectedRoute>} />
+          <Route path="/calls"          element={<ProtectedRoute><AICallingDashboard /></ProtectedRoute>} />
+          <Route path="/payment-promises" element={<ProtectedRoute><PaymentPromisesDashboard /></ProtectedRoute>} />
+          <Route path="/product-sales"  element={<ProtectedRoute><ProductSalesAnalyticsPage /></ProtectedRoute>} />
+          <Route path="/equipment-analytics" element={<ProtectedRoute><EquipmentAnalyticsPage /></ProtectedRoute>} />
+          <Route path="/equipment"      element={<ProtectedRoute><EquipmentManagementPage /></ProtectedRoute>} />
+          <Route path="/inventory"      element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
+          <Route path="/whatsapp"       element={<ProtectedRoute><WhatsAppSettingsPage /></ProtectedRoute>} />
+          <Route path="/payments"       element={<ProtectedRoute><PaymentsPage /></ProtectedRoute>} />
+          <Route path="/settings"       element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+          {/* Smart Billing */}
+          <Route path="/billing"        element={<ProtectedRoute><SmartBillingPage /></ProtectedRoute>} />
+          <Route path="/billing/create" element={<ProtectedRoute><CreateBillPage /></ProtectedRoute>} />
+
+          {/* Business Management */}
+          <Route path="/businesses"     element={<ProtectedRoute><ManageBusinessesPage /></ProtectedRoute>} />
+          <Route path="/businesses/new" element={<ProtectedRoute><AddBusinessPage /></ProtectedRoute>} />
+
+          {/* Default / fallback */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BusinessProvider>
     </AuthProvider>
   );
 }

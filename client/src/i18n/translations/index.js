@@ -8,6 +8,11 @@ import transactions from './transactions';
 import reminders from './reminders';
 import notifications from './notifications';
 import analytics from './analytics';
+import productSales from './productSales';
+import equipmentAnalytics from './equipmentAnalytics';
+import inventory from './inventory';
+import documents from './documents';
+import ocr from './ocr';
 import assistant from './assistant';
 import voice from './voice';
 
@@ -22,6 +27,11 @@ const NAMESPACES = {
   reminders,
   notifications,
   analytics,
+  productSales,
+  equipmentAnalytics,
+  inventory,
+  documents,
+  ocr,
   assistant,
   voice,
 };

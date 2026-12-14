@@ -28,8 +28,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ConfirmDeleteModal from '../components/customers/ConfirmDeleteModal';
 import CustomerFormModal from '../components/customers/CustomerFormModal';
+import DocumentsPanel from '../components/documents/DocumentsPanel';
 import ReminderFormModal from '../components/reminders/ReminderFormModal';
+import AddCreditModal from '../components/transactions/AddCreditModal';
 import ConfirmDeleteTransactionModal from '../components/transactions/ConfirmDeleteTransactionModal';
+import ReceivePaymentModal from '../components/transactions/ReceivePaymentModal';
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
 import { useTranslation } from '../i18n/language-context';
@@ -198,6 +201,8 @@ export default function CustomerProfilePage() {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [showTxModal, setShowTxModal] = useState(false);
+  const [showCreditModal, setShowCreditModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [defaultTxType, setDefaultTxType] = useState('credit');
   const [editTx, setEditTx] = useState(null);
   const [deleteTxTarget, setDeleteTxTarget] = useState(null);
@@ -309,11 +314,22 @@ export default function CustomerProfilePage() {
   const openTxModal = (type) => {
     setEditTx(null);
     setDefaultTxType(type);
-    setShowTxModal(true);
+    if (type === 'credit') {
+      setShowCreditModal(true);
+    } else if (type === 'payment') {
+      setShowPaymentModal(true);
+    } else {
+      setShowTxModal(true);
+    }
   };
 
   const handleTxSaved = (_saved, isEdit) => {
+    // Close EVERY transaction modal — the generic form plus the dedicated
+    // Add Credit / Receive Payment modals all funnel through this callback, so
+    // all of them must be dismissed once the backend confirms the save.
     setShowTxModal(false);
+    setShowCreditModal(false);
+    setShowPaymentModal(false);
     setEditTx(null);
     if (!isEdit) setTxPage(1);
     setTxLoading(true);
@@ -1040,6 +1056,15 @@ export default function CustomerProfilePage() {
         </div>
       </div>
 
+      {/* Documents — bills, payment screenshots and other files kept with this customer */}
+      <div className="bg-white rounded-2xl p-6 border border-[#EDEBE8] shadow-xs mt-6">
+        <DocumentsPanel
+          context={{ customer: id }}
+          title={t('documents.sectionTitle')}
+          description={t('documents.sectionSubtitle')}
+        />
+      </div>
+
       {showEdit && (
         <CustomerFormModal
           customer={customer}
@@ -1066,6 +1091,23 @@ export default function CustomerProfilePage() {
             setShowTxModal(false);
             setEditTx(null);
           }}
+          onSaved={handleTxSaved}
+        />
+      )}
+
+      {showCreditModal && (
+        <AddCreditModal
+          customer={customer}
+          onClose={() => setShowCreditModal(false)}
+          onSaved={handleTxSaved}
+        />
+      )}
+
+      {showPaymentModal && (
+        <ReceivePaymentModal
+          customer={customer}
+          outstandingBalance={summary.outstandingBalance}
+          onClose={() => setShowPaymentModal(false)}
           onSaved={handleTxSaved}
         />
       )}

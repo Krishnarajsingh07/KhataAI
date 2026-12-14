@@ -14,6 +14,7 @@
 const mongoose = require('mongoose');
 const assistantService = require('../services/assistant/assistantService');
 const aiProvider = require('../services/assistant/provider');
+const { businessFilter } = require('../middleware/businessScope');
 
 const checkDB = (res) => {
   if (mongoose.connection.readyState !== 1) {
@@ -34,7 +35,7 @@ const handleError = (res, context, err) => {
 const chat = async (req, res) => {
   try {
     if (!checkDB(res)) return;
-    const result = await assistantService.chat(req.user._id, req.body || {});
+    const result = await assistantService.chat(req.user._id, req.body || {}, businessFilter(req));
     if (result.error) {
       return res.status(result.status || 400).json({ success: false, message: result.error });
     }
@@ -110,7 +111,7 @@ const clearConversation = async (req, res) => {
 const getInsights = async (req, res) => {
   try {
     if (!checkDB(res)) return;
-    const data = await assistantService.getInsightsForUser(req.user._id);
+    const data = await assistantService.getInsightsForUser(req.user._id, businessFilter(req));
     return res.status(200).json({ success: true, ...data });
   } catch (err) {
     return handleError(res, 'Assistant insights', err);

@@ -5,6 +5,9 @@ import { RANGE_PRESETS, ANALYTICS_PALETTE } from '../../utils/analytics';
 /**
  * Date-range selector for the analytics dashboard.
  * Presets mirror the Day 8 spec; "Custom Range" reveals two native date inputs.
+ *
+ * `presets` and `namespace` are optional so the same component can drive the
+ * extended Product Sales / Equipment reporting windows without forking it.
  */
 export default function RangeFilter({
   preset,
@@ -16,6 +19,8 @@ export default function RangeFilter({
   onApply,
   disabled,
   rangeLabel,
+  presets = RANGE_PRESETS,
+  namespace = 'analytics',
 }) {
   const { t } = useTranslation();
   return (
@@ -28,10 +33,10 @@ export default function RangeFilter({
           className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold mr-1"
           style={{ color: ANALYTICS_PALETTE.deepEmerald }}
         >
-          <CalendarRange size={15} /> {t('analytics.period')}
+          <CalendarRange size={15} /> {t(`${namespace}.period`)}
         </span>
 
-        {RANGE_PRESETS.map((option) => {
+        {presets.map((option) => {
           const active = preset === option.value;
           return (
             <button
@@ -64,7 +69,7 @@ export default function RangeFilter({
         <div className="flex flex-wrap items-end gap-3 mt-3 pt-3 border-t" style={{ borderColor: ANALYTICS_PALETTE.line }}>
           <label className="flex flex-col gap-1">
             <span className="text-[11.5px] font-medium" style={{ color: ANALYTICS_PALETTE.muted }}>
-              {t('analytics.startDate')}
+              {t(`${namespace}.startDate`)}
             </span>
             <input
               type="date"
@@ -77,7 +82,7 @@ export default function RangeFilter({
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-[11.5px] font-medium" style={{ color: ANALYTICS_PALETTE.muted }}>
-              {t('analytics.endDate')}
+              {t(`${namespace}.endDate`)}
             </span>
             <input
               type="date"
@@ -95,14 +100,14 @@ export default function RangeFilter({
             className="px-4 py-1.5 rounded-lg text-[12.5px] font-semibold text-white transition disabled:opacity-50"
             style={{ background: ANALYTICS_PALETTE.champagneGold, color: ANALYTICS_PALETTE.darkEmerald }}
           >
-            {t('analytics.apply')}
+            {t(`${namespace}.apply`)}
           </button>
         </div>
       )}
 
       {rangeLabel && (
         <p className="text-[11.5px] mt-2" style={{ color: ANALYTICS_PALETTE.muted }}>
-          {t('analytics.showing')} <span className="font-semibold" style={{ color: ANALYTICS_PALETTE.darkText }}>{rangeLabel}</span>
+          {t(`${namespace}.showing`)} <span className="font-semibold" style={{ color: ANALYTICS_PALETTE.darkText }}>{rangeLabel}</span>
         </p>
       )}
     </div>

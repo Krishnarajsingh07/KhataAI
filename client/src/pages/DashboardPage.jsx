@@ -21,6 +21,7 @@ import { useNavigate } from 'react-router-dom';
 import ReminderFormModal from '../components/reminders/ReminderFormModal';
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
+import Tilt3D from '../components/ui/Tilt3D';
 import { useAuth } from '../context/auth-context';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
@@ -41,10 +42,11 @@ import {
 } from '../utils/transactions';
 import { validatePhone } from '../utils/validators';
 
-const INDIGO = '#312E81';
-const TEAL = '#0F766E';
-const PILL = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-semibold text-white whitespace-nowrap shadow-md';
-const PILL_BG = { background: INDIGO };
+const INK = '#1E1B33';
+const TEAL = '#0D9488';
+
+// Shared pill sizing; the 3D look + press depth come from `.d3-btn`.
+const PILL = 'd3-btn px-3.5 py-2 text-[12px]';
 
 const EMPTY_SUMMARY = {
   totalCustomers: 0,
@@ -61,6 +63,21 @@ const EMPTY_REMINDER_COUNTS = {
   overdue: 0,
   completed: 0,
   cancelled: 0,
+};
+
+/*
+ * Per-card pastel gradient + icon-chip tint. Each card gets its own light so
+ * the eight surfaces read as separate 3D objects rather than clones.
+ */
+const CARD_TINTS = {
+  blue:    { c1: '#FFFFFF', c2: '#EAF1FF', c3: '#DAE6FF', chip1: '#60A5FA', chip2: '#2563EB', glow: 'rgba(37,99,235,0.8)' },
+  coral:   { c1: '#FFFFFF', c2: '#FFEFEA', c3: '#FFDECD', chip1: '#FDBA74', chip2: '#EA580C', glow: 'rgba(194,65,12,0.8)' },
+  mint:    { c1: '#FFFFFF', c2: '#E9FBF2', c3: '#D3F5E2', chip1: '#34D399', chip2: '#059669', glow: 'rgba(5,150,105,0.8)' },
+  violet:  { c1: '#FFFFFF', c2: '#EEECFF', c3: '#DFDBFF', chip1: '#818CF8', chip2: '#4338CA', glow: 'rgba(67,56,202,0.8)' },
+  emerald: { c1: '#FFFFFF', c2: '#E9FBF1', c3: '#D1F5E0', chip1: '#4ADE80', chip2: '#047857', glow: 'rgba(4,120,87,0.8)' },
+  sky:     { c1: '#FFFFFF', c2: '#E9F4FF', c3: '#D6EAFF', chip1: '#38BDF8', chip2: '#0284C7', glow: 'rgba(2,132,199,0.8)' },
+  rose:    { c1: '#FFFFFF', c2: '#FFECEF', c3: '#FFD7DE', chip1: '#FB7185', chip2: '#DC2626', glow: 'rgba(220,38,38,0.8)' },
+  teal:    { c1: '#FFFFFF', c2: '#E6FAF8', c3: '#CFF3EE', chip1: '#2DD4BF', chip2: '#0D9488', glow: 'rgba(13,148,136,0.8)' },
 };
 
 // ─── IST Helpers ───────────────────────────────────────────────────────────
@@ -102,23 +119,101 @@ function formatShortDate(dateStr) {
   });
 }
 
-// ─── Summary Card ──────────────────────────────────────────────────────────
+// ─── Summary Card (tilting 3D surface) ─────────────────────────────────────
 
-function SummaryCard({ icon: Icon, label, value, color }) {
+function SummaryCard({ icon: Icon, label, value, tint }) {
   return (
-    <div
-      className="rounded-2xl overflow-hidden border border-stone-200 px-4 pb-4 pt-0"
+    <Tilt3D
+      className="d3-card"
       style={{
-        background: `linear-gradient(135deg, #FFFFFF, ${color}14)`,
-        borderTop: `3px solid ${color}80`,
-        boxShadow: `0 4px 14px ${color}1A`,
+        '--c1': tint.c1,
+        '--c2': tint.c2,
+        '--c3': tint.c3,
+        '--chip-1': tint.chip1,
+        '--chip-2': tint.chip2,
+        '--chip-glow': tint.glow,
       }}
     >
-      <div className="w-10 h-10 rounded-b-xl flex items-center justify-center -ml-4 px-2" style={{ background: `${color}1F` }}>
-        <Icon size={19} color={color} />
+      <div className="relative z-10">
+        <div className="d3-chip">
+          <Icon size={21} />
+        </div>
+        <p className="d3-metric text-[25px] sm:text-[28px] mt-3.5 truncate" style={{ color: INK }}>
+          {value}
+        </p>
+        <p className="text-[12.5px] font-medium mt-1.5" style={{ color: '#5B6178' }}>
+          {label}
+        </p>
       </div>
-      <p className="text-[24px] sm:text-[26px] font-bold leading-none mt-2.5 text-stone-900 truncate">{value}</p>
-      <p className="text-[13px] text-stone-700 mt-1">{label}</p>
+    </Tilt3D>
+  );
+}
+
+// ─── Section header (shared by every dashboard panel) ─────────────────────
+
+function PanelHeader({ title, subtitle, children }) {
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+      style={{
+        borderBottom: '1px solid #EEF0FA',
+        background: 'linear-gradient(180deg, rgba(248,249,254,0.9), rgba(255,255,255,0))',
+      }}
+    >
+      <div>
+        <h3 className="text-[17px] font-semibold" style={{ color: INK }}>{title}</h3>
+        <p className="text-[12.5px]" style={{ color: '#7C8299' }}>{subtitle}</p>
+      </div>
+      <div className="flex items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+// Ghost ("View All") button — outlined, still gets press depth from `.d3-btn`.
+function GhostButton({ onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="d3-btn px-3 py-2 text-[12px]"
+      style={{
+        color: '#4B5169',
+        background: 'linear-gradient(160deg, #FFFFFF, #F1F3FB)',
+        boxShadow: 'inset 0 1px 0 #fff, 0 8px 16px -12px rgba(90,94,140,0.9)',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ─── Loading / empty state helpers ─────────────────────────────────────────
+
+function RowsSkeleton() {
+  return (
+    <div className="p-5 space-y-3" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="d3-skel h-12" />
+      ))}
+    </div>
+  );
+}
+
+function EmptyState({ icon: Icon, tint, title, body, action }) {
+  return (
+    <div className="flex flex-col items-center py-9 px-5 text-center">
+      <div
+        className="d3-float w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+        style={{
+          background: `linear-gradient(150deg, ${tint.chip1}, ${tint.chip2})`,
+          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.45), 0 16px 26px -12px ${tint.glow}`,
+        }}
+      >
+        <Icon size={28} color="#fff" />
+      </div>
+      <h4 className="text-[15px] font-bold" style={{ color: INK }}>{title}</h4>
+      <p className="text-[13px] max-w-xs mt-1 mb-4" style={{ color: '#6B7189' }}>{body}</p>
+      {action}
     </div>
   );
 }
@@ -132,52 +227,54 @@ function CashFlowChart() {
   const curve = 'M0,104 C40,108 70,110 96,110 C170,110 240,104 300,96 C380,84 440,68 504,56 C570,46 630,38 696,31 C730,28 760,27 790,28 C870,30 920,66 972,66 C1040,66 1120,36 1200,14';
 
   return (
-    <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs p-5">
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-100">
-        <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.chartTitle')}</h3>
-          <p className="text-[12.5px] text-stone-500">{t('dashboard.chartSubtitle')}</p>
-        </div>
-        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">
+    <div className="d3-panel overflow-hidden">
+      <PanelHeader title={t('dashboard.chartTitle')} subtitle={t('dashboard.chartSubtitle')}>
+        <span className="d3-btn px-3 py-1.5 text-[11px]" style={{ background: '#EDEFF9', color: '#6B7189' }}>
           {t('common.comingSoon')}
         </span>
-      </div>
+      </PanelHeader>
 
-      <div
-        className="relative h-32 mt-2"
-        style={{ backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)', backgroundSize: '10px 10px' }}
-      >
-        <svg viewBox="0 0 1200 130" preserveAspectRatio="none" className="w-full h-full block" role="img" aria-label={t('dashboard.chartSampleAria')}>
-          <defs>
-            <linearGradient id="cashFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={INDIGO} stopOpacity="0.35" />
-              <stop offset="100%" stopColor={INDIGO} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={`${curve} L1200,130 L0,130 Z`} fill="url(#cashFill)" />
-          <path d={curve} fill="none" stroke={INDIGO} strokeWidth="3" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {dots.map(([left, top]) => (
-          <span
-            key={left}
-            className="absolute w-3 h-3 rounded-full -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${left}%`, top: `${top}%`, background: TEAL }}
-          />
-        ))}
-      </div>
+      <div className="p-5">
+        <div
+          className="relative h-32 rounded-2xl"
+          style={{
+            backgroundImage: 'radial-gradient(#C7CCE4 1px, transparent 1px)',
+            backgroundSize: '10px 10px',
+            boxShadow: 'inset 0 2px 8px rgba(90,94,140,0.12), inset 0 -2px 6px rgba(255,255,255,0.9)',
+          }}
+        >
+          <svg viewBox="0 0 1200 130" preserveAspectRatio="none" className="w-full h-full block" role="img" aria-label={t('dashboard.chartSampleAria')}>
+            <defs>
+              <linearGradient id="cashFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#4F46E5" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={`${curve} L1200,130 L0,130 Z`} fill="url(#cashFill)" />
+            <path d={curve} fill="none" stroke="#4F46E5" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {dots.map(([left, top]) => (
+            <span
+              key={left}
+              className="absolute w-3 h-3 rounded-full -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${left}%`, top: `${top}%`, background: TEAL, boxShadow: '0 4px 10px -2px rgba(13,148,136,0.8)' }}
+            />
+          ))}
+        </div>
 
-      <div className="relative h-7 border-y border-stone-100 text-[12px] text-stone-500">
-        {months.map((m, i) => (
-          <span key={m} className="absolute top-1 -translate-x-1/2" style={{ left: `${[8, 25, 42, 58, 75, 92][i]}%` }}>{m}</span>
-        ))}
-      </div>
+        <div className="relative h-7 text-[12px]" style={{ color: '#9AA0B8' }}>
+          {months.map((m, i) => (
+            <span key={m} className="absolute top-1 -translate-x-1/2" style={{ left: `${[8, 25, 42, 58, 75, 92][i]}%` }}>{m}</span>
+          ))}
+        </div>
 
-      <div className="flex flex-col items-center text-center pt-4 pb-1 px-5">
-        <BarChart3 size={24} className="text-stone-300 mb-1.5" />
-        <p className="text-[13.5px] font-semibold text-stone-700">{t('dashboard.chartAnalyticsTitle')}</p>
-        <p className="text-[12px] text-stone-500 max-w-xs">
-          {t('dashboard.chartAnalyticsSubtitle')}
-        </p>
+        <div className="flex flex-col items-center text-center pt-4 pb-1 px-5">
+          <BarChart3 size={24} style={{ color: '#B9BFD6' }} className="mb-1.5" />
+          <p className="text-[13.5px] font-semibold" style={{ color: '#4B5169' }}>{t('dashboard.chartAnalyticsTitle')}</p>
+          <p className="text-[12px] max-w-xs" style={{ color: '#7C8299' }}>
+            {t('dashboard.chartAnalyticsSubtitle')}
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -188,74 +285,68 @@ function CashFlowChart() {
 function RecentReminderActivity({ items, loading, onCreateReminder, onViewAll, onOpenCustomer }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-stone-100">
-        <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.remindersTitle')}</h3>
-          <p className="text-[12.5px] text-stone-500">{t('dashboard.remindersSubtitle')}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={onCreateReminder} className={PILL} style={{ background: '#047857' }}>
-            <BellRing size={13} /> {t('dashboard.createReminder')}
-          </button>
-          <button
-            type="button"
-            onClick={onViewAll}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold border border-stone-200 text-stone-700 hover:bg-stone-50 transition"
-          >
-            {t('dashboard.viewAll')} <ArrowRight size={13} />
-          </button>
-        </div>
-      </div>
+    <div className="d3-panel overflow-hidden">
+      <PanelHeader title={t('dashboard.remindersTitle')} subtitle={t('dashboard.remindersSubtitle')}>
+        <button type="button" onClick={onCreateReminder} className={`${PILL} d3-btn-teal`}>
+          <BellRing size={13} /> {t('dashboard.createReminder')}
+        </button>
+        <GhostButton onClick={onViewAll}>
+          {t('dashboard.viewAll')} <ArrowRight size={13} />
+        </GhostButton>
+      </PanelHeader>
 
       {loading ? (
-        <p className="py-10 text-center text-[13.5px] text-stone-500">{t('dashboard.remindersLoading')}</p>
+        <RowsSkeleton />
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center py-8 px-5 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
-            <BellRing size={22} color="#047857" />
-          </div>
-          <h4 className="text-[15px] font-bold text-stone-900">{t('dashboard.remindersEmptyTitle')}</h4>
-          <p className="text-[13px] text-stone-600 max-w-xs mt-1 mb-4">
-            {t('dashboard.remindersEmptyBody')}
-          </p>
-          <button type="button" onClick={onCreateReminder} className={PILL} style={{ background: '#047857' }}>
-            <Plus size={14} /> {t('dashboard.createReminder')}
-          </button>
-        </div>
+        <EmptyState
+          icon={BellRing}
+          tint={CARD_TINTS.emerald}
+          title={t('dashboard.remindersEmptyTitle')}
+          body={t('dashboard.remindersEmptyBody')}
+          action={
+            <button type="button" onClick={onCreateReminder} className={`${PILL} d3-btn-teal`}>
+              <Plus size={14} /> {t('dashboard.createReminder')}
+            </button>
+          }
+        />
       ) : (
-        <div className="divide-y divide-stone-100">
+        <div>
           {items.map((r) => {
             const meta = REMINDER_STATUS_META[r.status] || REMINDER_STATUS_META.scheduled;
             const cust = typeof r.customer === 'object' ? r.customer : null;
             return (
-              <div key={r._id} className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-stone-50 transition">
+              <div key={r._id} className="px-5 py-3.5 flex items-center justify-between gap-3 transition" style={{ borderTop: '1px solid #F2F4FC' }}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => cust && onOpenCustomer(cust._id)}
-                      className="text-[14px] font-semibold text-stone-900 hover:text-emerald-700 truncate"
+                      className="text-[14px] font-semibold hover:underline truncate"
+                      style={{ color: INK }}
                     >
                       {cust?.name || t('dashboard.customer')}
                     </button>
                     <span
-                      className="px-2 py-0.5 rounded-full text-[11px] font-bold border"
-                      style={{ background: meta.bg, color: meta.color, borderColor: meta.border }}
+                      className="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                      style={{
+                        background: meta.bg,
+                        color: meta.color,
+                        boxShadow: `inset 0 0 0 1px ${meta.border}`,
+                      }}
                     >
                       {meta.label}
                     </span>
                     {r.isOverdue && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ background: '#FFECEF', color: '#B91C1C', boxShadow: 'inset 0 0 0 1px #FECDD3' }}>
                         {t('dashboard.remindersOverdueDays', { days: r.overdueDays })}
                       </span>
                     )}
                   </div>
-                  <p className="text-[12px] text-stone-500 truncate mt-0.5">
+                  <p className="text-[12px] truncate mt-0.5" style={{ color: '#8A8FA8' }}>
                     {REMINDER_CHANNEL_MAP[r.channel]} · {t('dashboard.remindersScheduledLabel')} {formatISTDateTime(r.scheduledAt)}
                   </p>
                 </div>
-                <span className="text-[15px] font-bold text-stone-900 whitespace-nowrap">
+                <span className="d3-metric text-[15px] whitespace-nowrap" style={{ color: INK }}>
                   {formatINR(r.amount)}
                 </span>
               </div>
@@ -280,88 +371,77 @@ function RecentTransactions({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-stone-100">
-        <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.txTitle')}</h3>
-          <p className="text-[12.5px] text-stone-500">{t('dashboard.txSubtitle')}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {hasCustomers && (
-            <button type="button" onClick={onAddTransaction} className={PILL} style={{ background: TEAL }}>
-              <Plus size={14} /> {t('dashboard.txRecordEntry')}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onViewAll}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[12px] font-semibold border border-stone-200 text-stone-700 hover:bg-stone-50 transition"
-          >
-            {t('dashboard.viewAll')} <ArrowRight size={13} />
+    <div className="d3-panel overflow-hidden">
+      <PanelHeader title={t('dashboard.txTitle')} subtitle={t('dashboard.txSubtitle')}>
+        {hasCustomers && (
+          <button type="button" onClick={onAddTransaction} className={`${PILL} d3-btn-teal`}>
+            <Plus size={14} /> {t('dashboard.txRecordEntry')}
           </button>
-        </div>
-      </div>
+        )}
+        <GhostButton onClick={onViewAll}>
+          {t('dashboard.viewAll')} <ArrowRight size={13} />
+        </GhostButton>
+      </PanelHeader>
 
       {loading ? (
-        <p className="py-10 text-center text-[13.5px] text-stone-500">{t('dashboard.txLoading')}</p>
+        <RowsSkeleton />
       ) : error ? (
-        <p className="py-10 text-center text-[13.5px] text-stone-500">
+        <p className="py-10 text-center text-[13.5px]" style={{ color: '#8A8FA8' }}>
           {t('dashboard.txError')}
         </p>
       ) : transactions.length === 0 ? (
-        <div className="flex flex-col items-center py-8 px-5 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
-            <Receipt size={22} color={TEAL} />
-          </div>
-          <h4 className="text-[15px] font-bold text-stone-900">{t('dashboard.txEmptyTitle')}</h4>
-          <p className="text-[13px] text-stone-600 max-w-xs mt-1 mb-4">
-            {hasCustomers
-              ? t('dashboard.txEmptyBody')
-              : t('dashboard.txEmptyBodyNoCustomer')}
-          </p>
-          {hasCustomers && (
-            <button type="button" onClick={onAddTransaction} className={PILL} style={{ background: TEAL }}>
-              <Plus size={14} /> {t('dashboard.txAddFirst')}
-            </button>
-          )}
-        </div>
+        <EmptyState
+          icon={Receipt}
+          tint={CARD_TINTS.teal}
+          title={t('dashboard.txEmptyTitle')}
+          body={hasCustomers ? t('dashboard.txEmptyBody') : t('dashboard.txEmptyBodyNoCustomer')}
+          action={
+            hasCustomers && (
+              <button type="button" onClick={onAddTransaction} className={`${PILL} d3-btn-teal`}>
+                <Plus size={14} /> {t('dashboard.txAddFirst')}
+              </button>
+            )
+          }
+        />
       ) : (
-        <div className="divide-y divide-stone-100">
+        <div>
           {transactions.map((tx) => {
             const meta = TRANSACTION_TYPE_MAP[tx.type] || TRANSACTION_TYPE_MAP.credit;
             const cust = typeof tx.customer === 'object' ? tx.customer : null;
             return (
               <div
                 key={tx._id}
-                className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-stone-50 transition"
+                className="px-5 py-3.5 flex items-center justify-between gap-3 transition"
+                style={{ borderTop: '1px solid #F2F4FC' }}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
                       onClick={() => cust && onOpenCustomer(cust._id)}
-                      className="text-[14px] font-semibold text-stone-900 hover:text-emerald-700 truncate"
+                      className="text-[14px] font-semibold hover:underline truncate"
+                      style={{ color: INK }}
                     >
                       {cust?.name || t('dashboard.customer')}
                     </button>
                     <span
-                      className="px-2 py-0.5 rounded-full text-[11px] font-bold border"
+                      className="px-2 py-0.5 rounded-full text-[11px] font-bold"
                       style={{
                         background: meta.badgeBg,
                         color: meta.badgeText,
-                        borderColor: meta.badgeBorder,
+                        boxShadow: `inset 0 0 0 1px ${meta.badgeBorder}`,
                       }}
                     >
                       {meta.shortLabel}
                     </span>
                   </div>
-                  <p className="text-[12px] text-stone-500 truncate mt-0.5">
+                  <p className="text-[12px] truncate mt-0.5" style={{ color: '#8A8FA8' }}>
                     {formatShortDate(tx.transactionDate)} ·{' '}
                     {PAYMENT_METHOD_MAP[tx.paymentMethod] || tx.paymentMethod}
                     {tx.description ? ` · ${tx.description}` : ''}
                   </p>
                 </div>
-                <span className="text-[15px] font-bold whitespace-nowrap" style={{ color: meta.badgeText }}>
+                <span className="d3-metric text-[15px] whitespace-nowrap" style={{ color: meta.badgeText }}>
                   {meta.amountPrefix}
                   {formatINR(tx.amount)}
                 </span>
@@ -383,37 +463,34 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
   else if (error) message = t('dashboard.ledgerError');
 
   return (
-    <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-      <div className="flex items-center justify-between gap-3 px-5 py-4">
-        <div>
-          <h3 className="text-[17px] font-semibold text-stone-900">{t('dashboard.ledgerTitle')}</h3>
-          <p className="text-[12.5px] text-stone-500">{t('dashboard.ledgerSubtitle')}</p>
-        </div>
-        <button type="button" onClick={onAddCustomer} className={PILL} style={PILL_BG}>
+    <div className="d3-panel overflow-hidden">
+      <PanelHeader title={t('dashboard.ledgerTitle')} subtitle={t('dashboard.ledgerSubtitle')}>
+        <button type="button" onClick={onAddCustomer} className={`${PILL} d3-btn-primary`}>
           <Plus size={14} /> {t('dashboard.ledgerAddCustomer')}
         </button>
-      </div>
+      </PanelHeader>
 
       {message ? (
-        <p className="py-12 text-center text-[13.5px] text-stone-500 border-t border-stone-100">{message}</p>
+        <p className="py-12 text-center text-[13.5px]" style={{ color: '#8A8FA8', borderTop: '1px solid #F2F4FC' }}>{message}</p>
       ) : customers.length === 0 ? (
-        <div className="flex flex-col items-center py-6 px-5 text-center border-t border-stone-100">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
-            <BookOpen size={24} color={TEAL} />
-          </div>
-          <h4 className="text-[16px] font-bold text-stone-900">{t('dashboard.ledgerEmptyTitle')}</h4>
-          <p className="text-[13.5px] text-stone-600 max-w-xs mb-4">
-            {t('dashboard.ledgerEmptyBody')}
-          </p>
-          <button type="button" onClick={onAddCustomer} className={PILL} style={{ background: TEAL }}>
-            <Plus size={14} /> {t('dashboard.ledgerAddFirst')}
-          </button>
+        <div style={{ borderTop: '1px solid #F2F4FC' }}>
+          <EmptyState
+            icon={BookOpen}
+            tint={CARD_TINTS.violet}
+            title={t('dashboard.ledgerEmptyTitle')}
+            body={t('dashboard.ledgerEmptyBody')}
+            action={
+              <button type="button" onClick={onAddCustomer} className={`${PILL} d3-btn-teal`}>
+                <Plus size={14} /> {t('dashboard.ledgerAddFirst')}
+              </button>
+            }
+          />
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-t border-stone-100 text-left text-[12px] text-stone-400">
+              <tr className="text-left text-[12px]" style={{ borderTop: '1px solid #F2F4FC', color: '#9AA0B8' }}>
                 {['ledgerColCustomer', 'ledgerColPhone', 'ledgerColBalance', 'ledgerColReminders'].map((headerKey) => (
                   <th key={headerKey} className="px-5 py-2.5 font-medium">{t(`dashboard.${headerKey}`)}</th>
                 ))}
@@ -427,26 +504,27 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
                   : null;
                 const badge = getBalanceBadge(c.outstandingBalance);
                 return (
-                  <tr key={c._id} className="border-t border-stone-100 hover:bg-stone-50 text-[14px]">
-                    <td className="px-5 py-3 font-medium text-stone-900">
+                  <tr key={c._id} className="text-[14px]" style={{ borderTop: '1px solid #F2F4FC' }}>
+                    <td className="px-5 py-3 font-medium" style={{ color: INK }}>
                       <button
                         type="button"
                         onClick={() => onOpenCustomer(c._id)}
-                        className="hover:text-emerald-700 text-left font-semibold"
+                        className="hover:underline text-left font-semibold"
+                        style={{ color: INK }}
                       >
                         {c.name}
                       </button>
                     </td>
-                    <td className="px-5 py-3 text-stone-500 whitespace-nowrap">
+                    <td className="px-5 py-3 whitespace-nowrap" style={{ color: '#7C8299' }}>
                       {hasPhone ? `+91 ${c.phone}` : t('dashboard.phoneNotAvailable')}
                     </td>
                     <td className="px-5 py-3 whitespace-nowrap">
                       <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-bold border"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-bold"
                         style={{
                           background: badge.bg,
                           color: badge.color,
-                          borderColor: badge.border,
+                          boxShadow: `inset 0 0 0 1px ${badge.border}`,
                         }}
                       >
                         {badge.label}
@@ -454,11 +532,16 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex gap-2">
-                        <button type="button" disabled title={t('common.comingSoon')} className={`${PILL} opacity-50 cursor-not-allowed`} style={PILL_BG}>
+                        <button
+                          type="button"
+                          disabled
+                          title={t('common.comingSoon')}
+                          className="d3-btn d3-btn-primary px-3 py-2 text-[12px]"
+                        >
                           <Phone size={13} /> {t('dashboard.aiAutoCall')}
                         </button>
                         {link ? (
-                          <a href={link} target="_blank" rel="noopener noreferrer" className={PILL} style={PILL_BG}>
+                          <a href={link} target="_blank" rel="noopener noreferrer" className={`${PILL} d3-btn-primary`}>
                             <MessageCircle size={13} /> {t('dashboard.whatsAppReminder')}
                           </a>
                         ) : (
@@ -466,8 +549,8 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
                             type="button"
                             disabled
                             title={t('dashboard.phoneNotAvailable')}
-                            className={`${PILL} opacity-50 cursor-not-allowed`}
-                            style={{ background: '#78716C' }}
+                            className="d3-btn px-3 py-2 text-[12px]"
+                            style={{ background: '#EDEFF9', color: '#9AA0B8' }}
                           >
                             <MessageCircle size={13} /> {t('dashboard.phoneNotAvailable')}
                           </button>
@@ -480,7 +563,7 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
             </tbody>
           </table>
           {customers.length > 5 && (
-            <p className="py-3 text-center text-[12.5px] text-stone-500 border-t border-stone-100">
+            <p className="py-3 text-center text-[12.5px]" style={{ color: '#8A8FA8', borderTop: '1px solid #F2F4FC' }}>
               {t('dashboard.moreCustomers', { count: customers.length - 5 })}
             </p>
           )}
@@ -572,59 +655,61 @@ export default function DashboardPage() {
         ? t('dashboard.greetingEveningHeadline')
         : t('dashboard.greetingMorningHeadline');
 
+  // The four contextual IST highlight tiles share this raised-surface style.
+  const tileStyle = {
+    background: 'linear-gradient(150deg, #FFFFFF, #F1F4FE)',
+    boxShadow: 'inset 0 1px 0 #FFFFFF, 0 12px 22px -18px rgba(90,94,140,0.95)',
+    borderRadius: 14,
+  };
+
   return (
     <DashboardLayout showVoiceBar>
       <div className="space-y-5">
         {/* IST Time-based Good Morning / Good Noon / Good Evening Summary Banner */}
         <div
-          className="rounded-2xl border border-emerald-200/70 p-5 sm:p-6 shadow-xs"
-          style={{ background: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 60%, #FEF9EE 100%)' }}
+          className="d3-panel p-5 sm:p-6"
+          style={{ background: 'linear-gradient(135deg, #EEF1FF 0%, #FFFFFF 55%, #E8FBF3 100%)' }}
         >
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
-              <h1 className="text-[26px] sm:text-[30px] font-bold text-stone-900 leading-tight">
+              <h1 className="text-[26px] sm:text-[30px] font-bold leading-tight" style={{ color: INK }}>
                 {greetingTitle}, {user?.name?.split(' ')[0]}{' '}
                 <span className="select-none">{greeting.emoji}</span>
               </h1>
-              <p className="text-[14px] font-medium text-emerald-900 mt-1">{greetingHeadline}</p>
-              <p className="text-[12.5px] text-stone-600 mt-0.5">{formatISTTodayDate()} (IST)</p>
+              <p className="text-[14px] font-medium mt-1" style={{ color: '#4338CA' }}>{greetingHeadline}</p>
+              <p className="text-[12.5px] mt-0.5" style={{ color: '#7C8299' }}>{formatISTTodayDate()} (IST)</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowRemModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13.5px] font-semibold text-white shadow-sm hover:brightness-105 transition cursor-pointer"
-                style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+                className="d3-btn d3-btn-teal px-4 py-2.5 text-[13.5px]"
               >
                 <BellRing size={15} />
                 {t('dashboard.createReminder')}
               </button>
-              <button
-                type="button"
-                onClick={() => navigate('/reminders')}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-[13.5px] font-semibold bg-white border border-stone-200 text-stone-700 hover:bg-stone-50 transition cursor-pointer"
-              >
+              <GhostButton onClick={() => navigate('/reminders')}>
                 {t('dashboard.openReminders')} <ArrowRight size={14} />
-              </button>
+              </GhostButton>
             </div>
           </div>
 
           {/* Contextual IST Morning / Noon Highlights */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4 border-t border-emerald-200/60">
-            <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
-              <p className="text-[11.5px] text-stone-500 font-medium">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4" style={{ borderTop: '1px solid #E4E8F8' }}>
+            <div className="px-3.5 py-2.5" style={tileStyle}>
+              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>
                 {greetingPeriod === 'noon' ? t('dashboard.remainingRemindersToday') : t('dashboard.todaysReminders')}
               </p>
-              <p className="text-[18px] font-bold text-stone-900 mt-0.5">
+              <p className="d3-metric text-[18px] mt-0.5" style={{ color: INK }}>
                 {loading ? '—' : greeting.todaysRemindersCount ?? reminderCounts.today}
               </p>
             </div>
-            <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
-              <p className="text-[11.5px] text-stone-500 font-medium">
+            <div className="px-3.5 py-2.5" style={tileStyle}>
+              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>
                 {greetingPeriod === 'noon' ? t('dashboard.paymentsReceivedToday') : t('dashboard.pendingCustomerPayments')}
               </p>
-              <p className="text-[18px] font-bold text-emerald-700 mt-0.5">
+              <p className="d3-metric text-[18px] mt-0.5" style={{ color: '#047857' }}>
                 {loading
                   ? '—'
                   : greetingPeriod === 'noon'
@@ -632,17 +717,17 @@ export default function DashboardPage() {
                     : greeting.pendingCustomerPaymentsCount ?? 0}
               </p>
             </div>
-            <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
-              <p className="text-[11.5px] text-stone-500 font-medium">{t('dashboard.overdueAccounts')}</p>
-              <p className="text-[18px] font-bold text-orange-700 mt-0.5">
+            <div className="px-3.5 py-2.5" style={tileStyle}>
+              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>{t('dashboard.overdueAccounts')}</p>
+              <p className="d3-metric text-[18px] mt-0.5" style={{ color: '#C2410C' }}>
                 {loading ? '—' : greeting.overdueAccountsCount ?? reminderCounts.overdue}
               </p>
             </div>
-            <div className="rounded-xl bg-white/85 border border-stone-200/80 px-3.5 py-2.5">
-              <p className="text-[11.5px] text-stone-500 font-medium">
+            <div className="px-3.5 py-2.5" style={tileStyle}>
+              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>
                 {greetingPeriod === 'noon' ? t('dashboard.pendingFollowUps') : t('dashboard.totalOutstandingAmount')}
               </p>
-              <p className="text-[18px] font-bold text-stone-900 mt-0.5">
+              <p className="d3-metric text-[18px] mt-0.5" style={{ color: INK }}>
                 {loading
                   ? '—'
                   : greetingPeriod === 'noon'
@@ -659,25 +744,25 @@ export default function DashboardPage() {
             icon={Users}
             label={t('dashboard.kpiTotalCustomers')}
             value={loading || error ? '—' : summary.totalCustomers ?? customerCount}
-            color="#2563EB"
+            tint={CARD_TINTS.blue}
           />
           <SummaryCard
             icon={TrendingUp}
             label={t('dashboard.kpiTotalOutstandingCredit')}
             value={loading || error ? '—' : formatINR(summary.outstandingBalance)}
-            color="#C2410C"
+            tint={CARD_TINTS.coral}
           />
           <SummaryCard
             icon={ArrowDownLeft}
             label={t('dashboard.kpiTotalPaymentsReceived')}
             value={loading || error ? '—' : formatINR(summary.totalPayments)}
-            color="#047857"
+            tint={CARD_TINTS.mint}
           />
           <SummaryCard
             icon={ArrowUpRight}
             label={t('dashboard.kpiTotalCreditGiven')}
             value={loading || error ? '—' : formatINR(summary.totalCredit)}
-            color="#4338CA"
+            tint={CARD_TINTS.violet}
           />
         </div>
 
@@ -687,25 +772,25 @@ export default function DashboardPage() {
             icon={Clock}
             label={t('dashboard.todaysReminders')}
             value={loading || error ? '—' : reminderCounts.today}
-            color="#047857"
+            tint={CARD_TINTS.emerald}
           />
           <SummaryCard
             icon={Calendar}
             label={t('dashboard.kpiUpcomingReminders')}
             value={loading || error ? '—' : reminderCounts.upcoming}
-            color="#2563EB"
+            tint={CARD_TINTS.sky}
           />
           <SummaryCard
             icon={AlertCircle}
             label={t('dashboard.kpiOverduePayments')}
             value={loading || error ? '—' : reminderCounts.overdue}
-            color="#DC2626"
+            tint={CARD_TINTS.rose}
           />
           <SummaryCard
             icon={CheckCircle2}
             label={t('dashboard.kpiCompletedReminders')}
             value={loading || error ? '—' : reminderCounts.completed}
-            color="#065F46"
+            tint={CARD_TINTS.teal}
           />
         </div>
 

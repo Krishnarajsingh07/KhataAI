@@ -1,0 +1,782 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '../context/auth-context';
+import { useTranslation } from '../i18n/language-context';
+import DashboardLayout from '../layouts/DashboardLayout';
+import api from '../services/api';
+
+// ─── Shared micro-components (no external UI library) ─────────────────────
+
+function SectionCard({ children }) {
+  return (
+    <div
+      className="bg-white rounded-2xl p-6"
+      style={{ border: '1px solid #E5E7EB', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function SectionTitle({ children }) {
+  return (
+    <h3 className="text-[16px] font-bold mb-1" style={{ color: '#1F2937' }}>
+      {children}
+    </h3>
+  );
+}
+
+function SectionDesc({ children }) {
+  return (
+    <p className="text-[13px] mb-5" style={{ color: '#6B7280' }}>
+      {children}
+    </p>
+  );
+}
+
+function FieldLabel({ children, htmlFor }) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="block text-[12.5px] font-semibold mb-1.5"
+      style={{ color: '#374151' }}
+    >
+      {children}
+    </label>
+  );
+}
+
+function TextInput({ id, error, ...props }) {
+  return (
+    <input
+      id={id}
+      {...props}
+      className="w-full px-3.5 py-3 text-[14px] rounded-xl border outline-none transition-all"
+      style={{
+        borderColor: error ? '#FCA5A5' : '#E5E7EB',
+        background: error ? '#FEF2F2' : 'white',
+        color: '#1F2937',
+      }}
+      onFocus={(e) => {
+        e.target.style.borderColor = '#064E3B';
+        e.target.style.boxShadow = '0 0 0 3px rgba(6,78,59,0.08)';
+      }}
+      onBlur={(e) => {
+        e.target.style.borderColor = error ? '#FCA5A5' : '#E5E7EB';
+        e.target.style.boxShadow = 'none';
+      }}
+    />
+  );
+}
+
+function SelectInput({ id, children, ...props }) {
+  return (
+    <select
+      id={id}
+      {...props}
+      className="w-full px-3.5 py-3 text-[14px] rounded-xl border outline-none transition-all bg-white"
+      style={{ borderColor: '#E5E7EB', color: '#1F2937' }}
+      onFocus={(e) => {
+        e.target.style.borderColor = '#064E3B';
+        e.target.style.boxShadow = '0 0 0 3px rgba(6,78,59,0.08)';
+      }}
+      onBlur={(e) => {
+        e.target.style.borderColor = '#E5E7EB';
+        e.target.style.boxShadow = 'none';
+      }}
+    >
+      {children}
+    </select>
+  );
+}
+
+function PrimaryBtn({ children, disabled, onClick, type = 'button' }) {
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className="px-5 py-2.5 text-[13.5px] font-semibold text-white rounded-xl transition disabled:opacity-60 disabled:cursor-not-allowed"
+      style={{ background: 'linear-gradient(135deg, #022C22, #064E3B)' }}
+      onMouseEnter={(e) => { if (!disabled) e.currentTarget.style.opacity = '0.9'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function OutlineBtn({ children, onClick, disabled }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="px-5 py-2.5 text-[13.5px] font-semibold rounded-xl border transition disabled:opacity-60"
+      style={{ borderColor: '#E5E7EB', color: '#374151', background: 'white' }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = '#F9FAFB'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Toggle({ checked, onChange, label }) {
+  return (
+    <label className="flex items-center gap-3 cursor-pointer select-none">
+      <div
+        className="relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0"
+        style={{ background: checked ? '#064E3B' : '#D1D5DB' }}
+        onClick={() => onChange(!checked)}
+      >
+        <div
+          className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200"
+          style={{ transform: checked ? 'translateX(18px)' : 'translateX(2px)' }}
+        />
+      </div>
+      <span className="text-[13.5px]" style={{ color: '#374151' }}>{label}</span>
+    </label>
+  );
+}
+
+// ─── Main SettingsPage ─────────────────────────────────────────────────────
+
+export default function SettingsPage() {
+  const { user } = useAuth();
+  const { t } = useTranslation();
+
+  const [activeTab, setActiveTab] = useState('profile');
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+
+  const initialProfile = {
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    profilePhoto: user?.profilePhoto || '',
+  };
+
+  const initialBusiness = {
+    businessName: user?.business?.businessName || '',
+    ownerName: user?.business?.ownerName || '',
+    businessPhone: user?.business?.businessPhone || '',
+    businessEmail: user?.business?.businessEmail || '',
+    businessAddress: user?.business?.businessAddress || '',
+    gstNumber: user?.business?.gstNumber || '',
+    currency: user?.business?.currency || 'INR',
+    timezone: user?.business?.timezone || 'Asia/Kolkata',
+  };
+
+  const [profile, setProfile] = useState(initialProfile);
+  const [savedProfile, setSavedProfile] = useState(initialProfile);
+  const [business, setBusiness] = useState(initialBusiness);
+  const [savedBusiness, setSavedBusiness] = useState(initialBusiness);
+  const [passwords, setPasswords] = useState({ current: '', newPass: '', confirm: '' });
+  const [language, setLanguage] = useState('en');
+  const [theme, setTheme] = useState('system');
+  const [notifications, setNotifications] = useState({
+    paymentReminders: user?.notifications?.paymentReminders ?? true,
+    overdueAlerts: user?.notifications?.overdueAlerts ?? true,
+    dailySummaries: user?.notifications?.dailySummaries ?? true,
+    transactionNotifications: user?.notifications?.transactionNotifications ?? true,
+    lowStockAlerts: user?.notifications?.lowStockAlerts ?? true,
+    morningGreetings: user?.notifications?.morningGreetings ?? true,
+    noonGreetings: user?.notifications?.noonGreetings ?? true,
+    eveningGreetings: user?.notifications?.eveningGreetings ?? true,
+  });
+  const [whatsapp, setWhatsapp] = useState({
+    connected: user?.whatsapp?.connected ?? false,
+    phoneNumberId: user?.whatsapp?.phoneNumberId || '',
+    businessAccountId: user?.whatsapp?.businessAccountId || '',
+    autoPaymentReminders: user?.whatsapp?.autoPaymentReminders ?? false,
+    sendReceipts: user?.whatsapp?.sendReceipts ?? false,
+  });
+  const [backup, setBackup] = useState({ lastBackup: null, exportType: 'customers' });
+
+  // ── Load settings on mount ──
+  useEffect(() => {
+    let cancelled = false;
+    const loadSettings = async () => {
+      try {
+        const res = await api.get('/settings/me');
+        if (cancelled || !res.data?.success) return;
+        const s = res.data.settings;
+
+        const loadedProfile = {
+          name: s.profile?.name || '',
+          email: s.profile?.email || '',
+          phone: s.profile?.phone || '',
+          profilePhoto: s.profile?.profilePhoto || '',
+        };
+        const loadedBusiness = {
+          businessName: s.business?.businessName || '',
+          ownerName: s.business?.ownerName || '',
+          businessPhone: s.business?.businessPhone || '',
+          businessEmail: s.business?.businessEmail || '',
+          businessAddress: s.business?.businessAddress || '',
+          gstNumber: s.business?.gstNumber || '',
+          currency: s.business?.currency || 'INR',
+          timezone: s.business?.timezone || 'Asia/Kolkata',
+        };
+        setProfile(loadedProfile);
+        setSavedProfile(loadedProfile);
+        setBusiness(loadedBusiness);
+        setSavedBusiness(loadedBusiness);
+        setLanguage(s.preferences?.language || 'en');
+        setTheme(s.preferences?.theme || 'system');
+        setNotifications((prev) => ({
+          ...prev,
+          paymentReminders: s.notifications?.paymentReminders ?? true,
+          overdueAlerts: s.notifications?.overdueAlerts ?? true,
+          dailySummaries: s.notifications?.dailySummaries ?? true,
+          transactionNotifications: s.notifications?.transactionNotifications ?? true,
+          lowStockAlerts: s.notifications?.lowStockAlerts ?? true,
+          morningGreetings: s.notifications?.morningGreetings ?? true,
+          noonGreetings: s.notifications?.noonGreetings ?? true,
+          eveningGreetings: s.notifications?.eveningGreetings ?? true,
+        }));
+        setWhatsapp((prev) => ({
+          ...prev,
+          connected: s.whatsapp?.connected ?? false,
+          phoneNumberId: s.whatsapp?.phoneNumberId || '',
+          businessAccountId: s.whatsapp?.businessAccountId || '',
+          autoPaymentReminders: s.whatsapp?.autoPaymentReminders ?? false,
+          sendReceipts: s.whatsapp?.sendReceipts ?? false,
+        }));
+      } catch {
+        if (!cancelled) setError('Failed to load settings');
+      }
+    };
+    loadSettings();
+    return () => { cancelled = true; };
+  }, []);
+
+  // ── Save dispatcher ──
+  const saveSettings = async (section) => {
+    setIsSaving(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      if (section === 'profile') {
+        await api.put('/settings/profile', profile);
+        setSavedProfile(profile);
+      } else if (section === 'business') {
+        await api.put('/settings/business', business);
+        setSavedBusiness(business);
+      } else if (section === 'preferences') {
+        await api.put('/settings/preferences', { language, theme, notifications });
+      } else if (section === 'whatsapp') {
+        await api.put('/settings/whatsapp', whatsapp);
+      } else if (section === 'password') {
+        await api.put('/settings/password', {
+          currentPassword: passwords.current,
+          newPassword: passwords.newPass,
+        });
+        setPasswords({ current: '', newPass: '', confirm: '' });
+      }
+      setSuccess('Settings saved successfully');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || 'Failed to save settings');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // ── Field updaters ──
+  const updateProfile = (field, value) => setProfile((p) => ({ ...p, [field]: value }));
+  const updateBusiness = (field, value) => setBusiness((p) => ({ ...p, [field]: value }));
+  const updateNotifications = (field, value) => setNotifications((p) => ({ ...p, [field]: value }));
+  const updateWhatsapp = (field, value) => setWhatsapp((p) => ({ ...p, [field]: value }));
+
+  // ── Tab definitions ──
+  const TABS = [
+    { key: 'profile',       label: t('myProfile') || 'Profile' },
+    { key: 'business',      label: t('business') || 'Business' },
+    { key: 'language',      label: t('languageAppearance') || 'Language' },
+    { key: 'notifications', label: t('notifications') || 'Notifications' },
+    { key: 'security',      label: t('security') || 'Security' },
+    { key: 'whatsapp',      label: t('whatsapp') || 'WhatsApp' },
+    { key: 'data',          label: t('dataBackup') || 'Data & Backup' },
+  ];
+
+  // ── Tab content renderers ──
+
+  const renderProfile = () => (
+    <SectionCard>
+      <SectionTitle>{t('myProfile') || 'My Profile'}</SectionTitle>
+      <SectionDesc>{t('profileDesc') || 'Update your personal account information'}</SectionDesc>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div>
+          <FieldLabel htmlFor="p-name">{t('fullName') || 'Full Name'}</FieldLabel>
+          <TextInput
+            id="p-name"
+            type="text"
+            placeholder="Ramesh Kumar"
+            value={profile.name}
+            onChange={(e) => updateProfile('name', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="p-email">{t('emailAddress') || 'Email Address'}</FieldLabel>
+          <TextInput
+            id="p-email"
+            type="email"
+            placeholder="ramesh@example.com"
+            value={profile.email}
+            onChange={(e) => updateProfile('email', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="p-phone">{t('mobileNumber') || 'Mobile Number'}</FieldLabel>
+          <TextInput
+            id="p-phone"
+            type="tel"
+            placeholder="98765 43210"
+            value={profile.phone}
+            onChange={(e) => updateProfile('phone', e.target.value)}
+            maxLength={10}
+          />
+        </div>
+        <div>
+          <FieldLabel>{t('changePhoto') || 'Profile Photo'}</FieldLabel>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) updateProfile('profilePhoto', URL.createObjectURL(file));
+            }}
+            className="w-full text-[13px] text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[13px] file:font-semibold file:text-white cursor-pointer"
+            style={{ '--file-bg': '#064E3B' }}
+          />
+        </div>
+      </div>
+      <div className="flex justify-end gap-3 pt-2 border-t" style={{ borderColor: '#F3F4F6' }}>
+        <OutlineBtn onClick={() => setProfile(savedProfile)}>{t('cancel') || 'Cancel'}</OutlineBtn>
+        <PrimaryBtn onClick={() => saveSettings('profile')} disabled={isSaving}>
+          {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+        </PrimaryBtn>
+      </div>
+    </SectionCard>
+  );
+
+  const renderBusiness = () => (
+    <SectionCard>
+      <SectionTitle>{t('business') || 'Business'}</SectionTitle>
+      <SectionDesc>{t('businessDesc') || 'Your business details and preferences'}</SectionDesc>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <FieldLabel htmlFor="b-name">{t('businessName') || 'Business Name'}</FieldLabel>
+          <TextInput
+            id="b-name"
+            placeholder="Kumar General Store"
+            value={business.businessName}
+            onChange={(e) => updateBusiness('businessName', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="b-owner">{t('businessOwnerName') || 'Owner Name'}</FieldLabel>
+          <TextInput
+            id="b-owner"
+            placeholder="Ramesh Kumar"
+            value={business.ownerName}
+            onChange={(e) => updateBusiness('ownerName', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="b-phone">{t('businessPhone') || 'Business Phone'}</FieldLabel>
+          <TextInput
+            id="b-phone"
+            type="tel"
+            placeholder="98765 43210"
+            value={business.businessPhone}
+            onChange={(e) => updateBusiness('businessPhone', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="b-email">{t('businessEmail') || 'Business Email'}</FieldLabel>
+          <TextInput
+            id="b-email"
+            type="email"
+            placeholder="store@example.com"
+            value={business.businessEmail}
+            onChange={(e) => updateBusiness('businessEmail', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="b-addr">{t('businessAddress') || 'Address'}</FieldLabel>
+          <TextInput
+            id="b-addr"
+            placeholder="Shop No. 5, Main Market"
+            value={business.businessAddress}
+            onChange={(e) => updateBusiness('businessAddress', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="b-gst">{t('gstNumber') || 'GST Number'}</FieldLabel>
+          <TextInput
+            id="b-gst"
+            placeholder="22AAAAA0000A1Z5"
+            value={business.gstNumber}
+            onChange={(e) => updateBusiness('gstNumber', e.target.value)}
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="b-currency">{t('currency') || 'Currency'}</FieldLabel>
+          <SelectInput
+            id="b-currency"
+            value={business.currency}
+            onChange={(e) => updateBusiness('currency', e.target.value)}
+          >
+            <option value="INR">Indian Rupee (₹)</option>
+            <option value="USD">US Dollar ($)</option>
+            <option value="EUR">Euro (€)</option>
+          </SelectInput>
+        </div>
+        <div>
+          <FieldLabel htmlFor="b-tz">{t('timezone') || 'Timezone'}</FieldLabel>
+          <SelectInput
+            id="b-tz"
+            value={business.timezone}
+            onChange={(e) => updateBusiness('timezone', e.target.value)}
+          >
+            <option value="Asia/Kolkata">India (IST, UTC+5:30)</option>
+            <option value="UTC">UTC</option>
+            <option value="US/Eastern">US Eastern</option>
+          </SelectInput>
+        </div>
+      </div>
+      <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+        <OutlineBtn onClick={() => setBusiness(savedBusiness)}>{t('cancel') || 'Cancel'}</OutlineBtn>
+        <PrimaryBtn onClick={() => saveSettings('business')} disabled={isSaving}>
+          {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+        </PrimaryBtn>
+      </div>
+    </SectionCard>
+  );
+
+  const renderLanguage = () => (
+    <SectionCard>
+      <SectionTitle>{t('languageAppearance') || 'Language & Appearance'}</SectionTitle>
+      <SectionDesc>{t('languageDesc') || 'Choose your preferred language and display theme'}</SectionDesc>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div>
+          <FieldLabel htmlFor="l-lang">{t('language') || 'Language'}</FieldLabel>
+          <SelectInput
+            id="l-lang"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+          >
+            <option value="en">{t('en') || 'English'}</option>
+            <option value="hi">{t('hi') || 'हिंदी (Hindi)'}</option>
+            <option value="hinglish">{t('hinglish') || 'Hinglish'}</option>
+            <option value="mr">{t('mr') || 'मराठी (Marathi)'}</option>
+            <option value="gu">{t('gu') || 'ગુજરાતી (Gujarati)'}</option>
+          </SelectInput>
+        </div>
+        <div>
+          <FieldLabel htmlFor="l-theme">{t('theme') || 'Theme'}</FieldLabel>
+          <SelectInput
+            id="l-theme"
+            value={theme}
+            onChange={(e) => setTheme(e.target.value)}
+          >
+            <option value="light">{t('light') || 'Light'}</option>
+            <option value="dark">{t('dark') || 'Dark'}</option>
+            <option value="system">{t('system') || 'System Default'}</option>
+          </SelectInput>
+        </div>
+      </div>
+      <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+        <PrimaryBtn onClick={() => saveSettings('preferences')} disabled={isSaving}>
+          {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+        </PrimaryBtn>
+      </div>
+    </SectionCard>
+  );
+
+  const renderNotifications = () => {
+    const items = [
+      { key: 'paymentReminders',       label: t('paymentReminders') || 'Payment Reminders' },
+      { key: 'overdueAlerts',          label: t('overdueAlerts') || 'Overdue Alerts' },
+      { key: 'dailySummaries',         label: t('dailySummaries') || 'Daily Summaries' },
+      { key: 'transactionNotifications', label: t('transactionNotifications') || 'Transaction Notifications' },
+      { key: 'lowStockAlerts',         label: t('lowStockAlerts') || 'Low Stock Alerts' },
+      { key: 'morningGreetings',       label: t('morningGreetings') || 'Morning Greetings' },
+      { key: 'noonGreetings',          label: t('noonGreetings') || 'Afternoon Greetings' },
+      { key: 'eveningGreetings',       label: t('eveningGreetings') || 'Evening Greetings' },
+    ];
+    return (
+      <SectionCard>
+        <SectionTitle>{t('notifications') || 'Notifications'}</SectionTitle>
+        <SectionDesc>{t('notifyDesc') || 'Control which notifications you receive'}</SectionDesc>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          {items.map(({ key, label }) => (
+            <Toggle
+              key={key}
+              checked={notifications[key]}
+              onChange={(val) => updateNotifications(key, val)}
+              label={label}
+            />
+          ))}
+        </div>
+        <div className="flex justify-end pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+          <PrimaryBtn onClick={() => saveSettings('preferences')} disabled={isSaving}>
+            {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+          </PrimaryBtn>
+        </div>
+      </SectionCard>
+    );
+  };
+
+  const renderSecurity = () => {
+    const passwordsMatch = passwords.newPass.length > 0 && passwords.newPass === passwords.confirm;
+    return (
+      <SectionCard>
+        <SectionTitle>{t('security') || 'Security'}</SectionTitle>
+        <SectionDesc>{t('securityDesc') || 'Change your account password'}</SectionDesc>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div>
+            <FieldLabel htmlFor="s-cur">{t('currentPassword') || 'Current Password'}</FieldLabel>
+            <TextInput
+              id="s-cur"
+              type="password"
+              placeholder="••••••••"
+              value={passwords.current}
+              onChange={(e) => setPasswords((p) => ({ ...p, current: e.target.value }))}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="s-new">{t('newPassword') || 'New Password'}</FieldLabel>
+            <TextInput
+              id="s-new"
+              type="password"
+              placeholder="••••••••"
+              value={passwords.newPass}
+              onChange={(e) => setPasswords((p) => ({ ...p, newPass: e.target.value }))}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="s-conf">{t('confirmPassword') || 'Confirm Password'}</FieldLabel>
+            <TextInput
+              id="s-conf"
+              type="password"
+              placeholder="••••••••"
+              value={passwords.confirm}
+              onChange={(e) => setPasswords((p) => ({ ...p, confirm: e.target.value }))}
+            />
+          </div>
+        </div>
+        {passwords.newPass && !passwordsMatch && (
+          <p className="text-[12.5px] mb-4 font-medium" style={{ color: '#DC2626' }}>
+            New passwords do not match
+          </p>
+        )}
+        <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+          <OutlineBtn onClick={() => setPasswords({ current: '', newPass: '', confirm: '' })}>
+            {t('cancel') || 'Cancel'}
+          </OutlineBtn>
+          <PrimaryBtn
+            onClick={() => saveSettings('password')}
+            disabled={isSaving || !passwordsMatch || !passwords.current}
+          >
+            {isSaving ? 'Saving…' : t('changePassword') || 'Change Password'}
+          </PrimaryBtn>
+        </div>
+      </SectionCard>
+    );
+  };
+
+  const renderWhatsApp = () => (
+    <SectionCard>
+      <SectionTitle>{t('whatsapp') || 'WhatsApp Business'}</SectionTitle>
+      <SectionDesc>{t('whatsappDesc') || 'Connect your WhatsApp Business account for automated reminders'}</SectionDesc>
+
+      {whatsapp.connected ? (
+        <div className="mb-6 space-y-3">
+          <div
+            className="flex items-center gap-2 px-4 py-3 rounded-xl"
+            style={{ background: '#ECFDF5', border: '1px solid #A7F3D0' }}
+          >
+            <div className="w-2 h-2 rounded-full" style={{ background: '#059669' }} />
+            <span className="text-[13.5px] font-semibold" style={{ color: '#065F46' }}>
+              {t('whatsappConnected') || 'WhatsApp Connected'}
+            </span>
+          </div>
+          <p className="text-[13px]" style={{ color: '#6B7280' }}>
+            {t('businessAccountId') || 'Business Account ID'}:{' '}
+            <span className="font-mono font-semibold" style={{ color: '#1F2937' }}>
+              {whatsapp.businessAccountId || '—'}
+            </span>
+          </p>
+          <OutlineBtn onClick={() => updateWhatsapp('connected', false)}>
+            {t('logoutAllDevices') || 'Disconnect WhatsApp'}
+          </OutlineBtn>
+        </div>
+      ) : (
+        <div className="space-y-4 mb-6">
+          <div
+            className="px-4 py-3 rounded-xl text-[13px]"
+            style={{ background: '#FEF9EE', border: '1px solid rgba(212,175,112,0.3)', color: '#92400E' }}
+          >
+            WhatsApp Business API credentials are required. Configure them in your backend environment.
+          </div>
+          <div>
+            <FieldLabel htmlFor="wa-pid">{t('phoneNumberId') || 'Phone Number ID'}</FieldLabel>
+            <TextInput
+              id="wa-pid"
+              placeholder="Enter Phone Number ID"
+              value={whatsapp.phoneNumberId}
+              onChange={(e) => updateWhatsapp('phoneNumberId', e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="wa-baid">{t('businessAccountId') || 'Business Account ID'}</FieldLabel>
+            <TextInput
+              id="wa-baid"
+              placeholder="Enter Business Account ID"
+              value={whatsapp.businessAccountId}
+              onChange={(e) => updateWhatsapp('businessAccountId', e.target.value)}
+            />
+          </div>
+          <div className="space-y-3 pt-1">
+            <Toggle
+              checked={whatsapp.autoPaymentReminders}
+              onChange={(val) => updateWhatsapp('autoPaymentReminders', val)}
+              label={t('autoReminders') || 'Auto Payment Reminders'}
+            />
+            <Toggle
+              checked={whatsapp.sendReceipts}
+              onChange={(val) => updateWhatsapp('sendReceipts', val)}
+              label={t('sendReceipts') || 'Send Payment Receipts'}
+            />
+          </div>
+          <div className="flex justify-end pt-2">
+            <PrimaryBtn onClick={() => saveSettings('whatsapp')} disabled={isSaving}>
+              {isSaving ? 'Saving…' : t('connect') || 'Connect WhatsApp'}
+            </PrimaryBtn>
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  );
+
+  const renderDataBackup = () => (
+    <SectionCard>
+      <SectionTitle>{t('dataBackup') || 'Data & Backup'}</SectionTitle>
+      <SectionDesc>{t('dataDesc') || 'Export your data and manage backups'}</SectionDesc>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+        {[
+          { type: 'customers',     label: t('exportCustomers') || 'Export Customers' },
+          { type: 'transactions',  label: t('exportTransactions') || 'Export Transactions' },
+          { type: 'financial',     label: t('exportFinancial') || 'Export Financial' },
+        ].map(({ type, label }) => (
+          <button
+            key={type}
+            onClick={() => setBackup((b) => ({ ...b, exportType: type }))}
+            className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border transition text-[13.5px] font-semibold"
+            style={{
+              borderColor: backup.exportType === type ? '#064E3B' : '#E5E7EB',
+              background: backup.exportType === type ? '#ECFDF5' : 'white',
+              color: backup.exportType === type ? '#064E3B' : '#374151',
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
+        <div>
+          <p className="text-[13.5px] font-semibold" style={{ color: '#1F2937' }}>
+            {t('lastBackup') || 'Last Backup'}
+          </p>
+          <p className="text-[12.5px]" style={{ color: '#6B7280' }}>
+            {backup.lastBackup
+              ? new Date(backup.lastBackup).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+              : t('noBackup') || 'No backup recorded yet'}
+          </p>
+        </div>
+        <PrimaryBtn onClick={() => alert('Export functionality requires backend integration')}>
+          {t('export') || 'Export Now'}
+        </PrimaryBtn>
+      </div>
+    </SectionCard>
+  );
+
+  const TAB_RENDERS = {
+    profile:       renderProfile,
+    business:      renderBusiness,
+    language:      renderLanguage,
+    notifications: renderNotifications,
+    security:      renderSecurity,
+    whatsapp:      renderWhatsApp,
+    data:          renderDataBackup,
+  };
+
+  return (
+    <DashboardLayout breadcrumb="Settings">
+      <div className="pb-8">
+
+        {/* Page header */}
+        <div className="mb-6">
+          <h1 className="text-[22px] font-bold" style={{ color: '#1F2937', letterSpacing: '-0.02em' }}>
+            {t('settings') || 'Settings'}
+          </h1>
+          <p className="text-[13px] mt-0.5" style={{ color: '#6B7280' }}>
+            Manage your account, business profile and preferences
+          </p>
+        </div>
+
+        {/* Alert banners */}
+        {error && (
+          <div
+            className="mb-5 px-4 py-3 rounded-xl text-[13px] font-medium"
+            style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626' }}
+          >
+            {error}
+          </div>
+        )}
+        {success && (
+          <div
+            className="mb-5 px-4 py-3 rounded-xl text-[13px] font-medium"
+            style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46' }}
+          >
+            {success}
+          </div>
+        )}
+
+        {/* Tab nav */}
+        <div className="flex flex-wrap gap-2 mb-6">
+          {TABS.map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className="px-4 py-2 rounded-xl text-[13px] font-semibold transition"
+              style={
+                activeTab === tab.key
+                  ? { background: '#064E3B', color: 'white' }
+                  : { background: 'white', color: '#374151', border: '1px solid #E5E7EB' }
+              }
+              onMouseEnter={(e) => {
+                if (activeTab !== tab.key) e.currentTarget.style.background = '#F9FAFB';
+              }}
+              onMouseLeave={(e) => {
+                if (activeTab !== tab.key) e.currentTarget.style.background = 'white';
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Active tab content */}
+        {TAB_RENDERS[activeTab]?.()}
+      </div>
+    </DashboardLayout>
+  );
+}
+

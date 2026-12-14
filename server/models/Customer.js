@@ -8,6 +8,14 @@ const customerSchema = new mongoose.Schema(
       required: true,
       index: true, // Index for fast owner-based queries
     },
+    // Business this customer belongs to. The same phone/name may exist
+    // independently under different businesses of the same owner.
+    business: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Business',
+      default: null,
+      index: true,
+    },
     name: {
       type: String,
       required: [true, 'Customer name is required'],
@@ -39,6 +47,32 @@ const customerSchema = new mongoose.Schema(
       maxlength: [500, 'Address cannot exceed 500 characters'],
       default: '',
     },
+    whatsappConsent: {
+      type: Boolean,
+      default: false,
+    },
+    whatsappConsentAt: {
+      type: Date,
+      default: null,
+    },
+    whatsappConsentSource: {
+      type: String,
+      enum: ['manual', 'terms', 'onboarding', 'admin'],
+      default: null,
+    },
+    whatsappOptOut: {
+      type: Boolean,
+      default: false,
+    },
+    whatsappOptOutAt: {
+      type: Date,
+      default: null,
+    },
+    preferredMessageLanguage: {
+      type: String,
+      enum: ['en', 'hi', 'hinglish', 'mr', 'gu'],
+      default: 'en',
+    },
     notes: {
       type: String,
       trim: true,
@@ -49,10 +83,11 @@ const customerSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Partial unique index: prevents duplicate non-empty phone numbers per owner,
-// while allowing multiple customers with empty/missing phone numbers.
+// Partial unique index: prevents duplicate non-empty phone numbers within the
+// SAME business, while allowing the same customer to exist independently under
+// multiple businesses and allowing empty/missing phone numbers.
 customerSchema.index(
-  { owner: 1, phone: 1 },
+  { owner: 1, business: 1, phone: 1 },
   {
     unique: true,
     partialFilterExpression: { phone: { $type: 'string', $gt: '' } },
@@ -60,19 +95,30 @@ customerSchema.index(
 );
 // Index to speed up paginated owner customer listings sorted by newest
 customerSchema.index({ owner: 1, createdAt: -1 });
+customerSchema.index({ owner: 1, business: 1, createdAt: -1 });
 
 const Customer = mongoose.model('Customer', customerSchema);
 
 /**
- * Safely migrates legacy non-partial owner_1_phone_1 index in MongoDB
- * so optional/empty phone numbers never trigger duplicate-key errors.
+ * Safely migrates legacy phone-uniqueness indexes in MongoDB so that
+ *   1. optional/empty phone numbers never trigger duplicate-key errors, and
+ *   2. phone uniqueness is enforced per-business instead of per-owner.
  */
 Customer.ensureIndexesUpToDate = async () => {
   try {
     const indexes = await Customer.collection.indexes();
-    const phoneIdx = indexes.find((idx) => idx.name === 'owner_1_phone_1');
-    if (phoneIdx && !phoneIdx.partialFilterExpression) {
-      await Customer.collection.dropIndex('owner_1_phone_1');
+    // Drop the legacy owner-scoped phone index (partial or not) so the new
+    // owner+business index takes over. syncIndexes() below also removes any
+    // index that is no longer declared on the schema.
+    for (const name of ['owner_1_phone_1']) {
+      const idx = indexes.find((i) => i.name === name);
+      if (idx) {
+        try {
+          await Customer.collection.dropIndex(name);
+        } catch {
+          // Index already gone — safe to ignore.
+        }
+      }
     }
     await Customer.syncIndexes();
   } catch (err) {

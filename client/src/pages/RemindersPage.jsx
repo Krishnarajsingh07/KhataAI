@@ -5,6 +5,7 @@ import {
   BellRing,
   Calendar,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -13,12 +14,14 @@ import {
   Loader2,
   MessageCircle,
   Pencil,
+  Play,
   Plus,
   RotateCcw,
   Search,
   Trash2,
   User,
   X,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -90,6 +93,454 @@ function SummaryCard({ icon: Icon, label, value, accent, active, onClick }) {
         <p className="text-[12px] text-[#78716C] truncate">{label}</p>
       </div>
     </button>
+  );
+}
+
+const AUTOMATION_LANGUAGES = [
+  { value: 'en', label: 'English' },
+  { value: 'hi', label: 'हिंदी' },
+  { value: 'hinglish', label: 'Hinglish' },
+  { value: 'mr', label: 'मराठी' },
+  { value: 'gu', label: 'ગુજરાતી' },
+];
+
+const AUTO_FIELD_CLS =
+  'px-2.5 py-1.5 text-[12.5px] rounded-lg border border-[#E7E5E4] bg-white text-[#1A1A1A] outline-none focus:border-[#047857]';
+
+function AutomationField({ label, children }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[11px] font-medium text-[#78716C]">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function ChannelSelect({ value, onChange, t }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={AUTO_FIELD_CLS}>
+      <option value="in_app">{t('reminders.channelInAppShort')}</option>
+      <option value="whatsapp">{t('reminders.channelWhatsApp')}</option>
+      <option value="sms">{t('reminders.channelSmsShort')}</option>
+      <option value="email">{t('reminders.channelEmailShort')}</option>
+    </select>
+  );
+}
+
+function TriggerCard({ title, enabled, onToggle, children }) {
+  return (
+    <div
+      className={`rounded-xl border p-3 space-y-2.5 ${
+        enabled ? 'border-[#A7F3D0] bg-[#ECFDF5]/40' : 'border-[#EDEBE8] bg-white'
+      }`}
+    >
+      <label className="flex items-center gap-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => onToggle(e.target.checked)}
+          className="w-4 h-4 accent-[#047857]"
+        />
+        <span className="text-[13px] font-semibold text-[#1A1A1A]">{title}</span>
+      </label>
+      {enabled && <div className="flex flex-wrap items-end gap-3 pl-6">{children}</div>}
+    </div>
+  );
+}
+
+function AutomationPanel({ onToast }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [running, setRunning] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [schedule, setSchedule] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    reminderService
+      .getSchedule()
+      .then((res) => {
+        if (!cancelled) setSchedule(res.data.schedule);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadError(err.response?.data?.message || t('reminders.automationLoadError'));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  const patch = (p) => setSchedule((s) => ({ ...s, ...p }));
+  const patchTrigger = (key, p) => setSchedule((s) => ({ ...s, [key]: { ...s[key], ...p } }));
+
+  const handleSave = async () => {
+    if (!schedule) return;
+    setSaving(true);
+    setNotice('');
+    const trigger = (x) => ({
+      enabled: x.enabled,
+      offsetDays: x.offsetDays,
+      channel: x.channel,
+      timeOfDay: x.timeOfDay,
+    });
+    try {
+      const res = await reminderService.updateSchedule({
+        enabled: schedule.enabled,
+        beforeDue: trigger(schedule.beforeDue),
+        onDue: trigger(schedule.onDue),
+        afterDue: trigger(schedule.afterDue),
+        dailyOverdue: trigger(schedule.dailyOverdue),
+        weeklyFollowUp: {
+          enabled: schedule.weeklyFollowUp.enabled,
+          intervalDays: schedule.weeklyFollowUp.intervalDays,
+          channel: schedule.weeklyFollowUp.channel,
+          timeOfDay: schedule.weeklyFollowUp.timeOfDay,
+        },
+        defaultLanguage: schedule.defaultLanguage,
+        quietHours: schedule.quietHours,
+      });
+      setSchedule(res.data.schedule);
+      setNotice(res.data.message);
+      onToast({ message: t('reminders.automationSaved'), type: 'success' });
+    } catch (err) {
+      setNotice(err.response?.data?.message || t('reminders.automationSaveError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRun = async (dryRun) => {
+    setRunning(dryRun ? 'dry' : 'live');
+    setNotice('');
+    try {
+      const res = await reminderService.runAutomation({ dryRun });
+      setNotice(res.data.message);
+      if (!dryRun) {
+        setSchedule((s) => ({
+          ...s,
+          lastRunAt: new Date().toISOString(),
+          lastRunCreated: res.data.created,
+        }));
+      }
+    } catch (err) {
+      setNotice(err.response?.data?.message || t('reminders.automationSaveError'));
+    } finally {
+      setRunning('');
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-[#EDEBE8] shadow-xs overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left cursor-pointer"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[#312E81]/10 text-[#312E81] flex-shrink-0">
+            <Zap size={18} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[14px] font-bold text-[#1A1A1A]">{t('reminders.automationTitle')}</p>
+            <p className="text-[12px] text-[#78716C] truncate">{t('reminders.automationSubtitle')}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          {schedule?.enabled && (
+            <span className="hidden sm:inline px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
+              {t('reminders.automationOn')}
+            </span>
+          )}
+          <ChevronDown
+            size={18}
+            className={`text-[#78716C] transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <div className="px-4 pb-4 pt-4 space-y-3 border-t border-[#F5F5F3]">
+          {loading ? (
+            <div className="flex items-center gap-2 text-[12.5px] text-[#78716C] py-4">
+              <Loader2 size={15} className="animate-spin" /> {t('reminders.loading')}
+            </div>
+          ) : loadError ? (
+            <p className="text-[12.5px] text-red-600 py-2">{loadError}</p>
+          ) : schedule ? (
+            <>
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={schedule.enabled}
+                  onChange={(e) => patch({ enabled: e.target.checked })}
+                  className="w-4 h-4 accent-[#047857]"
+                />
+                <span className="text-[13px] font-semibold text-[#1A1A1A]">
+                  {t('reminders.automationEnable')}
+                </span>
+              </label>
+
+              {notice && (
+                <div className="px-3 py-2 rounded-xl bg-[#F5F5F3] text-[12px] text-[#57534E]">{notice}</div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <TriggerCard
+                  title={t('reminders.automationBeforeDue')}
+                  enabled={schedule.beforeDue.enabled}
+                  onToggle={(v) => patchTrigger('beforeDue', { enabled: v })}
+                >
+                  <AutomationField label={t('reminders.automationDaysBefore')}>
+                    <input
+                      type="number"
+                      min={0}
+                      max={365}
+                      value={Math.abs(schedule.beforeDue.offsetDays)}
+                      onChange={(e) =>
+                        patchTrigger('beforeDue', { offsetDays: -Math.abs(Number(e.target.value) || 0) })
+                      }
+                      className={`${AUTO_FIELD_CLS} w-20`}
+                    />
+                  </AutomationField>
+                  <AutomationField label={t('reminders.automationTime')}>
+                    <input
+                      type="time"
+                      value={schedule.beforeDue.timeOfDay}
+                      onChange={(e) => patchTrigger('beforeDue', { timeOfDay: e.target.value })}
+                      className={AUTO_FIELD_CLS}
+                    />
+                  </AutomationField>
+                  <AutomationField label={t('reminders.automationChannel')}>
+                    <ChannelSelect
+                      value={schedule.beforeDue.channel}
+                      onChange={(v) => patchTrigger('beforeDue', { channel: v })}
+                      t={t}
+                    />
+                  </AutomationField>
+                </TriggerCard>
+
+                <TriggerCard
+                  title={t('reminders.automationOnDue')}
+                  enabled={schedule.onDue.enabled}
+                  onToggle={(v) => patchTrigger('onDue', { enabled: v })}
+                >
+                  <AutomationField label={t('reminders.automationTime')}>
+                    <input
+                      type="time"
+                      value={schedule.onDue.timeOfDay}
+                      onChange={(e) => patchTrigger('onDue', { timeOfDay: e.target.value })}
+                      className={AUTO_FIELD_CLS}
+                    />
+                  </AutomationField>
+                  <AutomationField label={t('reminders.automationChannel')}>
+                    <ChannelSelect
+                      value={schedule.onDue.channel}
+                      onChange={(v) => patchTrigger('onDue', { channel: v })}
+                      t={t}
+                    />
+                  </AutomationField>
+                </TriggerCard>
+
+                <TriggerCard
+                  title={t('reminders.automationAfterDue')}
+                  enabled={schedule.afterDue.enabled}
+                  onToggle={(v) => patchTrigger('afterDue', { enabled: v })}
+                >
+                  <AutomationField label={t('reminders.automationDaysAfter')}>
+                    <input
+                      type="number"
+                      min={0}
+                      max={365}
+                      value={Math.abs(schedule.afterDue.offsetDays)}
+                      onChange={(e) =>
+                        patchTrigger('afterDue', { offsetDays: Math.abs(Number(e.target.value) || 0) })
+                      }
+                      className={`${AUTO_FIELD_CLS} w-20`}
+                    />
+                  </AutomationField>
+                  <AutomationField label={t('reminders.automationTime')}>
+                    <input
+                      type="time"
+                      value={schedule.afterDue.timeOfDay}
+                      onChange={(e) => patchTrigger('afterDue', { timeOfDay: e.target.value })}
+                      className={AUTO_FIELD_CLS}
+                    />
+                  </AutomationField>
+                  <AutomationField label={t('reminders.automationChannel')}>
+                    <ChannelSelect
+                      value={schedule.afterDue.channel}
+                      onChange={(v) => patchTrigger('afterDue', { channel: v })}
+                      t={t}
+                    />
+                  </AutomationField>
+                </TriggerCard>
+
+                <TriggerCard
+                  title={t('reminders.automationDailyOverdue')}
+                  enabled={schedule.dailyOverdue.enabled}
+                  onToggle={(v) => patchTrigger('dailyOverdue', { enabled: v })}
+                >
+                  <AutomationField label={t('reminders.automationTime')}>
+                    <input
+                      type="time"
+                      value={schedule.dailyOverdue.timeOfDay}
+                      onChange={(e) => patchTrigger('dailyOverdue', { timeOfDay: e.target.value })}
+                      className={AUTO_FIELD_CLS}
+                    />
+                  </AutomationField>
+                  <AutomationField label={t('reminders.automationChannel')}>
+                    <ChannelSelect
+                      value={schedule.dailyOverdue.channel}
+                      onChange={(v) => patchTrigger('dailyOverdue', { channel: v })}
+                      t={t}
+                    />
+                  </AutomationField>
+                </TriggerCard>
+              </div>
+
+              <TriggerCard
+                title={t('reminders.automationWeeklyFollowUp')}
+                enabled={schedule.weeklyFollowUp.enabled}
+                onToggle={(v) => patchTrigger('weeklyFollowUp', { enabled: v })}
+              >
+                <AutomationField label={t('reminders.automationEveryDays')}>
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={schedule.weeklyFollowUp.intervalDays}
+                    onChange={(e) =>
+                      patchTrigger('weeklyFollowUp', {
+                        intervalDays: Math.min(30, Math.max(1, Number(e.target.value) || 1)),
+                      })
+                    }
+                    className={`${AUTO_FIELD_CLS} w-20`}
+                  />
+                </AutomationField>
+                <AutomationField label={t('reminders.automationTime')}>
+                  <input
+                    type="time"
+                    value={schedule.weeklyFollowUp.timeOfDay}
+                    onChange={(e) => patchTrigger('weeklyFollowUp', { timeOfDay: e.target.value })}
+                    className={AUTO_FIELD_CLS}
+                  />
+                </AutomationField>
+                <AutomationField label={t('reminders.automationChannel')}>
+                  <ChannelSelect
+                    value={schedule.weeklyFollowUp.channel}
+                    onChange={(v) => patchTrigger('weeklyFollowUp', { channel: v })}
+                    t={t}
+                  />
+                </AutomationField>
+              </TriggerCard>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <AutomationField label={t('reminders.automationLanguage')}>
+                  <select
+                    value={schedule.defaultLanguage}
+                    onChange={(e) => patch({ defaultLanguage: e.target.value })}
+                    className={AUTO_FIELD_CLS}
+                  >
+                    {AUTOMATION_LANGUAGES.map((l) => (
+                      <option key={l.value} value={l.value}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </AutomationField>
+                <div className="md:col-span-2 rounded-xl border border-[#EDEBE8] p-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={schedule.quietHours.enabled}
+                      onChange={(e) =>
+                        patch({ quietHours: { ...schedule.quietHours, enabled: e.target.checked } })
+                      }
+                      className="w-4 h-4 accent-[#047857]"
+                    />
+                    <span className="text-[13px] font-semibold text-[#1A1A1A]">
+                      {t('reminders.automationQuietHours')}
+                    </span>
+                  </label>
+                  {schedule.quietHours.enabled && (
+                    <div className="flex flex-wrap items-end gap-3 pl-6 mt-2.5">
+                      <AutomationField label={t('reminders.automationQuietFrom')}>
+                        <input
+                          type="time"
+                          value={schedule.quietHours.start}
+                          onChange={(e) =>
+                            patch({ quietHours: { ...schedule.quietHours, start: e.target.value } })
+                          }
+                          className={AUTO_FIELD_CLS}
+                        />
+                      </AutomationField>
+                      <AutomationField label={t('reminders.automationQuietTo')}>
+                        <input
+                          type="time"
+                          value={schedule.quietHours.end}
+                          onChange={(e) =>
+                            patch({ quietHours: { ...schedule.quietHours, end: e.target.value } })
+                          }
+                          className={AUTO_FIELD_CLS}
+                        />
+                      </AutomationField>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p className="text-[11.5px] text-[#78716C]">
+                  {t('reminders.automationLastRun')}{' '}
+                  <strong>
+                    {schedule.lastRunAt
+                      ? formatISTDateTime(schedule.lastRunAt)
+                      : t('reminders.automationNeverRun')}
+                  </strong>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={Boolean(running) || saving}
+                    onClick={() => handleRun(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-50 cursor-pointer"
+                  >
+                    {running === 'dry' ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
+                    {t('reminders.automationRunDry')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(running) || saving}
+                    onClick={() => handleRun(false)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold bg-white border border-[#A7F3D0] text-[#047857] hover:bg-[#ECFDF5] disabled:opacity-50 cursor-pointer"
+                  >
+                    {running === 'live' ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
+                    {t('reminders.automationRunNow')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleSave}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-[12.5px] font-semibold text-white bg-[#047857] hover:bg-[#065F46] disabled:opacity-50 cursor-pointer"
+                  >
+                    {saving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                    {t('reminders.automationSave')}
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -323,6 +774,8 @@ export default function RemindersPage() {
             {t('reminders.createReminder')}
           </button>
         </div>
+
+        <AutomationPanel onToast={setToast} />
 
         {/* 5 Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

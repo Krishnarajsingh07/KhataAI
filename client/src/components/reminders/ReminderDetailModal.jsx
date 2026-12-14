@@ -5,17 +5,22 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Link2,
   Loader2,
   Mail,
   MessageCircle,
   Pencil,
   Phone,
+  Send,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from '../../i18n/language-context';
 import reminderService from '../../services/reminderService';
+import transactionService from '../../services/transactionService';
+import DocumentsPanel from '../documents/DocumentsPanel';
 import {
   REMINDER_CHANNEL_MAP,
   REMINDER_STATUS_META,
@@ -37,6 +42,10 @@ export default function ReminderDetailModal({
   const [messageText, setMessageText] = useState(reminder?.message || '');
   const [busyAction, setBusyAction] = useState('');
   const [infoNotice, setInfoNotice] = useState('');
+  const [txState, setTxState] = useState({ id: '', tx: null });
+  const [sendLanguage, setSendLanguage] = useState('en');
+  const [aiState, setAiState] = useState({ loading: false, error: '', permission: null });
+  const [sendState, setSendState] = useState({ loading: false, notice: '', ok: null });
 
   useEffect(() => {
     const onKey = (e) => {
@@ -46,9 +55,30 @@ export default function ReminderDetailModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [busyAction, onClose]);
 
+  const linkedTxId =
+    typeof reminder?.transaction === 'object' ? reminder?.transaction?._id : reminder?.transaction;
+  const linkedTx = txState.id === linkedTxId ? txState.tx : null;
+
+  useEffect(() => {
+    if (!linkedTxId) return undefined;
+    let cancelled = false;
+    transactionService
+      .getById(linkedTxId)
+      .then((res) => {
+        if (!cancelled) setTxState({ id: linkedTxId, tx: res.data?.transaction || null });
+      })
+      .catch(() => {
+        if (!cancelled) setTxState({ id: linkedTxId, tx: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [linkedTxId]);
+
   if (!reminder) return null;
 
   const cust = typeof reminder.customer === 'object' ? reminder.customer : {};
+  const custId = typeof reminder.customer === 'object' ? reminder.customer?._id : reminder.customer;
   const statusMeta = REMINDER_STATUS_META[reminder.status] || REMINDER_STATUS_META.scheduled;
   const isActive = ['pending', 'scheduled', 'sent'].includes(reminder.status);
   const waUrl = reminder.contactAvailability?.hasPhone
@@ -121,6 +151,44 @@ export default function ReminderDetailModal({
       setInfoNotice(err.response?.data?.message || t('reminders.errorPrepare'));
     } finally {
       setBusyAction('');
+    }
+  };
+
+  const handleGenerateDraft = async () => {
+    setAiState({ loading: true, error: '', permission: null });
+    setSendState({ loading: false, notice: '', ok: null });
+    try {
+      const res = await reminderService.generateMessage({
+        reminderId: reminder._id,
+        language: sendLanguage,
+      });
+      setMessageText(res.data.draft?.message || '');
+      setAiState({ loading: false, error: '', permission: res.data.permission || null });
+    } catch (err) {
+      setAiState({
+        loading: false,
+        error: err.response?.data?.message || t('reminders.aiGenerateError'),
+        permission: null,
+      });
+    }
+  };
+
+  const handleSendNow = async () => {
+    setSendState({ loading: true, notice: '', ok: null });
+    try {
+      const res = await reminderService.send(reminder._id, {
+        channel: reminder.channel,
+        message: messageText,
+        language: sendLanguage,
+      });
+      setSendState({ loading: false, notice: res.data.message || t('reminders.sendSuccess'), ok: true });
+      onUpdated(res.data.reminder, t('reminders.sendSuccess'));
+    } catch (err) {
+      setSendState({
+        loading: false,
+        notice: err.response?.data?.message || t('reminders.sendFailed'),
+        ok: false,
+      });
     }
   };
 
@@ -233,6 +301,19 @@ export default function ReminderDetailModal({
             </span>
           </div>
 
+          {/* Linked transaction */}
+          {linkedTxId && (
+            <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[12.5px] text-[#065F46]">
+              <Link2 size={14} className="flex-shrink-0" />
+              <span className="font-semibold">{t('reminders.linkedTransactionLabel')}:</span>
+              <span className="truncate">
+                {linkedTx
+                  ? `${formatISTDate(linkedTx.transactionDate)} · ${formatINR(linkedTx.amount)} · ${linkedTx.type}`
+                  : '…'}
+              </span>
+            </div>
+          )}
+
           {/* Editable message preview before sending */}
           <div>
             <label htmlFor="detail-msg" className="block text-[12px] font-semibold text-[#57534E] mb-1.5">
@@ -248,6 +329,68 @@ export default function ReminderDetailModal({
             <p className="text-[11px] text-[#78716C] mt-1">
               {t('reminders.deliveryStatusLabel')} <strong className="capitalize">{reminder.deliveryStatus?.replace('_', ' ')}</strong>
             </p>
+          </div>
+
+          {/* AI reminder assistant + real (consent-gated) send */}
+          <div className="rounded-xl border border-[#EDEBE8] bg-[#FAFAF9] p-3 space-y-2.5">
+            <div className="flex flex-wrap items-end gap-2.5">
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-medium text-[#78716C]">
+                  {t('reminders.languageLabel')}
+                </span>
+                <select
+                  value={sendLanguage}
+                  onChange={(e) => setSendLanguage(e.target.value)}
+                  className="px-2.5 py-1.5 text-[12.5px] rounded-lg border border-[#E7E5E4] bg-white text-[#1A1A1A] outline-none focus:border-[#047857]"
+                >
+                  <option value="en">English</option>
+                  <option value="hi">हिंदी</option>
+                  <option value="hinglish">Hinglish</option>
+                  <option value="mr">मराठी</option>
+                  <option value="gu">ગુજરાતી</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={Boolean(busyAction) || aiState.loading || sendState.loading}
+                onClick={handleGenerateDraft}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold bg-white border border-[#C7D2FE] text-[#312E81] hover:bg-[#EEF2FF] disabled:opacity-50 transition"
+              >
+                {aiState.loading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                {aiState.loading ? t('reminders.aiGenerating') : t('reminders.aiGenerate')}
+              </button>
+              {isActive && (
+                <button
+                  type="button"
+                  disabled={Boolean(busyAction) || aiState.loading || sendState.loading}
+                  onClick={handleSendNow}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold text-white bg-[#047857] hover:bg-[#065F46] disabled:opacity-50 transition"
+                >
+                  {sendState.loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                  {sendState.loading ? t('reminders.sending') : t('reminders.sendNow')}
+                </button>
+              )}
+            </div>
+
+            {aiState.error && <p className="text-[11.5px] text-red-600">{aiState.error}</p>}
+            {aiState.permission && (
+              <p className="text-[11.5px] text-[#57534E]">
+                {t('reminders.permissionLabel')}{' '}
+                <strong className={aiState.permission.allowed ? 'text-[#047857]' : 'text-red-600'}>
+                  {aiState.permission.allowed
+                    ? t('reminders.permissionAllowed')
+                    : t('reminders.permissionBlocked')}
+                </strong>
+                {!aiState.permission.allowed && aiState.permission.reason
+                  ? ` — ${aiState.permission.reason}`
+                  : ''}
+              </p>
+            )}
+            {sendState.notice && (
+              <p className={`text-[11.5px] ${sendState.ok ? 'text-[#047857]' : 'text-red-600'}`}>
+                {sendState.notice}
+              </p>
+            )}
           </div>
 
           {/* Channel / Action buttons */}
@@ -301,6 +444,15 @@ export default function ReminderDetailModal({
                 </button>
               </>
             )}
+          </div>
+
+          {/* Payment proof & bills attached to this reminder */}
+          <div className="pt-3 border-t border-[#F5F5F3]">
+            <DocumentsPanel
+              context={{ reminder: reminder._id, customer: custId, transaction: linkedTxId || undefined }}
+              title={t('documents.reminderDocuments')}
+              uploadDefaultType="payment_screenshot"
+            />
           </div>
         </div>
 

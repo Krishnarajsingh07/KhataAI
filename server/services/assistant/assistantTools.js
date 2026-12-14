@@ -2,8 +2,10 @@
  * Day 9 — Secure Financial Query Tools.
  *
  * This is the ONLY layer the assistant uses to reach data, and it is
- * deliberately read-only and owner-scoped:
+ * deliberately read-only and owner + business scoped:
  *   • every query is scoped to the authenticated user's ObjectId
+ *   • every query also merges the request's business scope (`{ business }`),
+ *     so a chat answer never blends figures from two businesses
  *   • it never executes a financial mutation (no credit/payment/reminder writes)
  *   • it never accepts a customer-supplied Mongo query — inputs are typed
  *   • financial figures are reused from the existing Day 6/Day 8 services
@@ -55,11 +57,12 @@ const previousMonthInfo = () => {
 
 // ─── Customers ──────────────────────────────────────────────────────────────
 
-/** All of the owner's customers (name/phone only) — used for name resolution. */
-const listCustomers = async (ownerId) =>
-  Customer.find({ owner: toObjId(ownerId) }).select('name phone').lean();
+/** All of the business's customers (name/phone only) — used for name resolution. */
+const listCustomers = async (ownerId, scope = {}) =>
+  Customer.find({ owner: toObjId(ownerId), ...scope }).select('name phone').lean();
 
-const countCustomers = async (ownerId) => Customer.countDocuments({ owner: toObjId(ownerId) });
+const countCustomers = async (ownerId, scope = {}) =>
+  Customer.countDocuments({ owner: toObjId(ownerId), ...scope });
 
 // ─── Lifetime totals (all-time stock + flows, owner-scoped) ──────────────────
 
@@ -67,10 +70,10 @@ const countCustomers = async (ownerId) => Customer.countDocuments({ owner: toObj
  * Sums the per-customer balances produced by reminderService.getCustomerBalanceMap
  * (which uses the canonical Outstanding = Σcredit − Σpayment formula).
  */
-const getLifetimeTotals = async (ownerId) => {
+const getLifetimeTotals = async (ownerId, scope = {}) => {
   const [balanceMap, totalCustomers] = await Promise.all([
-    reminderService.getCustomerBalanceMap(ownerId),
-    countCustomers(ownerId),
+    reminderService.getCustomerBalanceMap(ownerId, null, scope),
+    countCustomers(ownerId, scope),
   ]);
 
   let totalCredit = 0;
@@ -97,35 +100,37 @@ const getLifetimeTotals = async (ownerId) => {
 
 // ─── Collections (flow inside a range) ──────────────────────────────────────
 
-const getCollectionsForRange = async (ownerId, range) => {
-  const data = await analyticsService.getCollections(ownerId, range);
+const getCollectionsForRange = async (ownerId, range, scope = {}) => {
+  const data = await analyticsService.getCollections(ownerId, range, scope);
   return { ...data, range };
 };
 
-const getTodayCollection = (ownerId) => getCollectionsForRange(ownerId, todayRange());
-const getLast7DaysCollection = (ownerId) => getCollectionsForRange(ownerId, last7Range());
-const getMonthlyCollections = (ownerId) => getCollectionsForRange(ownerId, monthRange(currentMonthInfo()));
+const getTodayCollection = (ownerId, scope = {}) => getCollectionsForRange(ownerId, todayRange(), scope);
+const getLast7DaysCollection = (ownerId, scope = {}) => getCollectionsForRange(ownerId, last7Range(), scope);
+const getMonthlyCollections = (ownerId, scope = {}) =>
+  getCollectionsForRange(ownerId, monthRange(currentMonthInfo()), scope);
 
 // ─── Customers with outstanding / overdue / zero balance ────────────────────
 
-const getCustomerAnalytics = (ownerId) => analyticsService.getCustomers(ownerId, defaultRange());
+const getCustomerAnalytics = (ownerId, scope = {}) =>
+  analyticsService.getCustomers(ownerId, defaultRange(), scope);
 
-const getHighestOutstandingCustomer = async (ownerId) => {
-  const data = await getCustomerAnalytics(ownerId);
+const getHighestOutstandingCustomer = async (ownerId, scope = {}) => {
+  const data = await getCustomerAnalytics(ownerId, scope);
   return { highest: data.topByOutstanding[0] || null, counts: data.counts };
 };
 
-const getZeroBalanceCustomers = async (ownerId) => {
-  const data = await getCustomerAnalytics(ownerId);
+const getZeroBalanceCustomers = async (ownerId, scope = {}) => {
+  const data = await getCustomerAnalytics(ownerId, scope);
   return { count: data.counts.zeroOutstanding, customers: data.zeroOutstanding, counts: data.counts };
 };
 
 /** Customers who currently owe money, highest first. */
-const getPendingPayments = async (ownerId) => {
+const getPendingPayments = async (ownerId, scope = {}) => {
   const [balanceMap, customers, collections] = await Promise.all([
-    reminderService.getCustomerBalanceMap(ownerId),
-    listCustomers(ownerId),
-    getMonthlyCollections(ownerId),
+    reminderService.getCustomerBalanceMap(ownerId, null, scope),
+    listCustomers(ownerId, scope),
+    getMonthlyCollections(ownerId, scope),
   ]);
 
   const nameById = new Map(customers.map((c) => [c._id.toString(), c]));
@@ -153,24 +158,24 @@ const getPendingPayments = async (ownerId) => {
 
 // ─── Single customer ────────────────────────────────────────────────────────
 
-const getCustomerBalance = (ownerId, customerId) =>
-  reminderService.getSingleCustomerBalance(ownerId, customerId);
+const getCustomerBalance = (ownerId, customerId, scope = {}) =>
+  reminderService.getSingleCustomerBalance(ownerId, customerId, scope);
 
-const getCustomerLastPayment = (ownerId, customerId) =>
-  Transaction.findOne({ owner: toObjId(ownerId), customer: toObjId(customerId), type: 'payment' })
+const getCustomerLastPayment = (ownerId, customerId, scope = {}) =>
+  Transaction.findOne({ owner: toObjId(ownerId), ...scope, customer: toObjId(customerId), type: 'payment' })
     .sort({ transactionDate: -1, createdAt: -1 })
     .lean();
 
-const getCustomerTransactions = (ownerId, customerId, limit = 10) =>
-  Transaction.find({ owner: toObjId(ownerId), customer: toObjId(customerId) })
+const getCustomerTransactions = (ownerId, customerId, limit = 10, scope = {}) =>
+  Transaction.find({ owner: toObjId(ownerId), ...scope, customer: toObjId(customerId) })
     .sort({ transactionDate: -1, createdAt: -1 })
     .limit(Math.min(Math.max(Number(limit) || 10, 1), 25))
     .lean();
 
-/** { customerId -> { lastPaymentDate, count, total } } for the whole owner. */
-const getLastPaymentMap = async (ownerId) => {
+/** { customerId -> { lastPaymentDate, count, total } } for the whole business. */
+const getLastPaymentMap = async (ownerId, scope = {}) => {
   const rows = await Transaction.aggregate([
-    { $match: { owner: toObjId(ownerId), type: 'payment' } },
+    { $match: { owner: toObjId(ownerId), ...scope, type: 'payment' } },
     {
       $group: {
         _id: '$customer',
@@ -190,15 +195,15 @@ const getLastPaymentMap = async (ownerId) => {
  * when there is not enough activity to say anything meaningful — the caller
  * must then decline to invent insights.
  */
-const getInsights = async (ownerId) => {
+const getInsights = async (ownerId, scope = {}) => {
   const [totals, customers, monthly, comparison, lastPaymentMap, balanceMap] =
     await Promise.all([
-      getLifetimeTotals(ownerId),
-      getCustomerAnalytics(ownerId),
-      getMonthlyCollections(ownerId),
-      getMonthComparison(ownerId),
-      getLastPaymentMap(ownerId),
-      reminderService.getCustomerBalanceMap(ownerId),
+      getLifetimeTotals(ownerId, scope),
+      getCustomerAnalytics(ownerId, scope),
+      getMonthlyCollections(ownerId, scope),
+      getMonthComparison(ownerId, scope),
+      getLastPaymentMap(ownerId, scope),
+      reminderService.getCustomerBalanceMap(ownerId, null, scope),
     ]);
 
   const hasData = totals.hasData || monthly.totalCollected > 0 || customers.counts.total > 0;
@@ -302,13 +307,13 @@ const getInsights = async (ownerId) => {
 
 // ─── Period comparison (this month vs last month) ───────────────────────────
 
-const getMonthComparison = async (ownerId) => {
+const getMonthComparison = async (ownerId, scope = {}) => {
   const cur = currentMonthInfo();
   const prev = previousMonthInfo();
 
   const [curC, prevC] = await Promise.all([
-    analyticsService.getCollections(ownerId, monthRange(cur)),
-    analyticsService.getCollections(ownerId, monthRange(prev)),
+    analyticsService.getCollections(ownerId, monthRange(cur), scope),
+    analyticsService.getCollections(ownerId, monthRange(prev), scope),
   ]);
 
   return {

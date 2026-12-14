@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const protect = require('../middleware/protect');
+const { attachBusinessScope, requireBusinessScope } = require('../middleware/businessScope');
 const {
   createTransaction,
   getTransactions,
@@ -13,6 +14,9 @@ const {
 
 // All transaction routes require a valid JWT
 router.use(protect);
+// Resolve + verify the selected business (scopes every query to that business)
+router.use(attachBusinessScope);
+router.use(requireBusinessScope);
 
 // Specific paths must precede /:id
 router.get('/summary', getTransactionSummary);

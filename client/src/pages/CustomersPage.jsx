@@ -26,6 +26,7 @@ import Toast from '../components/ui/Toast';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
+import { useBusiness } from '../context/business-context';
 import { getBalanceBadge } from '../utils/transactions';
 
 const DEFAULT_STATS = {
@@ -80,6 +81,7 @@ export default function CustomersPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const { version, activeBusinessId } = useBusiness();
 
   const [customers, setCustomers] = useState([]);
   const [stats, setStats] = useState(DEFAULT_STATS);
@@ -157,7 +159,7 @@ export default function CustomersPage() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, filter, dateRange, sort, page, limit, refreshTick, t]);
+  }, [debouncedSearch, filter, dateRange, sort, page, limit, refreshTick, t, version, activeBusinessId]);
 
   const hasActiveFilters =
     Boolean(searchInput.trim()) || filter !== 'all' || dateRange !== 'all' || sort !== 'newest';

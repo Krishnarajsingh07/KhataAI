@@ -13,11 +13,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '../../i18n/language-context';
 import customerService from '../../services/customerService';
 import reminderService from '../../services/reminderService';
+import transactionService from '../../services/transactionService';
 import {
   REMINDER_CHANNEL_MAP,
   REMINDER_CHANNEL_OPTIONS,
   REMINDER_TEMPLATES,
   REMINDER_TYPE_OPTIONS,
+  formatISTDate,
   interpolateReminderTemplate,
   toISTDateInput,
   toISTTimeInput,
@@ -56,6 +58,8 @@ export default function ReminderFormModal({
     reminderTime: reminder?.scheduledAt ? toISTTimeInput(reminder.scheduledAt) : '09:00',
     reminderType: reminder?.reminderType || 'payment_reminder',
     channel: reminder?.channel || 'in_app',
+    transactionId:
+      (typeof reminder?.transaction === 'object' ? reminder?.transaction?._id : reminder?.transaction) || '',
     message:
       reminder?.message ||
       (lockedCustomer
@@ -69,6 +73,7 @@ export default function ReminderFormModal({
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState('');
+  const [txState, setTxState] = useState({ key: '', items: [] });
 
   useEffect(() => {
     if (passedCustomers || lockedCustomer) return;
@@ -105,6 +110,26 @@ export default function ReminderFormModal({
     return customers.find((c) => c._id === form.customerId) || null;
   }, [lockedCustomer, isEdit, reminder, customers, form.customerId]);
 
+  const txCustomerId = (selectedCustomer?._id || form.customerId) || '';
+  const loadingTransactions = Boolean(txCustomerId) && txState.key !== txCustomerId;
+  const customerTransactions = txState.key === txCustomerId ? txState.items : [];
+
+  useEffect(() => {
+    if (!txCustomerId) return undefined;
+    let cancelled = false;
+    transactionService
+      .getAll({ customerId: txCustomerId, limit: 50, sort: 'newest' })
+      .then((res) => {
+        if (!cancelled) setTxState({ key: txCustomerId, items: res.data?.transactions || [] });
+      })
+      .catch(() => {
+        if (!cancelled) setTxState({ key: txCustomerId, items: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [txCustomerId]);
+
   const filteredCustomers = useMemo(() => {
     const q = customerSearch.trim().toLowerCase();
     if (!q) return customers;
@@ -128,6 +153,7 @@ export default function ReminderFormModal({
       ...prev,
       customerId: custId,
       amount: suggested,
+      transactionId: '',
       channel:
         prev.channel === 'whatsapp' || prev.channel === 'sms'
           ? validatePhone(cust?.phone)
@@ -200,6 +226,7 @@ export default function ReminderFormModal({
         reminderTime: form.reminderTime,
         reminderType: form.reminderType,
         channel: form.channel,
+        transactionId: form.transactionId || null,
         message: form.message.trim(),
       };
       const res = isEdit
@@ -366,6 +393,37 @@ export default function ReminderFormModal({
                     {t('reminders.noOutstandingWarning')}
                   </span>
                 </div>
+              )}
+            </div>
+          )}
+
+          {/* Optional: link this reminder to a customer transaction */}
+          {selectedCustomer && (
+            <div>
+              <label htmlFor="rem-transaction" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
+                {t('reminders.linkTransactionLabel')}
+              </label>
+              <select
+                id="rem-transaction"
+                name="transactionId"
+                value={form.transactionId}
+                onChange={handleChange}
+                disabled={loadingTransactions}
+                className="w-full px-4 py-3 text-[14px] rounded-xl border border-[#E7E5E4] bg-white text-[#1A1A1A] outline-none focus:border-[#047857]"
+              >
+                <option value="">
+                  {loadingTransactions ? t('reminders.loadingTransactions') : t('reminders.linkTransactionNone')}
+                </option>
+                {customerTransactions.map((trx) => (
+                  <option key={trx._id} value={trx._id}>
+                    {`${formatISTDate(trx.transactionDate)} · ${formatINR(trx.amount)} · ${trx.type}`}
+                  </option>
+                ))}
+              </select>
+              {!loadingTransactions && customerTransactions.length === 0 && (
+                <p className="mt-1 text-[11.5px] text-[#A8A29E]">
+                  {t('reminders.noTransactionsForCustomer')}
+                </p>
               )}
             </div>
           )}

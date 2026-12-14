@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
 const protect = require('../middleware/protect');
+const { attachBusinessScope } = require('../middleware/businessScope');
 const { createRateLimiter } = require('../middleware/rateLimiter');
 const {
   getOverview,
@@ -20,6 +21,10 @@ const exportLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 20 });
 
 // All analytics routes require a valid JWT.
 router.use(protect);
+
+// Resolve + ownership-check the business scope so reporting never mixes
+// figures from different businesses (Phase 5). Unscoped requests stay legacy.
+router.use(attachBusinessScope);
 
 // Belt-and-braces DB guard so a disconnected DB never throws a 500.
 router.use((req, res, next) => {

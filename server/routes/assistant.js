@@ -3,6 +3,7 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const protect = require('../middleware/protect');
 const { createRateLimiter } = require('../middleware/rateLimiter');
+const { attachBusinessScope } = require('../middleware/businessScope');
 const {
   chat,
   listConversations,
@@ -23,6 +24,10 @@ const chatLimiter = createRateLimiter({
 
 // All assistant routes require a valid JWT.
 router.use(protect);
+
+// Resolve + ownership-check the business scope so chat answers never blend
+// figures across businesses (Phase 5 gap). Unscoped requests stay legacy.
+router.use(attachBusinessScope);
 
 // Belt-and-braces DB guard so a disconnected DB never throws a 500.
 router.use((req, res, next) => {

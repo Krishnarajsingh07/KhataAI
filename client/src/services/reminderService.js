@@ -18,6 +18,15 @@ const reminderService = {
   cancel: (id) => api.patch(`/reminders/${id}/cancel`),
   prepareSend: (id, data = {}) => api.post(`/reminders/${id}/prepare-send`, data),
   delete: (id) => api.delete(`/reminders/${id}`),
+
+  // Phase 5 — automatic reminders, AI assistant & real (consent-gated) sending
+  getDeliveryStats: () => api.get('/reminders/delivery-stats'),
+  getSchedule: () => api.get('/reminders/schedule'),
+  updateSchedule: (data) => api.put('/reminders/schedule', data),
+  runAutomation: ({ dryRun = false } = {}) =>
+    api.post('/reminders/run-automation', { dryRun }),
+  generateMessage: (data) => api.post('/reminders/generate-message', data),
+  send: (id, data = {}) => api.post(`/reminders/${id}/send`, data),
 };
 
 export default reminderService;
