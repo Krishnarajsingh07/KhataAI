@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # KhataAI
 **Your Digital Khata. Your AI Collection Assistant.**
 
@@ -118,3 +119,6 @@ Expected response:
    - **Business insights:** `GET /api/assistant/insights` derives insights (highest outstanding, overdue vs. mere outstanding, collection trend) only from verified data.
    - **Honest provider status:** `GET /api/assistant/meta` reports the active engine; the UI labels replies as rules-engine generated. No external model is claimed unless one is actually configured. The provider abstraction (`server/services/assistant/provider.js`) is ready for a future Gemini/Groq integration, which is **off by default** (optional `AI_ENABLED`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` env vars).
    - **Security:** JWT on every route, per-user isolation, owner-verified conversations, rate limiting (30 chats/min), no fabricated figures, no financial writes through chat.
+=======
+# KhataAI
+>>>>>>> 1c6522c70ad237346ae08e5fa6dcd2cc75a75e95
