@@ -91,6 +91,8 @@ const createBillForUser = async ({ ownerId, businessId = null, billType = 'shop'
     lines,
     billDate,
     discountAmount: rawDiscount = 0,
+    additionalCharges: rawCharges = 0,
+    taxAmount: rawTax = 0,
     paidAmount: rawPaid = 0,
     paymentMethod = 'cash',
     description = '',
@@ -182,11 +184,26 @@ const createBillForUser = async ({ ownerId, businessId = null, billType = 'shop'
 
     totalAmount = round2(totalAmount);
 
+    // Optional extras. Both default to 0, so a bill that never sets them keeps
+    // the exact grand total it had before these fields existed.
+    const additionalCharges = round2(Number(rawCharges) || 0);
+    if (!Number.isFinite(additionalCharges) || additionalCharges < 0) {
+      throw fail(400, 'Additional charges cannot be negative.');
+    }
+    const taxAmount = round2(Number(rawTax) || 0);
+    if (!Number.isFinite(taxAmount) || taxAmount < 0) {
+      throw fail(400, 'Tax cannot be negative.');
+    }
+
     const discountAmount = round2(Number(rawDiscount) || 0);
     if (discountAmount < 0 || discountAmount > totalAmount) {
       throw fail(400, 'Discount cannot exceed total amount.');
     }
-    const grandTotal = round2(totalAmount - discountAmount);
+    // Final Amount = Subtotal + Additional Charges + Tax − Discount
+    const grandTotal = round2(totalAmount + additionalCharges + taxAmount - discountAmount);
+    if (grandTotal < 0) {
+      throw fail(400, 'Grand total cannot be negative.');
+    }
 
     const paidAmount = round2(Number(rawPaid) || 0);
     if (paidAmount < 0 || paidAmount > grandTotal) {
@@ -215,6 +232,8 @@ const createBillForUser = async ({ ownerId, businessId = null, billType = 'shop'
       lines: resolvedLines,
       totalAmount,
       discountAmount,
+      additionalCharges,
+      taxAmount,
       grandTotal,
       paidAmount,
       pendingAmount,

@@ -6,8 +6,9 @@ const { defaultItemsForType, deriveBusinessType } = require('../config/businessM
 const BILLING_UNITS = [
   'hour', 'day', 'bigha', 'acre', 'hectare',
   'kg', 'gram', 'litre', 'ml',
-  'piece', 'box', 'packet', 'bag', 'bottle',
-  'km', 'trip', 'tonne', 'fixed',
+  'piece', 'pair', 'box', 'packet', 'bag', 'bottle',
+  'plate', 'glass',
+  'km', 'trip', 'tonne', 'quantity', 'fixed',
   'custom', // sentinel value → actual unit string is in customUnit field
 ];
 
@@ -206,7 +207,9 @@ Service.ensureIndexesUpToDate = async () => {
 Service.seedDefaultsForBusiness = async ({ owner, business }) => {
   const businessId = business?._id || business;
   const businessType = business?.businessType || deriveBusinessType(business?.category);
-  const catalogue = defaultItemsForType(businessType);
+  // Category-specific catalogue wins when one exists (e.g. electronics), else
+  // the catalogue for the business type (shop / tractor).
+  const catalogue = defaultItemsForType(businessType, business?.category);
   if (!owner || !businessId || !catalogue.length) return { inserted: 0, skipped: 0 };
 
   const ops = catalogue.map((item) => ({

@@ -2,13 +2,17 @@
  * CreateBillPage — full bill creation form.
  *
  * Handles:
- *  - Customer selection
- *  - Multiple service line items with auto-calculated totals
- *  - Discount
+ *  - Customer selection (with the customer's existing outstanding balance)
+ *  - Multiple line items with auto-calculated totals
+ *  - Additional charges, tax and discount
  *  - Payment split: Cash/UPI/Bank received now + Udhaar (credit) for remainder
  *  - Sends a single POST to /api/billing/bills
  *  - The backend atomically creates the Bill + credit Transaction (if pending > 0)
  *    + payment Transaction (if paidAmount > 0 and method ≠ credit)
+ *
+ * The catalogue dropdown (Equipment for a tractor business, Products for a shop)
+ * never fails silently: a loading, empty and error state are each rendered with
+ * the real reason, plus a retry action and an inline "add new" shortcut.
  */
 import {
   ArrowLeft,
@@ -19,8 +23,9 @@ import {
   RotateCcw,
   Save,
   Trash2,
+  X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import BillPreviewModal from '../components/billing/BillPreviewModal';
 import Toast from '../components/ui/Toast';
@@ -29,7 +34,8 @@ import billingService from '../services/billingService';
 import customerService from '../services/customerService';
 import equipmentService from '../services/equipmentService';
 import { useBusiness } from '../context/business-context';
-import { unitDisplayLabel } from '../components/billing/serviceUnits';
+import apiErrorMessage from '../utils/apiErrorMessage';
+import { UNIT_OPTIONS, unitDisplayLabel } from '../components/billing/serviceUnits';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -45,7 +51,7 @@ const PAYMENT_METHODS = [
   { value: 'other',        label: 'Other' },
 ];
 
-const UNIT_LABEL = { hour: 'hr', day: 'day', km: 'km', acre: 'acre', quantity: 'qty', fixed: 'fixed', bigha: 'bigha', hectare: 'ha', kg: 'kg', gram: 'g', litre: 'L', ml: 'mL', piece: 'pc', box: 'box', packet: 'pkt', bag: 'bag', bottle: 'btl', trip: 'trip', tonne: 'T' };
+const UNIT_LABEL = { hour: 'hr', day: 'day', km: 'km', acre: 'acre', quantity: 'qty', fixed: 'fixed', bigha: 'bigha', hectare: 'ha', kg: 'kg', gram: 'g', litre: 'L', ml: 'mL', piece: 'pc', pair: 'pair', box: 'box', packet: 'pkt', bag: 'bag', bottle: 'btl', plate: 'plate', glass: 'glass', trip: 'trip', tonne: 'T' };
 
 const emptyLine = () => ({ serviceId: '', equipmentId: '', servicePerformed: '', rate: '', quantity: '', unit: 'hour' });
 
@@ -89,6 +95,201 @@ function StyledSelect({ error, children, ...props }) {
   );
 }
 
+/** Loading / error / empty placeholder shown in place of a catalogue dropdown. */
+function CatalogueState({ loading, error, empty, emptyLabel, addLabel, onRetry, onAdd }) {
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 px-4 py-3 rounded-xl border text-[13px]" style={{ borderColor: '#E7E5E4', color: '#78716C' }}>
+        <Loader2 size={14} className="animate-spin" />
+        Loading…
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="px-3.5 py-3 rounded-xl text-[12.5px] leading-snug" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C' }}>
+        <p className="font-semibold">{error}</p>
+        <button type="button" onClick={onRetry} className="mt-1.5 underline font-semibold" style={{ color: '#B91C1C' }}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+  if (empty) {
+    return (
+      <div className="px-3.5 py-3 rounded-xl text-[12.5px] leading-snug" style={{ background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E' }}>
+        <p className="font-semibold">{emptyLabel}</p>
+        <p className="mt-0.5" style={{ color: '#B45309' }}>Add one now — you can edit or remove it later.</p>
+        <button type="button" onClick={onAdd} className="mt-1.5 underline font-semibold" style={{ color: '#92400E' }}>
+          + {addLabel}
+        </button>
+      </div>
+    );
+  }
+  return null;
+}
+
+// ─── Inline quick-add ──────────────────────────────────────────────────────
+
+/**
+ * QuickAddModal — lets the user add a catalogue entry (or a customer) without
+ * leaving the bill they are writing. Posts to the same APIs the dedicated
+ * management pages use, so there is exactly one creation path per collection.
+ */
+function QuickAddModal({ kind, noun, onClose, onSaved }) {
+  const [name, setName]   = useState('');
+  const [type, setType]   = useState('');
+  const [rate, setRate]   = useState('');
+  const [fixed, setFixed] = useState('');
+  const [unit, setUnit]   = useState('hour');
+  const [customUnit, setCustomUnit] = useState('');
+  const [category, setCategory] = useState('');
+  const [phone, setPhone] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (evt) => {
+    evt.preventDefault();
+    if (saving) return;
+    if (!name.trim()) { setError('Name is required.'); return; }
+    if (kind === 'product') {
+      if (unit === 'custom' && !customUnit.trim()) { setError('Custom unit label is required.'); return; }
+      const r = Number(rate);
+      if (!Number.isFinite(r) || r <= 0) { setError('Enter a rate greater than 0.'); return; }
+    }
+    setSaving(true);
+    setError('');
+    try {
+      let created;
+      if (kind === 'equipment') {
+        const res = await equipmentService.create({
+          name: name.trim(),
+          type: type.trim(),
+          hourlyRate: Number(rate) || 0,
+          fixedServiceRate: Number(fixed) || 0,
+        });
+        created = res.data?.equipment;
+      } else if (kind === 'product') {
+        const res = await billingService.createService({
+          name: name.trim(),
+          rate: Number(rate),
+          unit,
+          customUnit: unit === 'custom' ? customUnit.trim() : '',
+          category: category.trim(),
+        });
+        created = res.data?.service;
+      } else {
+        const res = await customerService.create({ name: name.trim(), phone: phone.trim() });
+        created = res.data?.customer;
+      }
+      onSaved(created);
+    } catch (err) {
+      setError(apiErrorMessage(err, `Could not add this ${noun.toLowerCase()}. Please try again.`));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(15,23,42,0.45)' }}>
+      <form
+        onSubmit={submit}
+        className="w-full max-w-md bg-white rounded-2xl p-6"
+        style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.28)' }}
+      >
+        <div className="flex items-start justify-between mb-5">
+          <h3 className="text-[16px] font-bold" style={{ color: '#1A1A1A' }}>Add {noun}</h3>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg" style={{ color: '#A8A29E' }}>
+            <X size={18} />
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-4 px-3.5 py-3 rounded-xl text-[12.5px] font-medium" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C' }}>
+            {error}
+          </div>
+        )}
+
+        <div className="space-y-3.5">
+          <div>
+            <FieldLabel required>{kind === 'customer' ? 'Customer name' : 'Name'}</FieldLabel>
+            <StyledInput value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === 'equipment' ? 'Rotavator' : kind === 'product' ? 'Urea' : 'Ramesh Kumar'} autoFocus />
+          </div>
+
+          {kind === 'equipment' && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <FieldLabel>Machine type</FieldLabel>
+                <StyledInput value={type} onChange={(e) => setType(e.target.value)} placeholder="Tractor" />
+              </div>
+              <div>
+                <FieldLabel>Rate / hour (₹)</FieldLabel>
+                <StyledInput type="number" min="0" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="600" />
+              </div>
+              <div className="col-span-2">
+                <FieldLabel>Fixed service rate (₹)</FieldLabel>
+                <StyledInput type="number" min="0" step="0.01" value={fixed} onChange={(e) => setFixed(e.target.value)} placeholder="Optional — e.g. 1500 per trip" />
+              </div>
+            </div>
+          )}
+
+          {kind === 'product' && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <FieldLabel required>Rate (₹)</FieldLabel>
+                  <StyledInput type="number" min="0.01" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="300" />
+                </div>
+                <div>
+                  <FieldLabel required>Unit</FieldLabel>
+                  <StyledSelect value={unit} onChange={(e) => setUnit(e.target.value)}>
+                    {UNIT_OPTIONS.map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}
+                  </StyledSelect>
+                </div>
+              </div>
+              {unit === 'custom' && (
+                <div>
+                  <FieldLabel required>Custom unit</FieldLabel>
+                  <StyledInput value={customUnit} onChange={(e) => setCustomUnit(e.target.value)} placeholder="e.g. bundle" />
+                </div>
+              )}
+              <div>
+                <FieldLabel>Group / category</FieldLabel>
+                <StyledInput value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Fertilizer, Accessories…" />
+              </div>
+            </>
+          )}
+
+          {kind === 'customer' && (
+            <div>
+              <FieldLabel>Phone</FieldLabel>
+              <StyledInput value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="9876543210" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex gap-3 mt-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 py-3 text-[14px] font-semibold rounded-xl border"
+            style={{ borderColor: '#E7E5E4', color: '#57534E', background: 'white' }}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 py-3 text-[14px] font-bold text-white rounded-xl disabled:opacity-60"
+            style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+          >
+            {saving ? 'Saving…' : `Add ${noun}`}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 // ─── Main Page ─────────────────────────────────────────────────────────────
 
 export default function CreateBillPage() {
@@ -99,18 +300,24 @@ export default function CreateBillPage() {
   // business bills "Equipment / Machinery" usage.
   const lineNoun   = isTractor ? (term.items || 'Equipment') : (term.item || 'Product');
   const linesTitle = isTractor ? 'Equipment & Usage' : (term.items || 'Products');
+  const addNoun    = isTractor ? 'Equipment' : (term.item || 'Product');
+  const addLabel   = isTractor ? (term.addItem || 'Add Equipment') : (term.addItem || 'Add Product');
 
   // Data
-  const [customers, setCustomers] = useState([]);
-  const [services,  setServices]  = useState([]);
-  const [equipment, setEquipment] = useState([]);
-  const [loadingData, setLoadingData] = useState(true);
+  const [customers, setCustomers]         = useState([]);
+  const [services,  setServices]          = useState([]);
+  const [equipment, setEquipment]         = useState([]);
+  const [loadingData, setLoadingData]     = useState(true);
+  const [catalogueError, setCatalogueError] = useState('');
+  const [customersError, setCustomersError] = useState('');
 
   // Form state
   const [customerId,    setCustomerId]    = useState('');
   const [billDate,      setBillDate]      = useState(new Date().toISOString().slice(0, 10));
   const [lines,         setLines]         = useState([emptyLine()]);
   const [discount,      setDiscount]      = useState('');
+  const [additional,    setAdditional]    = useState('');
+  const [tax,           setTax]           = useState('');
   const [paidAmount,    setPaidAmount]    = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [description,   setDescription]  = useState('');
@@ -124,39 +331,69 @@ export default function CreateBillPage() {
   const [toast,        setToast]        = useState(null);
   const [previewBill,  setPreviewBill]  = useState(null);
   const [previewAutoPrint, setPreviewAutoPrint] = useState(false);
+  // { kind: 'equipment' | 'product' | 'customer', lineIndex?: number }
+  const [addItem,      setAddItem]      = useState(null);
   // Set by the "Save & Print" button just before the form submits, so the
   // invoice preview opens the print dialog; "Save Bill" leaves it false.
   const printIntentRef = useRef(false);
 
   // Load customers + catalogue. Tractor businesses load equipment; shops load
-  // products/services. Re-runs whenever the active business changes.
+  // products/services. A failed request surfaces its real reason instead of
+  // silently rendering an empty dropdown.
+  const loadFormData = useCallback(
+    () =>
+      Promise.allSettled([
+        customerService.getAll({ limit: 200, sort: 'name_asc' }),
+        isTractor ? equipmentService.getAll() : billingService.getServices(),
+      ]).then(([cRes, sRes]) => {
+        setCatalogueError('');
+        setCustomersError('');
+
+        if (cRes.status === 'fulfilled') {
+          setCustomers(cRes.value.data?.customers || []);
+        } else {
+          setCustomers([]);
+          setCustomersError(apiErrorMessage(cRes.reason, 'Could not load customers.'));
+        }
+
+        if (sRes.status === 'fulfilled') {
+          if (isTractor) {
+            setEquipment(sRes.value.data?.equipment || []);
+            setServices([]);
+          } else {
+            setServices(sRes.value.data?.services || []);
+            setEquipment([]);
+          }
+        } else {
+          if (isTractor) setEquipment([]); else setServices([]);
+          setCatalogueError(apiErrorMessage(
+            sRes.reason,
+            `Could not load the ${isTractor ? 'equipment' : 'product'} list.`,
+          ));
+        }
+
+        setLoadingData(false);
+      }),
+    [isTractor],
+  );
+
+  // Clear the form whenever the active business changes (shop ⇄ tractor mode).
+  // Adjusting state during render is React's recommended pattern for "reset
+  // state when a prop changes" and avoids a cascading re-render.
+  const businessKey = `${version}:${activeBusinessId}`;
+  const [formBusinessKey, setFormBusinessKey] = useState(businessKey);
+  if (formBusinessKey !== businessKey) {
+    setFormBusinessKey(businessKey);
+    setCustomerId('');
+    setLines([emptyLine()]);
+    setErrors({});
+    setLoadingData(true);
+  }
+
+  // Reload the catalogue for the active business.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoadingData(true);
-      setCustomerId('');
-      setCustomers([]);
-      setLines([emptyLine()]);
-      const catalogue = isTractor
-        ? equipmentService.getAll().catch(() => ({ data: { equipment: [] } }))
-        : billingService.getServices().catch(() => ({ data: { services: [] } }));
-      const [cRes, sRes] = await Promise.all([
-        customerService.getAll({ limit: 200, sort: 'name_asc' }).catch(() => ({ data: { customers: [] } })),
-        catalogue,
-      ]);
-      if (cancelled) return;
-      setCustomers(cRes.data?.customers || []);
-      if (isTractor) {
-        setEquipment(sRes.data?.equipment || []);
-        setServices([]);
-      } else {
-        setServices(sRes.data?.services || []);
-        setEquipment([]);
-      }
-      setLoadingData(false);
-    })();
-    return () => { cancelled = true; };
-  }, [isTractor, version, activeBusinessId]);
+    loadFormData();
+  }, [loadFormData, version, activeBusinessId]);
 
   // ── Computed totals ─────────────────────────────────────────────────────
   const lineItems = lines.map((l) => {
@@ -166,9 +403,16 @@ export default function CreateBillPage() {
   });
   const totalAmount   = round2(lineItems.reduce((s, l) => s + l.lineTotal, 0));
   const discountAmt   = round2(Number(discount) || 0);
-  const grandTotal    = round2(Math.max(0, totalAmount - discountAmt));
+  const additionalAmt = round2(Number(additional) || 0);
+  const taxAmt        = round2(Number(tax) || 0);
+  // Final Amount = Subtotal + Additional Charges + Tax − Discount
+  const grandTotal    = round2(Math.max(0, totalAmount + additionalAmt + taxAmt - discountAmt));
   const paidAmt       = round2(Math.min(Number(paidAmount) || 0, grandTotal));
   const pendingAmount = round2(grandTotal - paidAmt);
+
+  const selectedCustomer = customers.find((c) => c._id === customerId) || null;
+  const priorBalance = selectedCustomer ? round2(selectedCustomer.outstandingBalance || 0) : 0;
+  const catalogueEmpty = isTractor ? equipment.length === 0 : services.length === 0;
 
   // ── Line item helpers ───────────────────────────────────────────────────
   const updateLine = (idx, field, value) => {
@@ -199,6 +443,44 @@ export default function CreateBillPage() {
   const addLine    = () => setLines((p) => [...p, emptyLine()]);
   const removeLine = (idx) => setLines((p) => p.filter((_, i) => i !== idx));
 
+  // ── Quick add ───────────────────────────────────────────────────────────
+  const handleItemSaved = async (created) => {
+    const { kind, lineIndex } = addItem || {};
+    setAddItem(null);
+    await loadFormData();
+
+    if (kind === 'customer') {
+      if (created?._id) setCustomerId(created._id);
+      setToast({ message: 'Customer added.', type: 'success' });
+      return;
+    }
+
+    if (created?._id) {
+      setLines((prev) => {
+        const next = [...prev];
+        const idx = Number.isInteger(lineIndex) ? lineIndex : Math.max(0, next.length - 1);
+        if (!next[idx]) return prev;
+        if (kind === 'equipment') {
+          next[idx] = {
+            ...next[idx],
+            equipmentId: created._id,
+            rate: String(created.hourlyRate || next[idx].rate || ''),
+            unit: next[idx].unit || 'hour',
+          };
+        } else {
+          next[idx] = {
+            ...next[idx],
+            serviceId: created._id,
+            rate: String(created.rate || next[idx].rate || ''),
+            unit: created.unit === 'custom' && created.customUnit ? created.customUnit : (created.unit || next[idx].unit),
+          };
+        }
+        return next;
+      });
+    }
+    setToast({ message: `${addNoun} added.`, type: 'success' });
+  };
+
   // ── Validation ──────────────────────────────────────────────────────────
   const validate = () => {
     const e = {};
@@ -217,7 +499,9 @@ export default function CreateBillPage() {
       if (!l.rate || isNaN(rate) || rate <= 0)   e[`line_${i}_rate`] = 'Enter valid rate.';
     });
 
-    if (discountAmt < 0 || discountAmt > totalAmount) e.discount = 'Discount cannot exceed total.';
+    if (discountAmt < 0 || discountAmt > totalAmount) e.discount = 'Discount cannot exceed the line items total.';
+    if (additionalAmt < 0)  e.additional = 'Charges cannot be negative.';
+    if (taxAmt < 0)         e.tax        = 'Tax cannot be negative.';
 
     const paid = Number(paidAmount) || 0;
     if (paid < 0)           e.paidAmount = 'Paid amount cannot be negative.';
@@ -271,11 +555,13 @@ export default function CreateBillPage() {
                 quantity:  Number(l.quantity),
               }
         )),
-        discountAmount: discountAmt,
-        paidAmount:     paidAmt,
-        paymentMethod:  paymentMethod === 'credit' ? 'other' : paymentMethod,
-        description:    description.trim(),
-        notes:          notes.trim(),
+        discountAmount:    discountAmt,
+        additionalCharges: additionalAmt,
+        taxAmount:         taxAmt,
+        paidAmount:        paidAmt,
+        paymentMethod:     paymentMethod === 'credit' ? 'other' : paymentMethod,
+        description:       description.trim(),
+        notes:             notes.trim(),
       };
 
       const res = await billingService.createBill(payload);
@@ -285,7 +571,7 @@ export default function CreateBillPage() {
       setPreviewBill(full.data.bill);
       setToast({ message: `Bill ${res.data.invoiceNumber} saved successfully.`, type: 'success' });
     } catch (err) {
-      setServerError(err.response?.data?.message || 'Failed to save bill. Please try again.');
+      setServerError(apiErrorMessage(err, 'Failed to save bill. Please try again.'));
       setSubmitted(false);
     } finally {
       setLoading(false);
@@ -299,6 +585,8 @@ export default function CreateBillPage() {
     setBillDate(new Date().toISOString().slice(0, 10));
     setLines([emptyLine()]);
     setDiscount('');
+    setAdditional('');
+    setTax('');
     setPaidAmount('');
     setPaymentMethod('cash');
     setDescription('');
@@ -358,18 +646,46 @@ export default function CreateBillPage() {
             <h2 className="text-[15px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Customer & Date</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <FieldLabel required>Customer</FieldLabel>
-                <StyledSelect
-                  value={customerId}
-                  onChange={(e) => { setCustomerId(e.target.value); setErrors((p) => ({ ...p, customerId: '' })); }}
-                  error={errors.customerId}
-                >
-                  <option value="">— Select customer —</option>
-                  {customers.map((c) => (
-                    <option key={c._id} value={c._id}>{c.name}{c.phone ? ` (+91 ${c.phone})` : ''}</option>
-                  ))}
-                </StyledSelect>
+                <div className="flex items-end justify-between">
+                  <FieldLabel required>Customer</FieldLabel>
+                  <button
+                    type="button"
+                    onClick={() => setAddItem({ kind: 'customer' })}
+                    className="mb-1.5 text-[12px] font-semibold flex items-center gap-1"
+                    style={{ color: '#047857' }}
+                  >
+                    <Plus size={12} /> New customer
+                  </button>
+                </div>
+                {customersError ? (
+                  <CatalogueState error={customersError} onRetry={loadFormData} />
+                ) : customers.length === 0 ? (
+                  <CatalogueState
+                    empty
+                    emptyLabel="No customers yet."
+                    addLabel="Add customer"
+                    onAdd={() => setAddItem({ kind: 'customer' })}
+                  />
+                ) : (
+                  <StyledSelect
+                    value={customerId}
+                    onChange={(e) => { setCustomerId(e.target.value); setErrors((p) => ({ ...p, customerId: '' })); }}
+                    error={errors.customerId}
+                  >
+                    <option value="">— Select customer —</option>
+                    {customers.map((c) => (
+                      <option key={c._id} value={c._id}>{c.name}{c.phone ? ` (+91 ${c.phone})` : ''}</option>
+                    ))}
+                  </StyledSelect>
+                )}
                 {errors.customerId && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.customerId}</p>}
+                {selectedCustomer && (
+                  <p className="mt-1.5 text-[12px]" style={{ color: priorBalance > 0 ? '#B45309' : '#047857' }}>
+                    Existing balance:{' '}
+                    <span className="font-bold">{fmtINR(priorBalance)}</span>
+                    {priorBalance > 0 ? ' (udhaar pending)' : ' (settled)'}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -389,18 +705,47 @@ export default function CreateBillPage() {
           <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>{linesTitle}</h2>
-              <button
-                type="button"
-                onClick={addLine}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold rounded-lg transition"
-                style={{ background: '#ECFDF5', color: '#047857' }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = '#D1FAE5'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
-              >
-                <Plus size={13} />
-                Add Line
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAddItem({ kind: isTractor ? 'equipment' : 'product' })}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold rounded-lg border transition"
+                  style={{ borderColor: '#A7F3D0', background: 'white', color: '#047857' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
+                >
+                  <Plus size={13} />
+                  {addLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={addLine}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold rounded-lg transition"
+                  style={{ background: '#ECFDF5', color: '#047857' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = '#D1FAE5'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
+                >
+                  <Plus size={13} />
+                  Add Line
+                </button>
+              </div>
             </div>
+
+            {catalogueError && (
+              <div className="mb-4">
+                <CatalogueState error={catalogueError} onRetry={loadFormData} />
+              </div>
+            )}
+            {!catalogueError && catalogueEmpty && (
+              <div className="mb-4">
+                <CatalogueState
+                  empty
+                  emptyLabel={term.noItems || (isTractor ? 'No equipment yet' : 'No products yet')}
+                  addLabel={addLabel}
+                  onAdd={() => setAddItem({ kind: isTractor ? 'equipment' : 'product' })}
+                />
+              </div>
+            )}
 
             <div className="space-y-4">
               {lines.map((line, i) => {
@@ -420,18 +765,29 @@ export default function CreateBillPage() {
                         <>
                           <div className="sm:col-span-4">
                             <FieldLabel required>{lineNoun}</FieldLabel>
-                            <StyledSelect
-                              value={line.equipmentId}
-                              onChange={(e) => updateLine(i, 'equipmentId', e.target.value)}
-                              error={errors[`line_${i}_service`]}
-                            >
-                              <option value="">— Select {lineNoun.toLowerCase()} —</option>
-                              {equipment.map((eq) => (
-                                <option key={eq._id} value={eq._id}>
-                                  {eq.name}{eq.equipmentType ? ` · ${eq.equipmentType}` : ''} (₹{eq.hourlyRate}/{UNIT_LABEL.hour})
-                                </option>
-                              ))}
-                            </StyledSelect>
+                            {catalogueEmpty || catalogueError ? (
+                              <CatalogueState
+                                empty={catalogueEmpty}
+                                error={catalogueError}
+                                emptyLabel={term.noItems || 'No equipment yet'}
+                                addLabel={addLabel}
+                                onRetry={loadFormData}
+                                onAdd={() => setAddItem({ kind: 'equipment', lineIndex: i })}
+                              />
+                            ) : (
+                              <StyledSelect
+                                value={line.equipmentId}
+                                onChange={(e) => updateLine(i, 'equipmentId', e.target.value)}
+                                error={errors[`line_${i}_service`]}
+                              >
+                                <option value="">— Select {lineNoun.toLowerCase()} —</option>
+                                {equipment.map((eq) => (
+                                  <option key={eq._id} value={eq._id}>
+                                    {eq.name}{eq.type ? ` · ${eq.type}` : ''} (₹{eq.hourlyRate}/{UNIT_LABEL.hour})
+                                  </option>
+                                ))}
+                              </StyledSelect>
+                            )}
                             {errors[`line_${i}_service`] && <p className="mt-1 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors[`line_${i}_service`]}</p>}
                           </div>
 
@@ -455,6 +811,7 @@ export default function CreateBillPage() {
                               <option value="acre">Per Acre</option>
                               <option value="bigha">Per Bigha</option>
                               <option value="hectare">Per Hectare</option>
+                              <option value="quantity">Per Quantity</option>
                               <option value="fixed">Fixed Charge</option>
                             </StyledSelect>
                           </div>
@@ -462,18 +819,29 @@ export default function CreateBillPage() {
                       ) : (
                         <div className="sm:col-span-5">
                           <FieldLabel required>{lineNoun}</FieldLabel>
-                          <StyledSelect
-                            value={line.serviceId}
-                            onChange={(e) => updateLine(i, 'serviceId', e.target.value)}
-                            error={errors[`line_${i}_service`]}
-                          >
-                            <option value="">— Select {lineNoun.toLowerCase()} —</option>
-                            {services.map((s) => (
-                              <option key={s._id} value={s._id}>
-                                {s.name} (₹{s.rate}/{unitDisplayLabel(s.unit, s.customUnit)})
-                              </option>
-                            ))}
-                          </StyledSelect>
+                          {catalogueEmpty || catalogueError ? (
+                            <CatalogueState
+                              empty={catalogueEmpty}
+                              error={catalogueError}
+                              emptyLabel={term.noItems || 'No products yet'}
+                              addLabel={addLabel}
+                              onRetry={loadFormData}
+                              onAdd={() => setAddItem({ kind: 'product', lineIndex: i })}
+                            />
+                          ) : (
+                            <StyledSelect
+                              value={line.serviceId}
+                              onChange={(e) => updateLine(i, 'serviceId', e.target.value)}
+                              error={errors[`line_${i}_service`]}
+                            >
+                              <option value="">— Select {lineNoun.toLowerCase()} —</option>
+                              {services.map((s) => (
+                                <option key={s._id} value={s._id}>
+                                  {s.name} (₹{s.rate}/{unitDisplayLabel(s.unit, s.customUnit)})
+                                </option>
+                              ))}
+                            </StyledSelect>
+                          )}
                           {errors[`line_${i}_service`] && <p className="mt-1 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors[`line_${i}_service`]}</p>}
                         </div>
                       )}
@@ -562,7 +930,45 @@ export default function CreateBillPage() {
           <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
             <h2 className="text-[15px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Payment</h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+              {/* Additional charges */}
+              <div>
+                <FieldLabel>Other Charges (₹) <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: '#78716C' }}>₹</span>
+                  <input
+                    type="number" step="0.01" min="0"
+                    value={additional}
+                    onChange={(e) => { setAdditional(e.target.value); setErrors((p) => ({ ...p, additional: '' })); }}
+                    placeholder="0"
+                    className="w-full pl-9 pr-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
+                    style={{ borderColor: errors.additional ? '#FCA5A5' : '#E7E5E4', background: errors.additional ? '#FEF2F2' : 'white', color: '#1A1A1A' }}
+                    onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
+                    onBlur={(e)  => { e.target.style.borderColor = errors.additional ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
+                  />
+                </div>
+                {errors.additional && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.additional}</p>}
+              </div>
+
+              {/* Tax */}
+              <div>
+                <FieldLabel>Tax (₹) <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: '#78716C' }}>₹</span>
+                  <input
+                    type="number" step="0.01" min="0"
+                    value={tax}
+                    onChange={(e) => { setTax(e.target.value); setErrors((p) => ({ ...p, tax: '' })); }}
+                    placeholder="0"
+                    className="w-full pl-9 pr-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
+                    style={{ borderColor: errors.tax ? '#FCA5A5' : '#E7E5E4', background: errors.tax ? '#FEF2F2' : 'white', color: '#1A1A1A' }}
+                    onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
+                    onBlur={(e)  => { e.target.style.borderColor = errors.tax ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
+                  />
+                </div>
+                {errors.tax && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.tax}</p>}
+              </div>
+
               {/* Discount */}
               <div>
                 <FieldLabel>Discount (₹) <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
@@ -583,14 +989,14 @@ export default function CreateBillPage() {
                 </div>
                 {errors.discount && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.discount}</p>}
               </div>
+            </div>
 
-              {/* Payment method */}
-              <div>
-                <FieldLabel>Payment Method</FieldLabel>
-                <StyledSelect value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                  {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-                </StyledSelect>
-              </div>
+            {/* Payment method */}
+            <div className="mb-4">
+              <FieldLabel>Payment Method</FieldLabel>
+              <StyledSelect value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
+                {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+              </StyledSelect>
             </div>
 
             {/* Amount received — only shown when method is not full credit */}
@@ -621,9 +1027,21 @@ export default function CreateBillPage() {
             {grandTotal > 0 && (
               <div className="rounded-xl p-4 space-y-2.5" style={{ background: '#F9F8F7', border: '1px solid #F0EFED' }}>
                 <div className="flex justify-between text-[13.5px]">
-                  <span style={{ color: '#78716C' }}>Services Total</span>
+                  <span style={{ color: '#78716C' }}>Line Items Subtotal</span>
                   <span style={{ color: '#1A1A1A', fontWeight: 600 }}>{fmtINR(totalAmount)}</span>
                 </div>
+                {additionalAmt > 0 && (
+                  <div className="flex justify-between text-[13.5px]">
+                    <span style={{ color: '#78716C' }}>Other Charges</span>
+                    <span style={{ color: '#1A1A1A', fontWeight: 600 }}>+{fmtINR(additionalAmt)}</span>
+                  </div>
+                )}
+                {taxAmt > 0 && (
+                  <div className="flex justify-between text-[13.5px]">
+                    <span style={{ color: '#78716C' }}>Tax</span>
+                    <span style={{ color: '#1A1A1A', fontWeight: 600 }}>+{fmtINR(taxAmt)}</span>
+                  </div>
+                )}
                 {discountAmt > 0 && (
                   <div className="flex justify-between text-[13.5px]">
                     <span style={{ color: '#78716C' }}>Discount</span>
@@ -641,7 +1059,7 @@ export default function CreateBillPage() {
                     style={{ background: '#FFF7ED', border: '1px solid #FED7AA' }}
                   >
                     <span className="text-[13px] font-semibold leading-snug" style={{ color: '#92400E' }}>
-                      ₹{fmtINR(grandTotal)} will be recorded as Udhaar (credit) in the customer's ledger.
+                      {fmtINR(grandTotal)} will be recorded as Udhaar (credit) in the customer's ledger.
                       Their outstanding balance will increase by {fmtINR(grandTotal)}.
                     </span>
                   </div>
@@ -770,6 +1188,15 @@ export default function CreateBillPage() {
           </div>
         </form>
       </div>
+
+      {addItem && (
+        <QuickAddModal
+          kind={addItem.kind}
+          noun={addItem.kind === 'customer' ? 'Customer' : addItem.kind === 'equipment' ? 'Equipment' : (term.item || 'Product')}
+          onClose={() => setAddItem(null)}
+          onSaved={handleItemSaved}
+        />
+      )}
 
       {previewBill && (
         <BillPreviewModal

@@ -30,11 +30,20 @@ const BUSINESS_TYPE_KIND = {
 const BILL_TYPES = ['shop', 'tractor'];
 
 // Legacy category → business type. `other` defaults to a generic shop.
+// The retail categories added later (electronics … restaurant) are all "shops"
+// that sell products, so they reuse the existing grocery_shop type — no new
+// module set or billing branch is introduced for them.
 const CATEGORY_TO_TYPE = {
   agriculture: 'agricultural_shop',
   agricultural_chemicals: 'agricultural_shop',
   kirana: 'grocery_shop',
   general_store: 'grocery_shop',
+  electronics: 'grocery_shop',
+  clothing: 'grocery_shop',
+  hardware: 'grocery_shop',
+  dairy: 'grocery_shop',
+  automobile: 'grocery_shop',
+  restaurant: 'grocery_shop',
   tractor_services: 'tractor_business',
   transport: 'tractor_business',
   equipment_rental: 'tractor_business',
@@ -210,12 +219,119 @@ const DEFAULT_ITEMS_BY_TYPE = {
   ],
 };
 
+/**
+ * Category-specific overrides for the default item catalogue.
+ *
+ * Defaults were originally keyed only on business TYPE (shop vs tractor), so
+ * an electronics shop and a dairy shop both received the grocery list. This map
+ * lets a specific category seed its own relevant catalogue; any category that
+ * is absent here falls back to its business type's list. Purely additive — the
+ * seeder only ever inserts, so no existing item is affected.
+ */
+const DEFAULT_ITEMS_BY_CATEGORY = {
+  electronics: [
+    { name: 'Mobile Phone',    category: 'Mobiles',     unit: 'piece',  rate: 12000, costPrice: 11000, description: 'Smartphone handset' },
+    { name: 'Charger',         category: 'Accessories', unit: 'piece',  rate: 500,   costPrice: 380,   description: 'Charger / adapter' },
+    { name: 'Earphones',       category: 'Accessories', unit: 'piece',  rate: 600,   costPrice: 450,   description: 'Wired or wireless earphones' },
+    { name: 'Mobile Cover',    category: 'Accessories', unit: 'piece',  rate: 250,   costPrice: 150,   description: 'Protective cover / case' },
+    { name: 'Power Bank',      category: 'Accessories', unit: 'piece',  rate: 1500,  costPrice: 1200,  description: 'Portable power bank' },
+    { name: 'Home Appliance',  category: 'Appliances',  unit: 'piece',  rate: 5000,  costPrice: 4400,  description: 'Small home appliance' },
+    { name: 'Other electronics', category: 'Other',     unit: 'piece',  rate: 1000,  costPrice: 0,     description: 'Any other electronic item' },
+  ],
+  clothing: [
+    { name: 'Shirt',        category: 'Tops',        unit: 'piece', rate: 700,  costPrice: 500, description: 'Full-sleeve / half-sleeve shirt' },
+    { name: 'T-Shirt',      category: 'Tops',        unit: 'piece', rate: 450,  costPrice: 300, description: 'Cotton T-shirt' },
+    { name: 'Trousers',     category: 'Bottoms',     unit: 'piece', rate: 900,  costPrice: 650, description: 'Formal / casual trousers' },
+    { name: 'Jeans',        category: 'Bottoms',     unit: 'piece', rate: 1200, costPrice: 900, description: 'Denim jeans' },
+    { name: 'Saree',        category: 'Ethnic',      unit: 'piece', rate: 1500, costPrice: 1100, description: 'Saree' },
+    { name: 'Kurta',        category: 'Ethnic',      unit: 'piece', rate: 800,  costPrice: 600, description: 'Kurta / kurti' },
+    { name: 'Shoes',        category: 'Footwear',    unit: 'pair',  rate: 1400, costPrice: 1000, description: 'Footwear per pair' },
+    { name: 'Accessories',  category: 'Accessories', unit: 'piece', rate: 300,  costPrice: 200, description: 'Belt, cap, scarf, etc.' },
+  ],
+  hardware: [
+    { name: 'Cement',    category: 'Building Material', unit: 'bag',    rate: 400,  costPrice: 360, description: 'Cement per 50 kg bag' },
+    { name: 'Sand',      category: 'Building Material', unit: 'tonne',  rate: 2500, costPrice: 2000, description: 'Sand per tonne' },
+    { name: 'Bricks',    category: 'Building Material', unit: 'piece',  rate: 8,    costPrice: 6,   description: 'Brick per piece' },
+    { name: 'Paint',     category: 'Finishing',         unit: 'litre',  rate: 350,  costPrice: 290, description: 'Wall paint per litre' },
+    { name: 'Pipes',     category: 'Plumbing',          unit: 'piece',  rate: 250,  costPrice: 190, description: 'PVC / GI pipe' },
+    { name: 'Steel',     category: 'Building Material', unit: 'kg',     rate: 70,   costPrice: 62,  description: 'TMT steel per kilogram' },
+    { name: 'Tools',     category: 'Tools',             unit: 'piece',  rate: 500,  costPrice: 380, description: 'Hand tools' },
+    { name: 'Other hardware', category: 'Other',        unit: 'piece',  rate: 200,  costPrice: 0,   description: 'Any other hardware item' },
+  ],
+  dairy: [
+    { name: 'Milk',    category: 'Dairy', unit: 'litre',  rate: 60,  costPrice: 50,  description: 'Fresh milk per litre' },
+    { name: 'Curd',    category: 'Dairy', unit: 'kg',     rate: 80,  costPrice: 65,  description: 'Curd / dahi per kilogram' },
+    { name: 'Paneer',  category: 'Dairy', unit: 'kg',     rate: 400, costPrice: 340, description: 'Paneer per kilogram' },
+    { name: 'Ghee',    category: 'Dairy', unit: 'litre',  rate: 650, costPrice: 560, description: 'Ghee per litre' },
+    { name: 'Butter',  category: 'Dairy', unit: 'packet', rate: 60,  costPrice: 50,  description: 'Butter per packet' },
+    { name: 'Lassi',   category: 'Dairy', unit: 'bottle', rate: 40,  costPrice: 30,  description: 'Buttermilk / lassi' },
+    { name: 'Other dairy products', category: 'Other', unit: 'packet', rate: 50, costPrice: 0, description: 'Any other dairy item' },
+  ],
+  automobile: [
+    { name: 'Spare Part',     category: 'Spare Parts', unit: 'piece', rate: 800,  costPrice: 650,  description: 'Vehicle spare part' },
+    { name: 'Engine Oil',     category: 'Lubricants',  unit: 'litre', rate: 450,  costPrice: 380,  description: 'Engine oil per litre' },
+    { name: 'Tyre',           category: 'Tyres',       unit: 'piece', rate: 2500, costPrice: 2100, description: 'Tyre per piece' },
+    { name: 'Battery',        category: 'Electricals', unit: 'piece', rate: 4500, costPrice: 3900, description: 'Vehicle battery' },
+    { name: 'Repair Service', category: 'Labour',      unit: 'hour',  rate: 400,  costPrice: 0,    description: 'Repair / servicing labour' },
+    { name: 'Labour Charges', category: 'Labour',      unit: 'day',   rate: 600,  costPrice: 0,    description: 'Mechanic labour per day' },
+    { name: 'Other spares',   category: 'Other',       unit: 'piece', rate: 500,  costPrice: 0,    description: 'Any other spare part' },
+  ],
+  restaurant: [
+    { name: 'Veg Thali',    category: 'Main Course', unit: 'plate',    rate: 150, costPrice: 100, description: 'Full veg thali' },
+    { name: 'Roti',         category: 'Breads',      unit: 'piece',    rate: 12,  costPrice: 7,   description: 'Chapati / roti' },
+    { name: 'Rice Plate',   category: 'Main Course', unit: 'plate',    rate: 120, costPrice: 80,  description: 'Rice plate' },
+    { name: 'Curry',        category: 'Main Course', unit: 'plate',    rate: 180, costPrice: 120, description: 'Curry / sabzi' },
+    { name: 'Tea',          category: 'Beverages',   unit: 'glass',    rate: 20,  costPrice: 10,  description: 'Tea per glass' },
+    { name: 'Cold Drink',   category: 'Beverages',   unit: 'bottle',   rate: 40,  costPrice: 30,  description: 'Chilled beverage' },
+    { name: 'Combo Meal',   category: 'Combos',      unit: 'plate',    rate: 250, costPrice: 170, description: 'Combo meal' },
+    { name: 'Other item',   category: 'Other',       unit: 'piece',    rate: 50,  costPrice: 0,   description: 'Any other food item' },
+  ],
+};
+
+/**
+ * Default EQUIPMENT catalogue, seeded into the separate `Equipment` collection.
+ *
+ * Equipment is a different model from Service (products): a tractor bill line
+ * references an `Equipment` document, not a product. Without this catalogue a
+ * brand-new tractor business had an empty billing dropdown because nothing ever
+ * created an Equipment record — only the (unrelated) Service catalogue was
+ * seeded. Kept equal to the equipment-flavoured defaults in
+ * DEFAULT_ITEMS_BY_TYPE.tractor_business so the two stay consistent.
+ *
+ *   name             — display name (also the per-business uniqueness key)
+ *   type             — machine class (Tractor, Rotavator, …)
+ *   hourlyRate       — rate per working hour (0 = not set)
+ *   fixedServiceRate — flat charge for a fixed-price job (0 = not set)
+ *   description      — optional note
+ */
+const DEFAULT_EQUIPMENT_BY_TYPE = {
+  tractor_business: [
+    { name: 'Tractor',    type: 'Tractor',    hourlyRate: 700,  fixedServiceRate: 0,    description: 'Tractor on hourly rental' },
+    { name: 'Rotavator',  type: 'Rotavator',  hourlyRate: 800,  fixedServiceRate: 0,    description: 'Rotavator soil preparation' },
+    { name: 'Cultivator', type: 'Cultivator', hourlyRate: 600,  fixedServiceRate: 0,    description: 'Cultivator ploughing service' },
+    { name: 'Plough',     type: 'Plough',     hourlyRate: 500,  fixedServiceRate: 0,    description: 'Ploughing service' },
+    { name: 'Harvester',  type: 'Harvester',  hourlyRate: 1200, fixedServiceRate: 0,    description: 'Harvesting service' },
+    { name: 'Seed Drill', type: 'Seed Drill', hourlyRate: 650,  fixedServiceRate: 0,    description: 'Seed drilling / sowing' },
+    { name: 'Trolley',    type: 'Trolley',    hourlyRate: 0,    fixedServiceRate: 1500, description: 'Trolley / transportation per trip' },
+    { name: 'Thresher',   type: 'Thresher',   hourlyRate: 900,  fixedServiceRate: 0,    description: 'Threshing service' },
+  ],
+};
+
 /** Resolve a business type from a category (with a safe fallback). */
 const deriveBusinessType = (category) => CATEGORY_TO_TYPE[category] || DEFAULT_BUSINESS_TYPE;
 
-/** The default item catalogue for a business type (never returns undefined). */
-const defaultItemsForType = (businessType) =>
-  DEFAULT_ITEMS_BY_TYPE[businessType] || DEFAULT_ITEMS_BY_TYPE[DEFAULT_BUSINESS_TYPE];
+/**
+ * The default item catalogue for a business, resolved category-first then by
+ * type. Never returns undefined.
+ */
+const defaultItemsForType = (businessType, category) =>
+  (category && DEFAULT_ITEMS_BY_CATEGORY[category]) ||
+  DEFAULT_ITEMS_BY_TYPE[businessType] ||
+  DEFAULT_ITEMS_BY_TYPE[DEFAULT_BUSINESS_TYPE];
+
+/** The default EQUIPMENT catalogue for a business type (never returns undefined). */
+const defaultEquipmentForType = (businessType) =>
+  DEFAULT_EQUIPMENT_BY_TYPE[businessType] || [];
 
 /** Resolve the shop/tractor "kind" for a business type. */
 const businessTypeKind = (businessType) =>
@@ -243,7 +359,10 @@ module.exports = {
   MODULES_BY_TYPE,
   TERMINOLOGY_BY_TYPE,
   DEFAULT_ITEMS_BY_TYPE,
+  DEFAULT_ITEMS_BY_CATEGORY,
+  DEFAULT_EQUIPMENT_BY_TYPE,
   defaultItemsForType,
+  defaultEquipmentForType,
   deriveBusinessType,
   businessTypeKind,
   billTypeForBusinessType,

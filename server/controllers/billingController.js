@@ -5,10 +5,12 @@ const Service     = require('../models/Service');
 const Transaction = require('../models/Transaction');
 const { BILLING_UNITS }                            = require('../models/Service');
 const { BILL_PAYMENT_STATUSES, BILL_PAYMENT_METHODS } = require('../models/Bill');
+const Customer    = require('../models/Customer');
 const inventoryService = require('../services/inventoryService');
 const billService = require('../services/billService');
 const { businessFilter } = require('../middleware/businessScope');
 const { billTypeForBusinessType } = require('../config/businessModules');
+const { istStartOfDay, istEndOfDay } = require('../utils/analyticsDate');
 
 // ─── Shared helpers ────────────────────────────────────────────────────────
 
@@ -21,6 +23,8 @@ const checkDB = (res) => {
 };
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const assertServiceOwner = async (serviceId, userId, res, scope = {}) => {
   if (!mongoose.Types.ObjectId.isValid(serviceId)) {
@@ -241,7 +245,7 @@ const createBill = async (req, res) => {
 const getBills = async (req, res) => {
   try {
     if (!checkDB(res)) return;
-    const { customerId, paymentStatus, status, billType, page = 1, limit = 20 } = req.query;
+    const { customerId, paymentStatus, status, billType, search, from, to, page = 1, limit = 20 } = req.query;
     const filter = { owner: req.user._id, ...businessFilter(req) };
     if (customerId) {
       if (!mongoose.Types.ObjectId.isValid(customerId)) return res.status(400).json({ success: false, message: 'Invalid customer ID.' });
@@ -252,6 +256,31 @@ const getBills = async (req, res) => {
     else if (req.businessType) filter.billType = billTypeForBusinessType(req.businessType);
     if (paymentStatus && BILL_PAYMENT_STATUSES.includes(paymentStatus)) filter.paymentStatus = paymentStatus;
     if (status === 'active' || status === 'cancelled') filter.status = status;
+
+    // Date range — calendar days are resolved in IST, like the rest of KhataAI,
+    // so "1 Dec to 15 Dec" means those IST days inclusive.
+    if (from || to) {
+      const range = {};
+      if (from && !Number.isNaN(new Date(from).getTime())) range.$gte = istStartOfDay(from);
+      if (to && !Number.isNaN(new Date(to).getTime())) range.$lte = istEndOfDay(to);
+      if (Object.keys(range).length) filter.billDate = range;
+    }
+
+    // Free-text search across the invoice number and the customer name. Names are
+    // resolved to customer ids WITHIN this business first, so a search can never
+    // surface (or even hint at) another business's customer.
+    const searchTerm = typeof search === 'string' ? search.trim().slice(0, 60) : '';
+    if (searchTerm) {
+      const rx = new RegExp(escapeRegex(searchTerm), 'i');
+      const matchingCustomers = await Customer.find({ owner: req.user._id, ...businessFilter(req), name: rx })
+        .select('_id')
+        .limit(200)
+        .lean();
+      filter.$or = [
+        { invoiceNumber: rx },
+        { customer: { $in: matchingCustomers.map((c) => c._id) } },
+      ];
+    }
 
     const pageNum  = Math.max(1, parseInt(page, 10));
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10)));

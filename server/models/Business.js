@@ -21,6 +21,12 @@ const BUSINESS_CATEGORIES = [
   'equipment_rental',
   'general_store',
   'agricultural_chemicals',
+  'electronics',
+  'clothing',
+  'hardware',
+  'dairy',
+  'automobile',
+  'restaurant',
   'other',
 ];
 
@@ -33,6 +39,12 @@ const CATEGORY_ICONS = {
   equipment_rental:       '⚙️',
   general_store:          '🛒',
   agricultural_chemicals: '🌿',
+  electronics:            '📱',
+  clothing:               '👕',
+  hardware:               '🧱',
+  dairy:                  '🥛',
+  automobile:             '🛠️',
+  restaurant:             '🍽️',
   other:                  '💼',
 };
 

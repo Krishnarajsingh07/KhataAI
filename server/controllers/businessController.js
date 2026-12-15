@@ -2,6 +2,7 @@
 const mongoose = require('mongoose');
 const Business  = require('../models/Business');
 const Service   = require('../models/Service');
+const Equipment = require('../models/Equipment');
 const { BUSINESS_CATEGORIES, CATEGORY_ICONS } = require('../models/Business');
 const {
   BUSINESS_TYPES,
@@ -89,12 +90,22 @@ const createBusiness = async (req, res) => {
     // Idempotent (upsert on owner+business+name) so refreshing or re-running
     // never creates duplicates.
     let seededServicesCount = 0;
+    let seededEquipmentCount = 0;
     if (seedTemplate) {
       const { inserted } = await Service.seedDefaultsForBusiness({
         owner:    req.user._id,
         business,
       });
       seededServicesCount = inserted;
+
+      // Tractor / machinery businesses ALSO need real Equipment records — the
+      // tractor bill line references an Equipment document, not a product, so
+      // without this the billing dropdown had nothing to show.
+      const { inserted: equipmentInserted } = await Equipment.seedDefaultsForBusiness({
+        owner:    req.user._id,
+        business,
+      });
+      seededEquipmentCount = equipmentInserted;
     }
 
     return res.status(201).json({
@@ -102,6 +113,7 @@ const createBusiness = async (req, res) => {
       message: 'Business created successfully.',
       business,
       seededServicesCount,
+      seededEquipmentCount,
       icon: CATEGORY_ICONS[category] || '💼',
     });
   } catch (err) {
@@ -209,6 +221,12 @@ const getMeta = async (req, res) => {
     equipment_rental:       'Equipment Rental',
     general_store:          'General Store',
     agricultural_chemicals: 'Kheti Ki Dawa',
+    electronics:            'Electronics Shop',
+    clothing:               'Clothing Shop',
+    hardware:               'Hardware & Building Material',
+    dairy:                  'Dairy & Milk',
+    automobile:             'Automobile / Repair',
+    restaurant:             'Restaurant / Food',
     other:                  'Other',
   };
 
@@ -224,7 +242,7 @@ const getMeta = async (req, res) => {
       label:        labels[c],
       icon:         CATEGORY_ICONS[c],
       // The catalogue actually seeded for a business of this category.
-      template:     defaultItemsForType(deriveBusinessType(c)),
+      template:     defaultItemsForType(deriveBusinessType(c), c),
       businessType: deriveBusinessType(c),
     })),
     // The full business-type → { modules, terminology, kind, billType } map.

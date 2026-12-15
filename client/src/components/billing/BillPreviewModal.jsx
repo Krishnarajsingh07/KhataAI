@@ -313,6 +313,18 @@ export default function BillPreviewModal({ bill, onClose, autoPrint = false }) {
                 <span style={{ color: '#78716C' }}>Subtotal</span>
                 <span style={{ color: '#1A1A1A', fontWeight: 600 }}>{fmtINR(bill.totalAmount)}</span>
               </div>
+              {bill.additionalCharges > 0 && (
+                <div className="flex justify-between text-[13.5px]">
+                  <span style={{ color: '#78716C' }}>Other Charges</span>
+                  <span style={{ color: '#1A1A1A', fontWeight: 600 }}>{fmtINR(bill.additionalCharges)}</span>
+                </div>
+              )}
+              {bill.taxAmount > 0 && (
+                <div className="flex justify-between text-[13.5px]">
+                  <span style={{ color: '#78716C' }}>Tax</span>
+                  <span style={{ color: '#1A1A1A', fontWeight: 600 }}>{fmtINR(bill.taxAmount)}</span>
+                </div>
+              )}
               {bill.discountAmount > 0 && (
                 <div className="flex justify-between text-[13.5px]">
                   <span style={{ color: '#78716C' }}>Discount</span>

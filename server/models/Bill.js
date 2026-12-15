@@ -83,6 +83,12 @@ const billSchema = new mongoose.Schema(
     },
     totalAmount:    { type: Number, required: true, min: [0.01, 'Total must be > 0'] },
     discountAmount: { type: Number, default: 0, min: [0, 'Discount cannot be negative'] },
+    // Extra charges (transport, labour, packing…) and tax are OPTIONAL and
+    // default to 0, so every bill created before these fields existed still
+    // reads back with the same grand total it was saved with.
+    //   grandTotal = totalAmount + additionalCharges + taxAmount - discountAmount
+    additionalCharges: { type: Number, default: 0, min: [0, 'Additional charges cannot be negative'] },
+    taxAmount:         { type: Number, default: 0, min: [0, 'Tax cannot be negative'] },
     grandTotal:     { type: Number, required: true, min: [0, 'Grand total cannot be negative'] },
     paidAmount:     { type: Number, required: true, default: 0, min: [0, 'Paid amount cannot be negative'] },
     pendingAmount:  { type: Number, required: true, default: 0, min: [0, 'Pending amount cannot be negative'] },

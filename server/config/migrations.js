@@ -22,6 +22,7 @@ const Business = require('../models/Business');
 const Bill = require('../models/Bill');
 const Customer = require('../models/Customer');
 const Service = require('../models/Service');
+const Equipment = require('../models/Equipment');
 const Transaction = require('../models/Transaction');
 const Reminder = require('../models/Reminder');
 const { deriveBusinessType, billTypeForBusinessType } = require('./businessModules');
@@ -247,6 +248,28 @@ const seedDefaultItemsForBusinesses = async () => {
 };
 
 /**
+ * 6. Seed the default EQUIPMENT catalogue for every existing tractor business.
+ *
+ * Businesses created before the Equipment seeder existed have an empty
+ * `Equipment` collection even though their billing UI expects one item per
+ * machine — the original empty-dropdown bug. Purely additive and idempotent
+ * (matched on owner+business+name), so user edits and deletions are preserved.
+ */
+const seedDefaultEquipmentForBusinesses = async () => {
+  const businesses = await Business.find().select('owner businessType category').lean();
+  let inserted = 0;
+  for (const business of businesses) {
+    if (!business.owner) continue; // orphaned record — leave untouched
+    const { inserted: n } = await Equipment.seedDefaultsForBusiness({
+      owner: business.owner,
+      business,
+    });
+    inserted += n;
+  }
+  return inserted;
+};
+
+/**
  * Runs all business-isolation migrations. Never throws — a migration failure
  * must not stop the server from starting.
  */
@@ -258,6 +281,7 @@ const runMigrations = async () => {
     ['transactionBusiness', backfillTransactionBusiness],
     ['customerBusiness', backfillCustomerBusiness],
     ['defaultItems', seedDefaultItemsForBusinesses],
+    ['defaultEquipment', seedDefaultEquipmentForBusinesses],
   ];
   for (const [name, fn] of steps) {
     try {
@@ -278,4 +302,5 @@ module.exports = {
   backfillTransactionBusiness,
   backfillCustomerBusiness,
   seedDefaultItemsForBusinesses,
+  seedDefaultEquipmentForBusinesses,
 };

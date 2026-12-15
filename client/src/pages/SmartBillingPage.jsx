@@ -1,10 +1,13 @@
 import {
+  AlertCircle,
   Edit3,
   Eye,
   FileText,
   IndianRupee,
   Loader2,
   Plus,
+  RotateCcw,
+  Search,
   Settings2,
   Trash2,
   TrendingDown,
@@ -21,6 +24,7 @@ import ServiceFormModal    from '../components/billing/ServiceFormModal';
 import Toast               from '../components/ui/Toast';
 import DashboardLayout     from '../layouts/DashboardLayout';
 import billingService      from '../services/billingService';
+import apiErrorMessage     from '../utils/apiErrorMessage';
 import { unitDisplayLabel } from '../components/billing/serviceUnits';
 import { useBusiness }      from '../context/business-context';
 
@@ -70,6 +74,16 @@ export default function SmartBillingPage() {
   const [services, setServices] = useState([]);
   const [bills,    setBills]    = useState([]);
   const [loading,  setLoading]  = useState(true);
+  // A failed request must never look like "no data" — the real reason is shown.
+  const [loadError,    setLoadError]    = useState('');
+  const [catalogueError, setCatalogueError] = useState('');
+
+  // Filters (Phase 9) — all resolved server-side, scoped to the active business.
+  const [search,   setSearch]   = useState('');
+  const [statusF,  setStatusF]  = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate,   setToDate]   = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const [showServiceModal, setShowServiceModal] = useState(false);
   const [editService,      setEditService]      = useState(null);
@@ -85,26 +99,57 @@ export default function SmartBillingPage() {
 
   const refresh = useCallback(() => setTick((n) => n + 1), []);
 
+  // Debounce the search box so typing does not fire a request per keystroke.
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(id);
+  }, [search]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
-      try {
-        const [sumRes, svcRes, billRes] = await Promise.all([
-          billingService.getBillsSummary().catch(() => ({ data: { summary: {} } })),
-          billingService.getServices().catch(() => ({ data: { services: [] } })),
-          billingService.getBills({ limit: 50 }).catch(() => ({ data: { bills: [] } })),
-        ]);
-        if (cancelled) return;
-        setSummary(sumRes.data?.summary || {});
-        setServices(svcRes.data?.services || []);
-        setBills(billRes.data?.bills || []);
-      } finally {
-        if (!cancelled) setLoading(false);
+
+      const billParams = { limit: 50 };
+      if (debouncedSearch) billParams.search = debouncedSearch;
+      if (statusF)  billParams.paymentStatus = statusF;
+      if (fromDate) billParams.from = fromDate;
+      if (toDate)   billParams.to   = toDate;
+
+      const [sumRes, svcRes, billRes] = await Promise.allSettled([
+        billingService.getBillsSummary(),
+        billingService.getServices(),
+        billingService.getBills(billParams),
+      ]);
+      if (cancelled) return;
+
+      const failures = [];
+
+      if (sumRes.status === 'fulfilled') setSummary(sumRes.value.data?.summary || {});
+      else failures.push(apiErrorMessage(sumRes.reason, 'Could not load the billing summary.'));
+
+      if (svcRes.status === 'fulfilled') {
+        setServices(svcRes.value.data?.services || []);
+        setCatalogueError('');
+      } else {
+        setServices([]);
+        setCatalogueError(apiErrorMessage(svcRes.reason, 'Could not load your catalogue.'));
       }
+
+      if (billRes.status === 'fulfilled') setBills(billRes.value.data?.bills || []);
+      else {
+        setBills([]);
+        failures.push(apiErrorMessage(billRes.reason, 'Could not load bills.'));
+      }
+
+      setLoadError(failures[0] || '');
+      setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [tick, version, activeBusinessId]);
+  }, [tick, version, activeBusinessId, debouncedSearch, statusF, fromDate, toDate]);
+
+  const hasFilters = Boolean(search || statusF || fromDate || toDate);
+  const clearFilters = () => { setSearch(''); setStatusF(''); setFromDate(''); setToDate(''); };
 
   // ── Service handlers ────────────────────────────────────────────────────
   const handleServiceSaved = () => {
@@ -190,13 +235,97 @@ export default function SmartBillingPage() {
             <Loader2 size={26} className="animate-spin" style={{ color: '#047857' }} />
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <SummaryCard icon={FileText}    label="Total Bills"      value={summary.totalBills || 0}        iconBg="#ECFDF5" iconColor="#047857" accent="linear-gradient(90deg,#047857,#D1FAE5)" />
-            <SummaryCard icon={IndianRupee} label={isTractor ? 'Total Tractor Billing' : 'Total Sales'} value={fmtINR(summary.totalRevenue)}   iconBg="#FEF9EE" iconColor="#D4A574" accent="linear-gradient(90deg,#D4A574,#F3E5D3)" />
-            <SummaryCard icon={TrendingUp}  label="Collected"        value={fmtINR(summary.totalCollected)} iconBg="#DBEAFE" iconColor="#3B82F6" accent="linear-gradient(90deg,#3B82F6,#DBEAFE)" />
-            <SummaryCard icon={TrendingDown}label="Pending"          value={fmtINR(summary.totalPending)}   iconBg="#FFF7ED" iconColor="#F97316" accent="linear-gradient(90deg,#F97316,#FFF7ED)" />
-          </div>
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+              <SummaryCard icon={FileText}    label="Total Bills"      value={summary.totalBills || 0}        iconBg="#ECFDF5" iconColor="#047857" accent="linear-gradient(90deg,#047857,#D1FAE5)" />
+              <SummaryCard icon={IndianRupee} label={isTractor ? 'Total Tractor Billing' : 'Total Sales'} value={fmtINR(summary.totalRevenue)}   iconBg="#FEF9EE" iconColor="#D4A574" accent="linear-gradient(90deg,#D4A574,#F3E5D3)" />
+              <SummaryCard icon={TrendingUp}  label="Collected"        value={fmtINR(summary.totalCollected)} iconBg="#DBEAFE" iconColor="#3B82F6" accent="linear-gradient(90deg,#3B82F6,#DBEAFE)" />
+              <SummaryCard icon={TrendingDown}label="Pending"          value={fmtINR(summary.totalPending)}   iconBg="#FFF7ED" iconColor="#F97316" accent="linear-gradient(90deg,#F97316,#FFF7ED)" />
+            </div>
+
+            {/* Invoice status breakdown — clicking a chip filters the list below. */}
+            <div className="flex flex-wrap items-center gap-2 mb-5">
+              {[
+                { key: 'paid',    label: 'Paid Invoices',     count: summary.paidCount    || 0, tone: STATUS_BADGE.paid },
+                { key: 'partial', label: 'Partially Paid',    count: summary.partialCount || 0, tone: STATUS_BADGE.partial },
+                { key: 'unpaid',  label: 'Unpaid Invoices',   count: summary.unpaidCount  || 0, tone: STATUS_BADGE.unpaid },
+              ].map((c) => {
+                const active = statusF === c.key;
+                return (
+                  <button key={c.key} type="button"
+                    onClick={() => setStatusF(active ? '' : c.key)}
+                    className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold transition"
+                    style={{
+                      background: c.tone.bg,
+                      color: c.tone.color,
+                      border: `1px solid ${active ? c.tone.color : 'transparent'}`,
+                    }}>
+                    {c.label}
+                    <span className="px-1.5 py-0.5 rounded-md text-[11.5px] font-bold" style={{ background: 'rgba(255,255,255,0.7)' }}>{c.count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
         )}
+
+        {/* Billing overview — filters + error state */}
+        <div className="bg-white rounded-2xl px-5 py-4 mb-5" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
+          <div className="flex flex-col lg:flex-row lg:items-end gap-3">
+            <div className="flex-1 min-w-0">
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>Search</label>
+              <div className="relative">
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#A8A29E' }} />
+                <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Invoice number or customer name"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl text-[13px] outline-none"
+                  style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }} />
+              </div>
+            </div>
+
+            <div className="w-full lg:w-40">
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>Payment status</label>
+              <select value={statusF} onChange={(e) => setStatusF(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl text-[13px] outline-none"
+                style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }}>
+                <option value="">All</option>
+                <option value="paid">Paid</option>
+                <option value="partial">Partial</option>
+                <option value="unpaid">Unpaid</option>
+              </select>
+            </div>
+
+            <div className="w-full lg:w-40">
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>From</label>
+              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl text-[13px] outline-none"
+                style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }} />
+            </div>
+
+            <div className="w-full lg:w-40">
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>To</label>
+              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl text-[13px] outline-none"
+                style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }} />
+            </div>
+
+            {hasFilters && (
+              <button type="button" onClick={clearFilters}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition"
+                style={{ background: '#F5F5F3', color: '#57534E' }}>
+                <RotateCcw size={14} />Clear
+              </button>
+            )}
+          </div>
+
+          {loadError && (
+            <div className="mt-3 flex items-start gap-2 px-3.5 py-2.5 rounded-xl"
+              style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
+              <AlertCircle size={15} className="mt-0.5 flex-shrink-0" style={{ color: '#DC2626' }} />
+              <p className="text-[12.5px]" style={{ color: '#991B1B' }}>{loadError}</p>
+            </div>
+          )}
+        </div>
 
         {/* Two-column layout */}
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
@@ -218,7 +347,23 @@ export default function SmartBillingPage() {
                 </button>
               </div>
 
-              {services.length === 0 ? (
+              {catalogueError ? (
+                <div className="px-5 py-6">
+                  <div className="flex items-start gap-2 px-3.5 py-3 rounded-xl"
+                    style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
+                    <AlertCircle size={15} className="mt-0.5 flex-shrink-0" style={{ color: '#DC2626' }} />
+                    <div className="min-w-0">
+                      <p className="text-[12.5px] font-semibold mb-1" style={{ color: '#991B1B' }}>Could not load your catalogue</p>
+                      <p className="text-[12.5px]" style={{ color: '#991B1B' }}>{catalogueError}</p>
+                      <button type="button" onClick={refresh}
+                        className="mt-2.5 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold transition"
+                        style={{ background: 'white', color: '#DC2626', border: '1px solid #FECACA' }}>
+                        <RotateCcw size={13} />Retry
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : services.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center px-5">
                   <Settings2 size={28} style={{ color: '#A8A29E' }} strokeWidth={1.5} className="mb-3" />
                   <p className="text-[14px] font-semibold mb-1" style={{ color: '#57534E' }}>No {catalogueTitle.toLowerCase()} yet</p>
@@ -282,13 +427,27 @@ export default function SmartBillingPage() {
               {bills.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center px-6">
                   <FileText size={28} style={{ color: '#A8A29E' }} strokeWidth={1.5} className="mb-3" />
-                  <p className="text-[14px] font-semibold mb-1.5" style={{ color: '#57534E' }}>No bills yet</p>
-                  <p className="text-[12.5px] mb-5 max-w-xs" style={{ color: '#A8A29E' }}>Create your first bill to generate a professional invoice.</p>
-                  <button type="button" onClick={() => navigate('/billing/create')}
-                    className="flex items-center gap-2 px-5 py-2.5 text-white font-semibold text-[13.5px] rounded-xl transition"
-                    style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}>
-                    <Plus size={15} />Create First Bill
-                  </button>
+                  <p className="text-[14px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+                    {hasFilters ? 'No bills match these filters' : 'No bills yet'}
+                  </p>
+                  <p className="text-[12.5px] mb-5 max-w-xs" style={{ color: '#A8A29E' }}>
+                    {hasFilters
+                      ? 'Try a different search, status or date range.'
+                      : 'Create your first bill to generate a professional invoice.'}
+                  </p>
+                  {hasFilters ? (
+                    <button type="button" onClick={clearFilters}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13.5px] font-semibold transition"
+                      style={{ background: '#F5F5F3', color: '#57534E' }}>
+                      <RotateCcw size={15} />Clear Filters
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => navigate('/billing/create')}
+                      className="flex items-center gap-2 px-5 py-2.5 text-white font-semibold text-[13.5px] rounded-xl transition"
+                      style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}>
+                      <Plus size={15} />Create First Bill
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="overflow-x-auto">

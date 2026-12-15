@@ -1,5 +1,6 @@
 'use strict';
 const mongoose = require('mongoose');
+const { defaultEquipmentForType, deriveBusinessType } = require('../config/businessModules');
 
 /**
  * Equipment — an independent master record for tractor / machinery businesses.
@@ -76,5 +77,60 @@ equipmentSchema.index({ owner: 1, business: 1, name: 1 }, { unique: true });
 equipmentSchema.index({ owner: 1, business: 1, status: 1 });
 equipmentSchema.index({ owner: 1, business: 1, createdAt: -1 });
 
-module.exports = mongoose.model('Equipment', equipmentSchema);
-module.exports.EQUIPMENT_STATUSES = EQUIPMENT_STATUSES;
+/**
+ * Idempotently seeds the business-type default EQUIPMENT catalogue for one
+ * business.
+ *
+ * Equipment is deliberately a separate collection from the shop product
+ * catalogue, and creating a business previously seeded only products — so a
+ * tractor business had zero equipment and its billing dropdown came up empty.
+ * This seeder fills that gap without any manual setup.
+ *
+ * Uses an upsert keyed on (owner, business, name), so it never creates
+ * duplicates when the server restarts, a page is refreshed or a business is
+ * switched — and never overwrites equipment the user has since edited,
+ * re-priced or disabled.
+ */
+const Equipment = mongoose.model('Equipment', equipmentSchema);
+
+Equipment.seedDefaultsForBusiness = async ({ owner, business }) => {
+  const businessId = business?._id || business;
+  const businessType = business?.businessType || deriveBusinessType(business?.category);
+  const catalogue = defaultEquipmentForType(businessType);
+  if (!owner || !businessId || !catalogue.length) return { inserted: 0, skipped: 0 };
+
+  const ops = catalogue.map((item) => ({
+    updateOne: {
+      filter: { owner, business: businessId, name: item.name },
+      update: {
+        $setOnInsert: {
+          owner,
+          business: businessId,
+          name: item.name,
+          type: item.type || '',
+          registrationNumber: '',
+          hourlyRate: item.hourlyRate || 0,
+          fixedServiceRate: item.fixedServiceRate || 0,
+          status: 'available',
+          notes: item.description || '',
+          isActive: true,
+        },
+      },
+      upsert: true,
+    },
+  }));
+
+  try {
+    const result = await Equipment.bulkWrite(ops, { ordered: false });
+    const inserted = result.upsertedCount || 0;
+    return { inserted, skipped: catalogue.length - inserted };
+  } catch (err) {
+    // Seeding is best-effort — a failure must never block business creation.
+    console.error('Equipment.seedDefaultsForBusiness:', err.message);
+    return { inserted: 0, skipped: catalogue.length };
+  }
+};
+
+Equipment.EQUIPMENT_STATUSES = EQUIPMENT_STATUSES;
+
+module.exports = Equipment;

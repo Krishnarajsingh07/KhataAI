@@ -19,6 +19,12 @@ const CATEGORIES = [
   { value: 'equipment_rental',       label: 'Equipment Rental',           icon: '⚙️', desc: 'Machine Rental, Operator Charges' },
   { value: 'general_store',          label: 'General Store',              icon: '🛒', desc: 'Grocery, Household, Stationery' },
   { value: 'agricultural_chemicals', label: 'Kheti Ki Dawa',              icon: '🌿', desc: 'Weedicides, Pesticides, Fungicides, Seeds' },
+  { value: 'electronics',            label: 'Electronics Shop',           icon: '📱', desc: 'Mobiles, Chargers, Earphones, Appliances' },
+  { value: 'clothing',               label: 'Clothing Shop',              icon: '👕', desc: 'Shirts, T-Shirts, Trousers, Jeans, Shoes' },
+  { value: 'hardware',               label: 'Hardware / Building',        icon: '🧱', desc: 'Cement, Sand, Bricks, Paint, Pipes, Steel' },
+  { value: 'dairy',                  label: 'Dairy / Milk',               icon: '🥛', desc: 'Milk, Curd, Paneer, Ghee, Butter' },
+  { value: 'automobile',             label: 'Automobile / Repair',        icon: '🛠️', desc: 'Spare Parts, Engine Oil, Tyres, Labour' },
+  { value: 'restaurant',             label: 'Restaurant / Food',          icon: '🍽️', desc: 'Food Items, Beverages, Combos' },
   { value: 'other',                  label: 'Other / Custom Business',    icon: '💼', desc: 'Create your own services and products' },
 ];
 
