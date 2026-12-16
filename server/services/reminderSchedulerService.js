@@ -362,9 +362,15 @@ const runOwnerReminderAutomation = async (
  * Reminder delivery statistics for the owner dashboard.
  * Honest: counts only what the Reminder documents actually record.
  */
-const getOwnerDeliveryStats = async (ownerId) => {
+const getOwnerDeliveryStats = async (ownerId, scope = {}) => {
+  const match = { owner: new mongoose.Types.ObjectId(ownerId) };
+  let scopedCustomerIds = null;
+  if (scope.business) {
+    scopedCustomerIds = await Customer.find({ owner: ownerId, ...scope }).distinct('_id');
+    match.customer = { $in: scopedCustomerIds };
+  }
   const rows = await Reminder.aggregate([
-    { $match: { owner: new mongoose.Types.ObjectId(ownerId) } },
+    { $match: match },
     {
       $group: {
         _id: { channel: '$channel', deliveryStatus: '$deliveryStatus', status: '$status' },
@@ -413,13 +419,17 @@ const getOwnerDeliveryStats = async (ownerId) => {
   }
 
   const ist = getISTNowParts();
-  const sentToday = await Reminder.countDocuments({
+  const todayBase = {
     owner: ownerId,
+    ...(scopedCustomerIds ? { customer: { $in: scopedCustomerIds } } : {}),
+  };
+  const sentToday = await Reminder.countDocuments({
+    ...todayBase,
     deliveryStatus: 'sent',
     sentAt: { $gte: ist.startOfTodayIST, $lte: ist.endOfTodayIST },
   });
   const failedToday = await Reminder.countDocuments({
-    owner: ownerId,
+    ...todayBase,
     deliveryStatus: 'failed',
     updatedAt: { $gte: ist.startOfTodayIST, $lte: ist.endOfTodayIST },
   });
@@ -447,9 +457,14 @@ const promisePayload = (p) => ({
  * "Missed" is derived (open promise whose promised date has passed) so no
  * data migration is required.
  */
-const getPromiseOverview = async (ownerId) => {
+const getPromiseOverview = async (ownerId, scope = {}) => {
   const ist = getISTNowParts();
-  const promises = await PaymentPromise.find({ userId: ownerId })
+  const query = { userId: ownerId };
+  if (scope.business) {
+    const scopedCustomerIds = await Customer.find({ owner: ownerId, ...scope }).distinct('_id');
+    query.customerId = { $in: scopedCustomerIds };
+  }
+  const promises = await PaymentPromise.find(query)
     .populate('customerId', 'name phone')
     .sort({ promisedDate: 1 })
     .lean();
@@ -493,17 +508,19 @@ const getPromiseOverview = async (ownerId) => {
 };
 
 /** Successful collections (actual payment transactions) — today and month-to-date. */
-const getCollectionOverview = async (ownerId) => {
+const getCollectionOverview = async (ownerId, scope = {}) => {
   const ist = getISTNowParts();
   const monthStart = new Date(
     Date.UTC(ist.year, ist.month - 1, 1, 0, 0, 0, 0) - IST_OFFSET_MS
   );
+  const bizScope = scope.business ? { business: scope.business } : {};
 
   const [todayAgg, monthAgg] = await Promise.all([
     Transaction.aggregate([
       {
         $match: {
           owner: new mongoose.Types.ObjectId(ownerId),
+          ...bizScope,
           type: 'payment',
           transactionDate: { $gte: ist.startOfTodayIST, $lte: ist.endOfTodayIST },
         },
@@ -514,6 +531,7 @@ const getCollectionOverview = async (ownerId) => {
       {
         $match: {
           owner: new mongoose.Types.ObjectId(ownerId),
+          ...bizScope,
           type: 'payment',
           transactionDate: { $gte: monthStart, $lte: ist.endOfTodayIST },
         },

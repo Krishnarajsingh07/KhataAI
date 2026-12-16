@@ -5,6 +5,7 @@ const { TRANSACTION_TYPES, PAYMENT_METHODS } = require('../models/Transaction');
 const { businessFilter } = require('../middleware/businessScope');
 const { createPaymentReceivedNotification } = require('../services/notificationService');
 const { reconcileCustomerRemindersAfterBalanceChange } = require('../services/reminderService');
+const { DAY_MS, istStartOfDay, istEndOfDay } = require('../utils/analyticsDate');
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -184,31 +185,37 @@ const SORT_MAP = {
   amount_low: { amount: 1, transactionDate: -1 },
 };
 
+const parseDateBoundary = (value, endOfDay = false) => {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const dt = new Date(`${raw}T00:00:00+05:30`);
+    return Number.isNaN(dt.getTime()) ? null : endOfDay ? istEndOfDay(dt) : istStartOfDay(dt);
+  }
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return null;
+  return endOfDay ? istEndOfDay(dt) : istStartOfDay(dt);
+};
+
 const buildDateCondition = ({ startDate, endDate, dateRange }) => {
   const range = {};
   if (startDate) {
-    const s = new Date(startDate);
-    if (!Number.isNaN(s.getTime())) {
-      s.setHours(0, 0, 0, 0);
-      range.$gte = s;
-    }
+    const s = parseDateBoundary(startDate, false);
+    if (s) range.$gte = s;
   }
   if (endDate) {
-    const e = new Date(endDate);
-    if (!Number.isNaN(e.getTime())) {
-      e.setHours(23, 59, 59, 999);
-      range.$lte = e;
-    }
+    const e = parseDateBoundary(endDate, true);
+    if (e) range.$lte = e;
   }
   if (!startDate && !endDate && dateRange && dateRange !== 'all') {
+    const now = new Date();
     if (dateRange === 'today') {
-      const startOfToday = new Date();
-      startOfToday.setHours(0, 0, 0, 0);
-      range.$gte = startOfToday;
+      range.$gte = istStartOfDay(now);
+      range.$lte = istEndOfDay(now);
     } else if (dateRange === '7d') {
-      range.$gte = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      range.$gte = istStartOfDay(new Date(now.getTime() - 6 * DAY_MS));
     } else if (dateRange === '30d') {
-      range.$gte = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      range.$gte = istStartOfDay(new Date(now.getTime() - 29 * DAY_MS));
     }
   }
   return Object.keys(range).length > 0 ? range : null;
@@ -614,4 +621,5 @@ module.exports = {
   getTransactionById,
   updateTransaction,
   deleteTransaction,
+  buildDateCondition,
 };

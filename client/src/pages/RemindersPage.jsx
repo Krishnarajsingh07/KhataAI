@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  ArrowDownLeft,
   ArrowUpDown,
   Ban,
   BellRing,
@@ -23,11 +24,13 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import ReminderDetailModal from '../components/reminders/ReminderDetailModal';
 import ReminderFormModal from '../components/reminders/ReminderFormModal';
+import ReceivePaymentModal from '../components/transactions/ReceivePaymentModal';
 import Toast from '../components/ui/Toast';
+import { useBusiness } from '../context/business-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { useTranslation } from '../i18n/language-context';
 import customerService from '../services/customerService';
@@ -40,6 +43,10 @@ import {
   formatISTDateTime,
 } from '../utils/reminders';
 import { formatINR } from '../utils/transactions';
+
+const VALID_SECTIONS = new Set(['all', 'today', 'upcoming', 'overdue', 'completed', 'cancelled']);
+const VALID_STATUSES = new Set(['all', 'scheduled', 'pending', 'sent', 'completed', 'cancelled', 'failed']);
+const VALID_REM_SORTS = new Set(['scheduled_asc', 'scheduled_desc', 'due_asc', 'amount_high', 'amount_low', 'newest']);
 
 const EMPTY_SUMMARY = {
   total: 0,
@@ -547,6 +554,21 @@ function AutomationPanel({ onToast }) {
 export default function RemindersPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { version, activeBusinessId } = useBusiness();
+
+  const rawSection = searchParams.get('section') || 'all';
+  const rawSearch = searchParams.get('search') || '';
+  const customerFilter = searchParams.get('customerId') || searchParams.get('customer') || '';
+  const rawStatus = searchParams.get('status') || 'all';
+  const startDate = searchParams.get('startDate') || '';
+  const endDate = searchParams.get('endDate') || '';
+  const rawSort = searchParams.get('sort') || 'scheduled_asc';
+
+  const section = VALID_SECTIONS.has(rawSection) ? rawSection : 'all';
+  const statusFilter = VALID_STATUSES.has(rawStatus) ? rawStatus : 'all';
+  const sort = VALID_REM_SORTS.has(rawSort) ? rawSort : 'scheduled_asc';
+  const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
 
   const [reminders, setReminders] = useState([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
@@ -558,42 +580,68 @@ export default function RemindersPage() {
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
 
-  const [section, setSection] = useState('all');
-  const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [customerFilter, setCustomerFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [sort, setSort] = useState('scheduled_asc');
-  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState(rawSearch);
   const [limit, setLimit] = useState(10);
   const [refreshTick, setRefreshTick] = useState(0);
 
   const [showFormModal, setShowFormModal] = useState(false);
   const [editReminder, setEditReminder] = useState(null);
   const [detailReminder, setDetailReminder] = useState(null);
+  const [paymentTarget, setPaymentTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [toast, setToast] = useState(null);
+
+  const updateQueryParams = useCallback(
+    (patch) => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('customer');
+      for (const [k, v] of Object.entries(patch)) {
+        if (
+          v === undefined ||
+          v === null ||
+          v === '' ||
+          (k === 'section' && v === 'all') ||
+          (k === 'status' && v === 'all') ||
+          (k === 'sort' && v === 'scheduled_asc') ||
+          (k === 'page' && Number(v) <= 1)
+        ) {
+          next.delete(k);
+        } else {
+          next.set(k, String(v));
+        }
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
 
   useEffect(() => {
     let cancelled = false;
     customerService
       .getAll({ sort: 'name_asc' })
       .then((res) => {
-        if (!cancelled) setCustomers(res.data.customers || []);
+        if (cancelled) return;
+        const list = res.data.customers || [];
+        setCustomers(list);
+        if (customerFilter && !list.some((c) => c._id === customerFilter)) {
+          updateQueryParams({ customerId: '', page: 1 });
+        }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [refreshTick]);
+  }, [refreshTick, version, activeBusinessId, customerFilter, updateQueryParams]);
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchInput.trim()), 300);
+    const trimmed = searchInput.trim();
+    if (trimmed === rawSearch) return undefined;
+    const timer = setTimeout(() => {
+      updateQueryParams({ search: trimmed, page: 1 });
+    }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, rawSearch, updateQueryParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -601,7 +649,7 @@ export default function RemindersPage() {
     reminderService
       .getAll({
         section,
-        search: debouncedSearch,
+        search: rawSearch,
         customerId: customerFilter,
         status: statusFilter,
         startDate,
@@ -633,7 +681,7 @@ export default function RemindersPage() {
     return () => {
       cancelled = true;
     };
-  }, [section, debouncedSearch, customerFilter, statusFilter, startDate, endDate, sort, page, limit, refreshTick, t]);
+  }, [section, rawSearch, customerFilter, statusFilter, startDate, endDate, sort, page, limit, refreshTick, t, version, activeBusinessId]);
 
   const triggerReload = () => {
     setFetching(true);
@@ -641,7 +689,8 @@ export default function RemindersPage() {
   };
 
   const hasActiveFilters =
-    Boolean(searchInput.trim()) ||
+    section !== 'all' ||
+    Boolean(searchInput.trim() || rawSearch) ||
     Boolean(customerFilter) ||
     statusFilter !== 'all' ||
     Boolean(startDate) ||
@@ -650,23 +699,26 @@ export default function RemindersPage() {
 
   const handleResetFilters = () => {
     setSearchInput('');
-    setDebouncedSearch('');
-    setCustomerFilter('');
-    setStatusFilter('all');
-    setStartDate('');
-    setEndDate('');
-    setSort('scheduled_asc');
-    setPage(1);
+    setSearchParams({}, { replace: true });
     setFetching(true);
   };
 
   const handleSaved = (_saved, isEdit) => {
     setShowFormModal(false);
     setEditReminder(null);
-    if (!isEdit) setPage(1);
+    if (!isEdit) updateQueryParams({ page: 1 });
     triggerReload();
     setToast({
       message: isEdit ? t('reminders.toastUpdated') : t('reminders.toastScheduled'),
+      type: 'success',
+    });
+  };
+
+  const handlePaymentSaved = () => {
+    setPaymentTarget(null);
+    triggerReload();
+    setToast({
+      message: t('transactions.recorded'),
       type: 'success',
     });
   };
@@ -705,7 +757,7 @@ export default function RemindersPage() {
       const deletingLast = reminders.length === 1 && page > 1;
       setDeleteTarget(null);
       setDetailReminder(null);
-      if (deletingLast) setPage((p) => p - 1);
+      if (deletingLast) updateQueryParams({ page: page - 1 });
       triggerReload();
       setToast({ message: t('reminders.toastDeleted'), type: 'success' });
     } catch (err) {
@@ -786,8 +838,7 @@ export default function RemindersPage() {
             accent="#312E81"
             active={section === 'all'}
             onClick={() => {
-              setSection('all');
-              setPage(1);
+              updateQueryParams({ section: 'all', page: 1 });
               setFetching(true);
             }}
           />
@@ -798,8 +849,7 @@ export default function RemindersPage() {
             accent="#047857"
             active={section === 'today'}
             onClick={() => {
-              setSection('today');
-              setPage(1);
+              updateQueryParams({ section: 'today', page: 1 });
               setFetching(true);
             }}
           />
@@ -810,8 +860,7 @@ export default function RemindersPage() {
             accent="#2563EB"
             active={section === 'upcoming'}
             onClick={() => {
-              setSection('upcoming');
-              setPage(1);
+              updateQueryParams({ section: 'upcoming', page: 1 });
               setFetching(true);
             }}
           />
@@ -822,8 +871,7 @@ export default function RemindersPage() {
             accent="#C2410C"
             active={section === 'overdue'}
             onClick={() => {
-              setSection('overdue');
-              setPage(1);
+              updateQueryParams({ section: 'overdue', page: 1 });
               setFetching(true);
             }}
           />
@@ -834,8 +882,7 @@ export default function RemindersPage() {
             accent="#065F46"
             active={section === 'completed'}
             onClick={() => {
-              setSection('completed');
-              setPage(1);
+              updateQueryParams({ section: 'completed', page: 1 });
               setFetching(true);
             }}
           />
@@ -851,8 +898,7 @@ export default function RemindersPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => {
-                  setSection(tab.id);
-                  setPage(1);
+                  updateQueryParams({ section: tab.id, page: 1 });
                   setFetching(true);
                 }}
                 className={`px-3.5 py-2 rounded-xl text-[13px] font-semibold transition inline-flex items-center gap-2 cursor-pointer ${
@@ -886,7 +932,6 @@ export default function RemindersPage() {
                 value={searchInput}
                 onChange={(e) => {
                   setSearchInput(e.target.value);
-                  setPage(1);
                   setFetching(true);
                 }}
                 className="w-full pl-10 pr-9 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:bg-white focus:border-[#047857]"
@@ -896,8 +941,7 @@ export default function RemindersPage() {
                   type="button"
                   onClick={() => {
                     setSearchInput('');
-                    setDebouncedSearch('');
-                    setPage(1);
+                    updateQueryParams({ search: '', page: 1 });
                     setFetching(true);
                   }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8A29E]"
@@ -913,8 +957,7 @@ export default function RemindersPage() {
                 aria-label={t('reminders.filterByCustomer')}
                 value={customerFilter}
                 onChange={(e) => {
-                  setCustomerFilter(e.target.value);
-                  setPage(1);
+                  updateQueryParams({ customerId: e.target.value, page: 1 });
                   setFetching(true);
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
@@ -934,8 +977,7 @@ export default function RemindersPage() {
                 aria-label={t('reminders.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(1);
+                  updateQueryParams({ status: e.target.value, page: 1 });
                   setFetching(true);
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
@@ -956,8 +998,7 @@ export default function RemindersPage() {
                 aria-label={t('reminders.sortAria')}
                 value={sort}
                 onChange={(e) => {
-                  setSort(e.target.value);
-                  setPage(1);
+                  updateQueryParams({ sort: e.target.value, page: 1 });
                   setFetching(true);
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
@@ -979,8 +1020,7 @@ export default function RemindersPage() {
                   type="date"
                   value={startDate}
                   onChange={(e) => {
-                    setStartDate(e.target.value);
-                    setPage(1);
+                    updateQueryParams({ startDate: e.target.value, page: 1 });
                     setFetching(true);
                   }}
                   className="px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[12.5px]"
@@ -992,8 +1032,7 @@ export default function RemindersPage() {
                   type="date"
                   value={endDate}
                   onChange={(e) => {
-                    setEndDate(e.target.value);
-                    setPage(1);
+                    updateQueryParams({ endDate: e.target.value, page: 1 });
                     setFetching(true);
                   }}
                   className="px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[12.5px]"
@@ -1126,6 +1165,15 @@ export default function RemindersPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                    {isActive && r.remainingBalance > 0 && cust?._id && (
+                      <button
+                        type="button"
+                        onClick={() => setPaymentTarget({ customer: cust, balance: r.remainingBalance })}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#047857] text-white hover:brightness-105 transition"
+                      >
+                        <ArrowDownLeft size={13} /> {t('customers.payNow')}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDetailReminder(r)}
@@ -1202,7 +1250,7 @@ export default function RemindersPage() {
                     value={limit}
                     onChange={(e) => {
                       setLimit(Number(e.target.value));
-                      setPage(1);
+                      updateQueryParams({ page: 1 });
                       setFetching(true);
                     }}
                     className="px-2 py-1 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[12.5px]"
@@ -1218,7 +1266,7 @@ export default function RemindersPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => {
-                    setPage((p) => Math.max(1, p - 1));
+                    updateQueryParams({ page: Math.max(1, page - 1) });
                     setFetching(true);
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] disabled:opacity-40"
@@ -1233,7 +1281,7 @@ export default function RemindersPage() {
                       key={item}
                       type="button"
                       onClick={() => {
-                        setPage(item);
+                        updateQueryParams({ page: item });
                         setFetching(true);
                       }}
                       className={`min-w-8 h-8 px-2 rounded-lg text-[12.5px] font-semibold ${
@@ -1248,7 +1296,7 @@ export default function RemindersPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => {
-                    setPage((p) => Math.min(totalPages, p + 1));
+                    updateQueryParams({ page: Math.min(totalPages, page + 1) });
                     setFetching(true);
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] disabled:opacity-40"
@@ -1323,6 +1371,15 @@ export default function RemindersPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {paymentTarget && (
+        <ReceivePaymentModal
+          customer={paymentTarget.customer}
+          outstandingBalance={paymentTarget.balance}
+          onClose={() => setPaymentTarget(null)}
+          onSaved={handlePaymentSaved}
+        />
       )}
 
       {toast && <Toast {...toast} onClose={() => setToast(null)} />}

@@ -158,16 +158,17 @@ const getDashboardSummary = async (req, res) => {
   try {
     if (!checkDB(res)) return;
     const createGreeting = req.query.syncGreeting === 'true';
+    const scope = businessFilter(req);
     const data = await getReminderDashboardSummary(req.user._id, {
       createGreetingNotification: createGreeting,
-      scope: businessFilter(req),
+      scope,
     });
 
     // Phase 5 — enrich the existing dashboard with automated-reminder data
     const [deliveryStats, promiseOverview, collections] = await Promise.all([
-      getOwnerDeliveryStats(req.user._id),
-      getPromiseOverview(req.user._id),
-      getCollectionOverview(req.user._id),
+      getOwnerDeliveryStats(req.user._id, scope),
+      getPromiseOverview(req.user._id, scope),
+      getCollectionOverview(req.user._id, scope),
     ]);
 
     return res.status(200).json({
@@ -346,7 +347,8 @@ const getReminders = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const { ist } = await syncOwnerReminders(req.user._id);
+    const scope = businessFilter(req);
+    const { ist } = await syncOwnerReminders(req.user._id, scope);
 
     const {
       section = 'all',
@@ -377,16 +379,16 @@ const getReminders = async (req, res) => {
 
     // Business isolation: reminders are scoped through their customer, so a
     // scoped request only ever lists reminders for the selected business.
-    const scope = businessFilter(req);
     const reminderQuery = { owner: req.user._id };
+    let scopedCustomerIds = null;
     if (scope.business) {
-      const scopedCustomerIds = await Customer.find({ owner: req.user._id, ...scope }).distinct('_id');
+      scopedCustomerIds = await Customer.find({ owner: req.user._id, ...scope }).distinct('_id');
       reminderQuery.customer = { $in: scopedCustomerIds };
     }
 
     const [allDocs, balMap] = await Promise.all([
       Reminder.find(reminderQuery).populate('customer', 'name phone email'),
-      getCustomerBalanceMap(req.user._id),
+      getCustomerBalanceMap(req.user._id, scopedCustomerIds, scope),
     ]);
 
     const enrichedAll = allDocs.map((r) => enrichReminder(r, balMap, ist));
@@ -486,7 +488,8 @@ const getCustomerReminders = async (req, res) => {
     const customer = await assertCustomerOwner(req.params.customerId, req.user._id, res, businessFilter(req));
     if (!customer) return;
 
-    const { ist } = await syncOwnerReminders(req.user._id);
+    const scope = businessFilter(req);
+    const { ist } = await syncOwnerReminders(req.user._id, scope);
 
     const [docs, balInfo] = await Promise.all([
       Reminder.find({ owner: req.user._id, customer: customer._id })

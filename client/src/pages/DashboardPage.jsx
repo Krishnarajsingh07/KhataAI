@@ -23,6 +23,7 @@ import TransactionFormModal from '../components/transactions/TransactionFormModa
 import Toast from '../components/ui/Toast';
 import Tilt3D from '../components/ui/Tilt3D';
 import { useAuth } from '../context/auth-context';
+import { useBusiness } from '../context/business-context';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
@@ -121,10 +122,26 @@ function formatShortDate(dateStr) {
 
 // ─── Summary Card (tilting 3D surface) ─────────────────────────────────────
 
-function SummaryCard({ icon: Icon, label, value, tint }) {
+function SummaryCard({ icon: Icon, label, value, tint, onClick, actionHint }) {
+  const interactiveProps = onClick
+    ? {
+        role: 'button',
+        tabIndex: 0,
+        onClick,
+        onKeyDown: (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        },
+        'aria-label': actionHint ? `${label} — ${actionHint}` : label,
+        title: actionHint || label,
+      }
+    : {};
+
   return (
     <Tilt3D
-      className="d3-card"
+      className={`d3-card ${onClick ? 'cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4338CA]/60' : ''}`}
       style={{
         '--c1': tint.c1,
         '--c2': tint.c2,
@@ -133,10 +150,26 @@ function SummaryCard({ icon: Icon, label, value, tint }) {
         '--chip-2': tint.chip2,
         '--chip-glow': tint.glow,
       }}
+      {...interactiveProps}
     >
       <div className="relative z-10">
-        <div className="d3-chip">
-          <Icon size={21} />
+        <div className="flex items-start justify-between gap-2">
+          <div className="d3-chip">
+            <Icon size={21} />
+          </div>
+          {onClick && (
+            <span
+              className="w-7 h-7 rounded-full flex items-center justify-center opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
+              style={{
+                background: 'rgba(255,255,255,0.8)',
+                color: tint.chip2,
+                boxShadow: 'inset 0 1px 0 #fff, 0 4px 10px -6px rgba(30,27,51,0.5)',
+              }}
+              aria-hidden="true"
+            >
+              <ArrowRight size={13} />
+            </span>
+          )}
         </div>
         <p className="d3-metric text-[25px] sm:text-[28px] mt-3.5 truncate" style={{ color: INK }}>
           {value}
@@ -578,6 +611,7 @@ function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer
 export default function DashboardPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { version, activeBusinessId } = useBusiness();
   const navigate = useNavigate();
 
   const [customers, setCustomers] = useState([]);
@@ -625,7 +659,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [refreshTick]);
+  }, [refreshTick, version, activeBusinessId]);
 
   const handleTransactionSaved = () => {
     setShowTxModal(false);
@@ -662,6 +696,9 @@ export default function DashboardPage() {
     borderRadius: 14,
   };
 
+  const highlightTileClass =
+    'px-3.5 py-2.5 w-full text-left cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.01] active:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4338CA]/60 group';
+
   return (
     <DashboardLayout showVoiceBar>
       <div className="space-y-5">
@@ -695,20 +732,43 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Contextual IST Morning / Noon Highlights */}
+          {/* Contextual IST Morning / Noon Highlights (Interactive) */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4" style={{ borderTop: '1px solid #E4E8F8' }}>
-            <div className="px-3.5 py-2.5" style={tileStyle}>
-              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>
-                {greetingPeriod === 'noon' ? t('dashboard.remainingRemindersToday') : t('dashboard.todaysReminders')}
-              </p>
+            <button
+              type="button"
+              onClick={() => navigate('/reminders?section=today')}
+              className={highlightTileClass}
+              style={tileStyle}
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+                  {greetingPeriod === 'noon' ? t('dashboard.remainingRemindersToday') : t('dashboard.todaysReminders')}
+                </p>
+                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#4338CA' }} />
+              </div>
               <p className="d3-metric text-[18px] mt-0.5" style={{ color: INK }}>
                 {loading ? '—' : greeting.todaysRemindersCount ?? reminderCounts.today}
               </p>
-            </div>
-            <div className="px-3.5 py-2.5" style={tileStyle}>
-              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>
-                {greetingPeriod === 'noon' ? t('dashboard.paymentsReceivedToday') : t('dashboard.pendingCustomerPayments')}
-              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  greetingPeriod === 'noon'
+                    ? '/transactions?type=payment&dateRange=today'
+                    : '/customers?filter=pending_payments&sort=balance_desc'
+                )
+              }
+              className={highlightTileClass}
+              style={tileStyle}
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+                  {greetingPeriod === 'noon' ? t('dashboard.paymentsReceivedToday') : t('dashboard.pendingCustomerPayments')}
+                </p>
+                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#047857' }} />
+              </div>
               <p className="d3-metric text-[18px] mt-0.5" style={{ color: '#047857' }}>
                 {loading
                   ? '—'
@@ -716,17 +776,37 @@ export default function DashboardPage() {
                     ? formatINR(greeting.paymentsReceivedToday ?? 0)
                     : greeting.pendingCustomerPaymentsCount ?? 0}
               </p>
-            </div>
-            <div className="px-3.5 py-2.5" style={tileStyle}>
-              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>{t('dashboard.overdueAccounts')}</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/reminders?section=overdue')}
+              className={highlightTileClass}
+              style={tileStyle}
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+                  {t('dashboard.overdueAccounts')}
+                </p>
+                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#C2410C' }} />
+              </div>
               <p className="d3-metric text-[18px] mt-0.5" style={{ color: '#C2410C' }}>
                 {loading ? '—' : greeting.overdueAccountsCount ?? reminderCounts.overdue}
               </p>
-            </div>
-            <div className="px-3.5 py-2.5" style={tileStyle}>
-              <p className="text-[11.5px] font-medium" style={{ color: '#7C8299' }}>
-                {greetingPeriod === 'noon' ? t('dashboard.pendingFollowUps') : t('dashboard.totalOutstandingAmount')}
-              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
+              className={highlightTileClass}
+              style={tileStyle}
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+                  {greetingPeriod === 'noon' ? t('dashboard.pendingFollowUps') : t('dashboard.totalOutstandingAmount')}
+                </p>
+                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#4338CA' }} />
+              </div>
               <p className="d3-metric text-[18px] mt-0.5" style={{ color: INK }}>
                 {loading
                   ? '—'
@@ -734,63 +814,79 @@ export default function DashboardPage() {
                     ? greeting.pendingCustomerPaymentsCount ?? 0
                     : formatINR(greeting.totalOutstandingAmount ?? summary.outstandingBalance)}
               </p>
-            </div>
+            </button>
           </div>
         </div>
 
-        {/* Financial KPIs */}
+        {/* Financial KPIs (Interactive) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <SummaryCard
             icon={Users}
             label={t('dashboard.kpiTotalCustomers')}
             value={loading || error ? '—' : summary.totalCustomers ?? customerCount}
             tint={CARD_TINTS.blue}
+            onClick={() => navigate('/customers')}
+            actionHint={t('dashboard.viewAll')}
           />
           <SummaryCard
             icon={TrendingUp}
             label={t('dashboard.kpiTotalOutstandingCredit')}
             value={loading || error ? '—' : formatINR(summary.outstandingBalance)}
             tint={CARD_TINTS.coral}
+            onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
+            actionHint={t('dashboard.pendingCustomerPayments')}
           />
           <SummaryCard
             icon={ArrowDownLeft}
             label={t('dashboard.kpiTotalPaymentsReceived')}
             value={loading || error ? '—' : formatINR(summary.totalPayments)}
             tint={CARD_TINTS.mint}
+            onClick={() => navigate('/transactions?type=payment')}
+            actionHint={t('dashboard.viewAll')}
           />
           <SummaryCard
             icon={ArrowUpRight}
             label={t('dashboard.kpiTotalCreditGiven')}
             value={loading || error ? '—' : formatINR(summary.totalCredit)}
             tint={CARD_TINTS.violet}
+            onClick={() => navigate('/transactions?type=credit')}
+            actionHint={t('dashboard.viewAll')}
           />
         </div>
 
-        {/* Reminder KPIs */}
+        {/* Reminder KPIs (Interactive) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <SummaryCard
             icon={Clock}
             label={t('dashboard.todaysReminders')}
             value={loading || error ? '—' : reminderCounts.today}
             tint={CARD_TINTS.emerald}
+            onClick={() => navigate('/reminders?section=today')}
+            actionHint={t('dashboard.openReminders')}
           />
           <SummaryCard
             icon={Calendar}
             label={t('dashboard.kpiUpcomingReminders')}
             value={loading || error ? '—' : reminderCounts.upcoming}
             tint={CARD_TINTS.sky}
+            onClick={() => navigate('/reminders?section=upcoming')}
+            actionHint={t('dashboard.openReminders')}
           />
           <SummaryCard
             icon={AlertCircle}
             label={t('dashboard.kpiOverduePayments')}
             value={loading || error ? '—' : reminderCounts.overdue}
             tint={CARD_TINTS.rose}
+            onClick={() => navigate('/reminders?section=overdue')}
+            actionHint={t('dashboard.openReminders')}
           />
           <SummaryCard
             icon={CheckCircle2}
             label={t('dashboard.kpiCompletedReminders')}
             value={loading || error ? '—' : reminderCounts.completed}
             tint={CARD_TINTS.teal}
+            onClick={() => navigate('/reminders?section=completed')}
+            actionHint={t('dashboard.openReminders')}
           />
         </div>
 

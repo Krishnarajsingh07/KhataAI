@@ -4,6 +4,11 @@ const Notification = require('../models/Notification');
 const Reminder = require('../models/Reminder');
 const Transaction = require('../models/Transaction');
 const { businessFilter } = require('../middleware/businessScope');
+const { DAY_MS, istStartOfDay } = require('../utils/analyticsDate');
+
+const ACTIVE_REMINDER_STATUSES = ['pending', 'scheduled', 'sent'];
+const BALANCE_FILTERS = new Set(['pending_payments', 'overdue', 'settled', 'advance']);
+const BALANCE_SORTS = new Set(['balance_desc', 'balance_asc']);
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -187,16 +192,63 @@ const buildCustomerFilter = (ownerId, { search, filter, dateRange }, scope = {})
   }
 
   if (dateRange === 'today') {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    conditions.push({ createdAt: { $gte: startOfToday } });
+    conditions.push({ createdAt: { $gte: istStartOfDay(new Date()) } });
   } else if (dateRange === '7d') {
-    conditions.push({ createdAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } });
+    conditions.push({ createdAt: { $gte: istStartOfDay(new Date(Date.now() - 6 * DAY_MS)) } });
   } else if (dateRange === '30d') {
-    conditions.push({ createdAt: { $gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } });
+    conditions.push({ createdAt: { $gte: istStartOfDay(new Date(Date.now() - 29 * DAY_MS)) } });
   }
 
   return conditions.length === 1 ? conditions[0] : { $and: conditions };
+};
+
+const applyCustomerBalanceFilterAndSort = ({
+  customers,
+  balancesMap,
+  overdueCustomerIds = new Set(),
+  filter = 'all',
+  sort = 'newest',
+}) => {
+  const zeroBal = {
+    totalCredit: 0,
+    totalPayments: 0,
+    outstandingBalance: 0,
+    transactionCount: 0,
+  };
+
+  let paired = customers.map((doc) => ({
+    doc,
+    balanceInfo: balancesMap.get(String(doc._id)) || zeroBal,
+  }));
+
+  if (filter === 'pending_payments') {
+    paired = paired.filter((item) => item.balanceInfo.outstandingBalance > 0);
+  } else if (filter === 'overdue') {
+    paired = paired.filter(
+      (item) =>
+        item.balanceInfo.outstandingBalance > 0 && overdueCustomerIds.has(String(item.doc._id))
+    );
+  } else if (filter === 'settled') {
+    paired = paired.filter((item) => item.balanceInfo.outstandingBalance === 0);
+  } else if (filter === 'advance') {
+    paired = paired.filter((item) => item.balanceInfo.outstandingBalance < 0);
+  }
+
+  if (sort === 'balance_desc') {
+    paired.sort(
+      (a, b) =>
+        b.balanceInfo.outstandingBalance - a.balanceInfo.outstandingBalance ||
+        new Date(b.doc.createdAt) - new Date(a.doc.createdAt)
+    );
+  } else if (sort === 'balance_asc') {
+    paired.sort(
+      (a, b) =>
+        a.balanceInfo.outstandingBalance - b.balanceInfo.outstandingBalance ||
+        new Date(b.doc.createdAt) - new Date(a.doc.createdAt)
+    );
+  }
+
+  return paired;
 };
 
 // ─── POST /api/customers ───────────────────────────────────────────────────
@@ -256,15 +308,10 @@ const getCustomers = async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const needsBalanceStage = BALANCE_FILTERS.has(filter) || BALANCE_SORTS.has(sort);
+    const todayStartIST = istStartOfDay(new Date());
 
-    const listQuery = Customer.find(query).sort(sortSpec);
-    if (hasPagination) {
-      listQuery.skip((page - 1) * limit).limit(limit);
-    }
-
-    const [customers, total, statsAgg] = await Promise.all([
-      listQuery,
-      Customer.countDocuments(query),
+    const [statsAgg, pendingAgg, overdueReminderCustIds] = await Promise.all([
       Customer.aggregate([
         { $match: { owner: req.user._id, ...scope } },
         {
@@ -278,7 +325,78 @@ const getCustomers = async (req, res) => {
           },
         },
       ]),
+      Transaction.aggregate([
+        { $match: { owner: req.user._id, ...scope } },
+        {
+          $group: {
+            _id: '$customer',
+            totalCredit: { $sum: { $cond: [{ $eq: ['$type', 'credit'] }, '$amount', 0] } },
+            totalPayments: { $sum: { $cond: [{ $eq: ['$type', 'payment'] }, '$amount', 0] } },
+          },
+        },
+        {
+          $project: {
+            outstandingBalance: { $round: [{ $subtract: ['$totalCredit', '$totalPayments'] }, 2] },
+          },
+        },
+        { $match: { outstandingBalance: { $gt: 0 } } },
+      ]),
+      Reminder.find({
+        owner: req.user._id,
+        status: { $in: ACTIVE_REMINDER_STATUSES },
+        dueDate: { $lt: todayStartIST },
+      }).distinct('customer'),
     ]);
+
+    const pendingIdSet = new Set(pendingAgg.map((row) => String(row._id)));
+    const overdueCustomerIds = new Set(
+      overdueReminderCustIds.map((id) => String(id)).filter((id) => pendingIdSet.has(id))
+    );
+    const pendingPaymentsCount = pendingAgg.length;
+    const totalOutstandingAmount = round2(
+      pendingAgg.reduce((sum, row) => sum + (row.outstandingBalance || 0), 0)
+    );
+    const overdueAccountsCount = overdueCustomerIds.size;
+
+    let total = 0;
+    let payloadCustomers = [];
+
+    if (needsBalanceStage) {
+      const matchedCustomers = await Customer.find(query).sort(sortSpec);
+      const balancesMap = await getBalancesByCustomerIds(
+        req.user._id,
+        matchedCustomers.map((c) => c._id),
+        scope
+      );
+      const paired = applyCustomerBalanceFilterAndSort({
+        customers: matchedCustomers,
+        balancesMap,
+        overdueCustomerIds,
+        filter,
+        sort,
+      });
+      total = paired.length;
+      const sliced = hasPagination
+        ? paired.slice((page - 1) * limit, page * limit)
+        : paired;
+      payloadCustomers = sliced.map(({ doc, balanceInfo }) => customerPayload(doc, balanceInfo));
+    } else {
+      const listQuery = Customer.find(query).sort(sortSpec);
+      if (hasPagination) {
+        listQuery.skip((page - 1) * limit).limit(limit);
+      }
+      const [customers, matchedCount] = await Promise.all([
+        listQuery,
+        Customer.countDocuments(query),
+      ]);
+      total = matchedCount;
+      const balancesMap = await getBalancesByCustomerIds(
+        req.user._id,
+        customers.map((c) => c._id),
+        scope
+      );
+      payloadCustomers = customers.map((c) => customerPayload(c, balancesMap.get(c._id.toString())));
+    }
 
     const stats = statsAgg[0]
       ? {
@@ -287,26 +405,33 @@ const getCustomers = async (req, res) => {
           withAddress: statsAgg[0].withAddress,
           withNotes: statsAgg[0].withNotes,
           recent30d: statsAgg[0].recent30d,
+          pendingPaymentsCount,
+          totalOutstandingAmount,
+          overdueAccountsCount,
         }
-      : { totalAll: 0, withEmail: 0, withAddress: 0, withNotes: 0, recent30d: 0 };
+      : {
+          totalAll: 0,
+          withEmail: 0,
+          withAddress: 0,
+          withNotes: 0,
+          recent30d: 0,
+          pendingPaymentsCount,
+          totalOutstandingAmount,
+          overdueAccountsCount,
+        };
 
-    const effectiveLimit = hasPagination ? limit : customers.length || 10;
+    const effectiveLimit = hasPagination ? limit : payloadCustomers.length || 10;
     const totalPages = hasPagination ? Math.max(1, Math.ceil(total / limit)) : 1;
-    const balancesMap = await getBalancesByCustomerIds(
-      req.user._id,
-      customers.map((c) => c._id),
-      scope
-    );
 
     return res.status(200).json({
       success: true,
-      count: customers.length,
+      count: payloadCustomers.length,
       total,
       page: hasPagination ? page : 1,
       limit: effectiveLimit,
       totalPages,
       stats,
-      customers: customers.map((c) => customerPayload(c, balancesMap.get(c._id.toString()))),
+      customers: payloadCustomers,
     });
   } catch (err) {
     console.error('getCustomers error:', err.message);
@@ -411,4 +536,5 @@ module.exports = {
   getCustomerById,
   updateCustomer,
   deleteCustomer,
+  applyCustomerBalanceFilterAndSort,
 };

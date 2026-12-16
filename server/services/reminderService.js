@@ -172,12 +172,17 @@ const reconcileCustomerRemindersAfterBalanceChange = async (ownerId, customerId)
  * 2. Generates deduped today, upcoming (48h), and overdue alerts without duplicates
  * 3. Promotes pending -> scheduled once scheduledAt passes
  */
-const syncOwnerReminders = async (ownerId) => {
+const syncOwnerReminders = async (ownerId, scope = {}) => {
   const ist = getISTNowParts();
-  const activeReminders = await Reminder.find({
+  const reminderFilter = {
     owner: ownerId,
     status: { $in: ACTIVE_STATUSES },
-  }).populate('customer', 'name phone email');
+  };
+  if (scope.business) {
+    const scopedCustomerIds = await Customer.find({ owner: ownerId, ...scope }).distinct('_id');
+    reminderFilter.customer = { $in: scopedCustomerIds };
+  }
+  const activeReminders = await Reminder.find(reminderFilter).populate('customer', 'name phone email');
 
   if (activeReminders.length === 0) {
     return { ist, balanceMap: new Map() };
@@ -190,7 +195,7 @@ const syncOwnerReminders = async (ownerId) => {
         .filter(Boolean)
     ),
   ];
-  const balanceMap = await getCustomerBalanceMap(ownerId, customerIds);
+  const balanceMap = await getCustomerBalanceMap(ownerId, customerIds, scope);
 
   const upcomingCutoff = new Date(ist.endOfTodayIST.getTime() + 2 * DAY_MS);
 
@@ -351,7 +356,7 @@ const enrichReminder = (r, balanceMap, ist) => {
  * Computes full reminder & IST greeting summary for Dashboard and Reminders page.
  */
 const getReminderDashboardSummary = async (ownerId, { createGreetingNotification = false, scope = {} } = {}) => {
-  const { ist } = await syncOwnerReminders(ownerId);
+  const { ist } = await syncOwnerReminders(ownerId, scope);
 
   const customerQuery = { owner: ownerId, ...scope };
   const scopedCustomers = await Customer.find(customerQuery).select('name phone email');
@@ -364,11 +369,12 @@ const getReminderDashboardSummary = async (ownerId, { createGreetingNotification
       .populate('customer', 'name phone email')
       .sort({ scheduledAt: 1, createdAt: -1 }),
     Promise.resolve(scopedCustomers),
-    getCustomerBalanceMap(ownerId, scope.business ? scopedCustomerIds : null),
+    getCustomerBalanceMap(ownerId, scope.business ? scopedCustomerIds : null, scope),
     Transaction.aggregate([
       {
         $match: {
           owner: new mongoose.Types.ObjectId(ownerId),
+          ...(scope.business ? { business: scope.business } : {}),
           type: 'payment',
           transactionDate: { $gte: ist.startOfTodayIST, $lte: ist.endOfTodayIST },
         },
@@ -436,7 +442,9 @@ const getReminderDashboardSummary = async (ownerId, { createGreetingNotification
           : `${todayReminders.length} remaining reminder(s) today, ₹${formatCurrencyNumber(
               paymentsReceivedToday
             )} received today, ${overdueReminders.length} overdue.`,
-      dedupeKey: `greeting:${greetingMeta.period}:${ist.dateKey}`,
+      dedupeKey: scope.business
+        ? `greeting:${greetingMeta.period}:${scope.business}:${ist.dateKey}`
+        : `greeting:${greetingMeta.period}:${ist.dateKey}`,
     });
   }
 

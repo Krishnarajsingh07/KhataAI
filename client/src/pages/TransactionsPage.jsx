@@ -20,12 +20,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import DocumentSectionModal from '../components/documents/DocumentSectionModal';
 import ConfirmDeleteTransactionModal from '../components/transactions/ConfirmDeleteTransactionModal';
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
+import { useBusiness } from '../context/business-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { useTranslation } from '../i18n/language-context';
 import customerService from '../services/customerService';
@@ -36,6 +37,10 @@ import {
   formatINR,
   getBalanceBadge,
 } from '../utils/transactions';
+
+const VALID_TX_TYPES = new Set(['all', 'credit', 'payment', 'purchase', 'adjustment']);
+const VALID_DATE_RANGES = new Set(['all', 'today', '7d', '30d']);
+const VALID_TX_SORTS = new Set(['newest', 'oldest', 'amount_high', 'amount_low']);
 
 const EMPTY_SUMMARY = {
   totalCredit: 0,
@@ -67,9 +72,16 @@ function getPageNumbers(currentPage, totalPages) {
   return pages;
 }
 
-function SummaryStatCard({ icon: Icon, label, value, subtext, accent }) {
+function SummaryStatCard({ icon: Icon, label, value, subtext, accent, active, onClick }) {
+  const Tag = onClick ? 'button' : 'div';
   return (
-    <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 py-4 shadow-xs flex items-center gap-3.5">
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={`text-left bg-white rounded-2xl border px-4 py-4 shadow-xs flex items-center gap-3.5 transition ${
+        onClick ? 'cursor-pointer hover:border-[#047857]/50' : ''
+      } ${active ? 'border-[#047857] bg-[#ECFDF5]/40' : 'border-[#EDEBE8]'}`}
+    >
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
         style={{ background: `${accent}14`, color: accent }}
@@ -81,13 +93,28 @@ function SummaryStatCard({ icon: Icon, label, value, subtext, accent }) {
         <p className="text-[12px] text-[#78716C] truncate">{label}</p>
         {subtext && <p className="text-[11px] font-medium mt-0.5 truncate" style={{ color: accent }}>{subtext}</p>}
       </div>
-    </div>
+    </Tag>
   );
 }
 
 export default function TransactionsPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { version, activeBusinessId } = useBusiness();
+
+  const rawSearch = searchParams.get('search') || '';
+  const customerFilter = searchParams.get('customerId') || searchParams.get('customer') || '';
+  const rawType = searchParams.get('type') || 'all';
+  const rawDateRange = searchParams.get('dateRange') || 'all';
+  const startDate = searchParams.get('startDate') || '';
+  const endDate = searchParams.get('endDate') || '';
+  const rawSort = searchParams.get('sort') || 'newest';
+
+  const typeFilter = VALID_TX_TYPES.has(rawType) ? rawType : 'all';
+  const dateRange = !startDate && !endDate && VALID_DATE_RANGES.has(rawDateRange) ? rawDateRange : 'all';
+  const sort = VALID_TX_SORTS.has(rawSort) ? rawSort : 'newest';
+  const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
 
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
@@ -102,14 +129,7 @@ export default function TransactionsPage() {
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
 
-  const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [customerFilter, setCustomerFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [sort, setSort] = useState('newest');
-  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState(rawSearch);
   const [limit, setLimit] = useState(10);
   const [refreshTick, setRefreshTick] = useState(0);
 
@@ -121,27 +141,58 @@ export default function TransactionsPage() {
   const [docTarget, setDocTarget] = useState(null);
   const [toast, setToast] = useState(null);
 
-  // Load customers dropdown once
+  const updateQueryParams = useCallback(
+    (patch) => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('customer');
+      for (const [k, v] of Object.entries(patch)) {
+        if (
+          v === undefined ||
+          v === null ||
+          v === '' ||
+          (k === 'type' && v === 'all') ||
+          (k === 'dateRange' && v === 'all') ||
+          (k === 'sort' && v === 'newest') ||
+          (k === 'page' && Number(v) <= 1)
+        ) {
+          next.delete(k);
+        } else {
+          next.set(k, String(v));
+        }
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
+
+  // Load customers dropdown for active business
   useEffect(() => {
     let cancelled = false;
     customerService
       .getAll({ sort: 'name_asc' })
       .then((res) => {
-        if (!cancelled) setCustomers(res.data.customers || []);
+        if (cancelled) return;
+        const list = res.data.customers || [];
+        setCustomers(list);
+        if (customerFilter && !list.some((c) => c._id === customerFilter)) {
+          updateQueryParams({ customerId: '', page: 1 });
+        }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [version, activeBusinessId, customerFilter, updateQueryParams]);
 
-  // Debounce search
+  // Debounce search into URL search param
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === rawSearch) return undefined;
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
+      updateQueryParams({ search: trimmed, page: 1 });
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, rawSearch, updateQueryParams]);
 
   // Load paginated transactions + overall summary & customer balances
   useEffect(() => {
@@ -149,9 +200,10 @@ export default function TransactionsPage() {
 
     Promise.all([
       transactionService.getAll({
-        search: debouncedSearch,
+        search: rawSearch,
         customerId: customerFilter,
         type: typeFilter,
+        dateRange,
         startDate,
         endDate,
         sort,
@@ -183,12 +235,13 @@ export default function TransactionsPage() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, customerFilter, typeFilter, startDate, endDate, sort, page, limit, refreshTick, t]);
+  }, [rawSearch, customerFilter, typeFilter, dateRange, startDate, endDate, sort, page, limit, refreshTick, t, version, activeBusinessId]);
 
   const hasActiveFilters =
-    Boolean(searchInput.trim()) ||
+    Boolean(searchInput.trim() || rawSearch) ||
     Boolean(customerFilter) ||
     typeFilter !== 'all' ||
+    dateRange !== 'all' ||
     Boolean(startDate) ||
     Boolean(endDate) ||
     sort !== 'newest';
@@ -200,20 +253,14 @@ export default function TransactionsPage() {
 
   const handleResetFilters = () => {
     setSearchInput('');
-    setDebouncedSearch('');
-    setCustomerFilter('');
-    setTypeFilter('all');
-    setStartDate('');
-    setEndDate('');
-    setSort('newest');
-    setPage(1);
+    setSearchParams({}, { replace: true });
     setFetching(true);
   };
 
   const handleSaved = (_saved, isEdit) => {
     setShowModal(false);
     setEditTransaction(null);
-    if (!isEdit) setPage(1);
+    if (!isEdit) updateQueryParams({ page: 1 });
     triggerReload();
     setToast({
       message: isEdit ? t('transactions.updated') : t('transactions.recorded'),
@@ -228,7 +275,7 @@ export default function TransactionsPage() {
       await transactionService.delete(deleteTarget._id);
       const deletingLastOnPage = transactions.length === 1 && page > 1;
       setDeleteTarget(null);
-      if (deletingLastOnPage) setPage((p) => p - 1);
+      if (deletingLastOnPage) updateQueryParams({ page: page - 1 });
       triggerReload();
       setToast({ message: t('transactions.deleted'), type: 'success' });
     } catch (err) {
@@ -314,12 +361,22 @@ export default function TransactionsPage() {
             label={t('transactions.totalCreditGiven')}
             value={loading ? '—' : formatINR(overallSummary.totalCredit)}
             accent="#C2410C"
+            active={typeFilter === 'credit'}
+            onClick={() => {
+              updateQueryParams({ type: typeFilter === 'credit' ? 'all' : 'credit', page: 1 });
+              setFetching(true);
+            }}
           />
           <SummaryStatCard
             icon={ArrowDownLeft}
             label={t('transactions.totalPaymentsReceived')}
             value={loading ? '—' : formatINR(overallSummary.totalPayments)}
             accent="#047857"
+            active={typeFilter === 'payment'}
+            onClick={() => {
+              updateQueryParams({ type: typeFilter === 'payment' ? 'all' : 'payment', page: 1 });
+              setFetching(true);
+            }}
           />
           <SummaryStatCard
             icon={IndianRupee}
@@ -327,12 +384,15 @@ export default function TransactionsPage() {
             value={loading ? '—' : formatINR(overallSummary.outstandingBalance)}
             subtext={loading ? '' : balanceBadgeText(overallSummary.outstandingBalance)}
             accent={overallSummary.outstandingBalance > 0 ? '#C2410C' : '#047857'}
+            onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
           />
           <SummaryStatCard
             icon={Receipt}
             label={t('transactions.totalTransactions')}
             value={loading ? '—' : overallSummary.totalTransactions}
             accent="#312E81"
+            active={typeFilter === 'all' && dateRange === 'all' && !customerFilter}
+            onClick={handleResetFilters}
           />
         </div>
 
@@ -350,8 +410,7 @@ export default function TransactionsPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setCustomerFilter('');
-                    setPage(1);
+                    updateQueryParams({ customerId: '', page: 1 });
                     setFetching(true);
                   }}
                   className="text-[12px] font-semibold text-[#047857] hover:underline"
@@ -399,8 +458,7 @@ export default function TransactionsPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setCustomerFilter(isSelected ? '' : cb._id);
-                          setPage(1);
+                          updateQueryParams({ customerId: isSelected ? '' : cb._id, page: 1 });
                           setFetching(true);
                         }}
                         className="font-semibold text-[#047857] hover:underline"
@@ -428,7 +486,6 @@ export default function TransactionsPage() {
                 value={searchInput}
                 onChange={(e) => {
                   setSearchInput(e.target.value);
-                  setPage(1);
                   setFetching(true);
                 }}
                 className="w-full pl-10 pr-9 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] placeholder:text-[#A8A29E] outline-none transition focus:bg-white focus:border-[#047857] focus:ring-3 focus:ring-[#047857]/10"
@@ -439,8 +496,7 @@ export default function TransactionsPage() {
                   aria-label={t('transactions.clearSearch')}
                   onClick={() => {
                     setSearchInput('');
-                    setDebouncedSearch('');
-                    setPage(1);
+                    updateQueryParams({ search: '', page: 1 });
                     setFetching(true);
                   }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8A29E] hover:text-[#57534E]"
@@ -457,8 +513,7 @@ export default function TransactionsPage() {
                 aria-label={t('transactions.filterByCustomer')}
                 value={customerFilter}
                 onChange={(e) => {
-                  setCustomerFilter(e.target.value);
-                  setPage(1);
+                  updateQueryParams({ customerId: e.target.value, page: 1 });
                   setFetching(true);
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
@@ -479,8 +534,7 @@ export default function TransactionsPage() {
                 aria-label={t('transactions.filterByType')}
                 value={typeFilter}
                 onChange={(e) => {
-                  setTypeFilter(e.target.value);
-                  setPage(1);
+                  updateQueryParams({ type: e.target.value, page: 1 });
                   setFetching(true);
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
@@ -501,8 +555,7 @@ export default function TransactionsPage() {
                 aria-label={t('transactions.sortAria')}
                 value={sort}
                 onChange={(e) => {
-                  setSort(e.target.value);
-                  setPage(1);
+                  updateQueryParams({ sort: e.target.value, page: 1 });
                   setFetching(true);
                 }}
                 className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
@@ -520,14 +573,29 @@ export default function TransactionsPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <label className="inline-flex items-center gap-2 text-[12.5px] text-[#57534E]">
                 <Calendar size={14} className="text-[#A8A29E]" />
+                <select
+                  aria-label={t('transactions.datePresetAria')}
+                  value={dateRange}
+                  onChange={(e) => {
+                    updateQueryParams({ dateRange: e.target.value, startDate: '', endDate: '', page: 1 });
+                    setFetching(true);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] text-[12.5px] outline-none focus:border-[#047857]"
+                >
+                  <option value="all">{t('customers.dateAll')}</option>
+                  <option value="today">{t('customers.dateToday')}</option>
+                  <option value="7d">{t('customers.dateLast7')}</option>
+                  <option value="30d">{t('customers.dateLast30')}</option>
+                </select>
+              </label>
+              <label className="inline-flex items-center gap-2 text-[12.5px] text-[#57534E]">
                 <span>{t('transactions.from')}</span>
                 <input
                   type="date"
                   aria-label={t('transactions.startDate')}
                   value={startDate}
                   onChange={(e) => {
-                    setStartDate(e.target.value);
-                    setPage(1);
+                    updateQueryParams({ startDate: e.target.value, dateRange: 'all', page: 1 });
                     setFetching(true);
                   }}
                   className="px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] text-[12.5px] outline-none focus:border-[#047857]"
@@ -540,8 +608,7 @@ export default function TransactionsPage() {
                   aria-label={t('transactions.endDate')}
                   value={endDate}
                   onChange={(e) => {
-                    setEndDate(e.target.value);
-                    setPage(1);
+                    updateQueryParams({ endDate: e.target.value, dateRange: 'all', page: 1 });
                     setFetching(true);
                   }}
                   className="px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] text-[12.5px] outline-none focus:border-[#047857]"
@@ -858,7 +925,7 @@ export default function TransactionsPage() {
                     value={limit}
                     onChange={(e) => {
                       setLimit(Number(e.target.value));
-                      setPage(1);
+                      updateQueryParams({ page: 1 });
                       setFetching(true);
                     }}
                     className="px-2 py-1 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] text-[12.5px] outline-none focus:border-[#047857]"
@@ -875,7 +942,7 @@ export default function TransactionsPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => {
-                    setPage((p) => Math.max(1, p - 1));
+                    updateQueryParams({ page: Math.max(1, page - 1) });
                     setFetching(true);
                   }}
                   aria-label={t('transactions.prevPageAria')}
@@ -896,7 +963,7 @@ export default function TransactionsPage() {
                       type="button"
                       onClick={() => {
                         if (item !== page) {
-                          setPage(item);
+                          updateQueryParams({ page: item });
                           setFetching(true);
                         }
                       }}
@@ -916,7 +983,7 @@ export default function TransactionsPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => {
-                    setPage((p) => Math.min(totalPages, p + 1));
+                    updateQueryParams({ page: Math.min(totalPages, page + 1) });
                     setFetching(true);
                   }}
                   aria-label={t('transactions.nextPageAria')}
