@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { BusinessProvider } from './context/BusinessContext';
+import ColdStartBanner from './components/ColdStartBanner';
 
 import AddBusinessPage       from './pages/AddBusinessPage';
 import AICallingDashboard     from './pages/AICallingDashboard';
@@ -33,6 +34,8 @@ export default function App() {
     <AuthProvider>
       {/* BusinessProvider is inside AuthProvider so it can use the JWT token */}
       <BusinessProvider>
+        {/* Issue 1: visible "starting up" banner for Render cold starts */}
+        <ColdStartBanner />
         <Routes>
           {/* Public routes */}
           <Route path="/login"    element={<LoginPage />} />

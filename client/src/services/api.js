@@ -20,6 +20,13 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 60000, // Issue 1: survive Render free-tier cold starts (30-60 s)
+});
+
+// Issue 1: fire custom events so useColdStart can detect slow requests
+api.interceptors.request.use((config) => {
+  window.dispatchEvent(new CustomEvent('api:request:start'));
+  return config;
 });
 
 // Attach JWT token + active business to every request if available.
@@ -39,8 +46,12 @@ api.interceptors.request.use((config) => {
 
 // Global response error handler
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    window.dispatchEvent(new CustomEvent('api:request:end')); // Issue 1
+    return response;
+  },
   (error) => {
+    window.dispatchEvent(new CustomEvent('api:request:end')); // Issue 1
     if (error.response?.status === 401) {
       // Clear stale token; AuthContext will redirect to /login
       localStorage.removeItem('token');

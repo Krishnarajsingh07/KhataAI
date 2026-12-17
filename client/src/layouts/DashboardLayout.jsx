@@ -27,6 +27,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from '../components/notifications/NotificationBell';
 import BusinessSwitcher from '../components/business/BusinessSwitcher';
 import LanguageSwitcher from '../i18n/LanguageSwitcher';
+import ServerHealthIndicator from '../components/ServerHealthIndicator';
 import { useTranslation } from '../i18n/language-context';
 import { useAuth } from '../context/auth-context';
 import { useBusiness } from '../context/business-context';
@@ -512,6 +513,7 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
           <div className="flex items-center gap-2">
             {/* Business switcher / language / notifications on one elevated glass panel */}
             <div className="d3-glass flex items-center gap-1.5 rounded-2xl p-1">
+              <ServerHealthIndicator />
               <BusinessSwitcher />
               <LanguageSwitcher />
               <NotificationBell />
