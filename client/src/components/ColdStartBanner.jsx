@@ -2,6 +2,8 @@
 // takes 30-60 s. Without feedback users think the app is broken.
 // This banner appears after 3 s of an in-flight request and disappears
 // automatically once the request resolves.
+// TODO(host-migration): remove ColdStartBanner after Vercel/Netlify move —
+//   serverless functions stay warm and cold starts are <1 s.
 import { useColdStart } from '../hooks/useColdStart';
 
 export default function ColdStartBanner() {

@@ -1,0 +1,82 @@
+# Phase 3 — CI pipeline.
+# Runs on every push and pull request to main.
+# Jobs: frontend lint + test + build, backend syntax check.
+# No secrets needed: tests are pure logic, build uses only public deps.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Frontend ──────────────────────────────────────────────────────────────
+  frontend:
+    name: Frontend — lint, test, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build (production)
+        run: npm run build
+        env:
+          # Provide a placeholder URL so the PROD warning in api.js is silent.
+          VITE_API_URL: https://example-api.onrender.com/api
+
+  # ── Backend ───────────────────────────────────────────────────────────────
+  backend:
+    name: Backend — syntax check + unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check (node --check)
+        # Verifies every JS file parses without connecting to a database.
+        run: find . -name "*.js" ! -path "*/node_modules/*" -print0 | xargs -0 node --check
+
+      - name: Run server tests
+        # Server tests use Node's built-in test runner (node --test).
+        # They run against a local/mocked DB; real DB credentials are not
+        # needed in CI because the tests that require Mongoose mock the
+        # connection. If a test needs a real DB, add MONGO_URI as a secret.
+        run: npm test
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-test-secret-not-for-production
+          MONGO_URI: ""

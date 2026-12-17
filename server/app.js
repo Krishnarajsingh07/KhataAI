@@ -62,6 +62,20 @@ app.use(cors({
 app.use(express.json({ limit: '12mb' }));
 app.use(express.urlencoded({ extended: false, limit: '12mb' }));
 
+// Phase 1 security: minimal hardening headers without an external dep.
+// These four cover the highest-impact browser attack vectors for an SPA.
+app.use((_req, res, next) => {
+  // Prevent browsers sniffing a different content-type than what we send.
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  // Deny framing to block clickjacking — the app is not embedded anywhere.
+  res.setHeader('X-Frame-Options', 'DENY');
+  // Don't send the full Referer URL to third-party origins (analytics images, etc.)
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Basic XSS filter header for older browsers (belt-and-suspenders).
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  next();
+});
+
 // Routes
 app.use('/api/health', require('./routes/health'));
 app.use('/api/auth', require('./routes/auth'));

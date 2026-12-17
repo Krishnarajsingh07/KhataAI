@@ -1,33 +1,50 @@
+// Phase 2: React.lazy splits every page into its own chunk. The main bundle
+// drops to contexts + layouts + shared components only. All 23 pages become
+// separate async chunks that Vite further groups via manualChunks in
+// vite.config.js.
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { BusinessProvider } from './context/BusinessContext';
 import ColdStartBanner from './components/ColdStartBanner';
 
-import AddBusinessPage       from './pages/AddBusinessPage';
-import AICallingDashboard     from './pages/AICallingDashboard';
-import AnalyticsPage         from './pages/AnalyticsPage';
-import AssistantPage         from './pages/AssistantPage';
-import CreateBillPage        from './pages/CreateBillPage';
-import CustomerProfilePage   from './pages/CustomerProfilePage';
-import CustomersPage         from './pages/CustomersPage';
-import DashboardPage         from './pages/DashboardPage';
-import EquipmentAnalyticsPage from './pages/EquipmentAnalyticsPage';
-import EquipmentManagementPage from './pages/EquipmentManagementPage';
-import InventoryPage        from './pages/InventoryPage';
-import LoginPage             from './pages/LoginPage';
-import ManageBusinessesPage  from './pages/ManageBusinessesPage';
-import NotificationsPage     from './pages/NotificationsPage';
-import PaymentsPage          from './pages/PaymentsPage';
-import PaymentPromisesDashboard from './pages/PaymentPromisesDashboard';
-import ProductSalesAnalyticsPage from './pages/ProductSalesAnalyticsPage';
-import RegisterPage          from './pages/RegisterPage';
-import RemindersPage         from './pages/RemindersPage';
-import SmartBillingPage      from './pages/SmartBillingPage';
-import TransactionsPage      from './pages/TransactionsPage';
-import VoiceAssistantPage    from './pages/VoiceAssistantPage';
-import WhatsAppSettingsPage  from './pages/WhatsAppSettingsPage';
-import SettingsPage          from './pages/SettingsPage';
+// Lazy page imports — one chunk per route group
+const AddBusinessPage          = lazy(() => import('./pages/AddBusinessPage'));
+const AICallingDashboard        = lazy(() => import('./pages/AICallingDashboard'));
+const AnalyticsPage            = lazy(() => import('./pages/AnalyticsPage'));
+const AssistantPage            = lazy(() => import('./pages/AssistantPage'));
+const CreateBillPage           = lazy(() => import('./pages/CreateBillPage'));
+const CustomerProfilePage      = lazy(() => import('./pages/CustomerProfilePage'));
+const CustomersPage            = lazy(() => import('./pages/CustomersPage'));
+const DashboardPage            = lazy(() => import('./pages/DashboardPage'));
+const EquipmentAnalyticsPage   = lazy(() => import('./pages/EquipmentAnalyticsPage'));
+const EquipmentManagementPage  = lazy(() => import('./pages/EquipmentManagementPage'));
+const InventoryPage            = lazy(() => import('./pages/InventoryPage'));
+const LoginPage                = lazy(() => import('./pages/LoginPage'));
+const ManageBusinessesPage     = lazy(() => import('./pages/ManageBusinessesPage'));
+const NotificationsPage        = lazy(() => import('./pages/NotificationsPage'));
+const PaymentsPage             = lazy(() => import('./pages/PaymentsPage'));
+const PaymentPromisesDashboard = lazy(() => import('./pages/PaymentPromisesDashboard'));
+const ProductSalesAnalyticsPage = lazy(() => import('./pages/ProductSalesAnalyticsPage'));
+const RegisterPage             = lazy(() => import('./pages/RegisterPage'));
+const RemindersPage            = lazy(() => import('./pages/RemindersPage'));
+const SmartBillingPage         = lazy(() => import('./pages/SmartBillingPage'));
+const TransactionsPage         = lazy(() => import('./pages/TransactionsPage'));
+const VoiceAssistantPage       = lazy(() => import('./pages/VoiceAssistantPage'));
+const WhatsAppSettingsPage     = lazy(() => import('./pages/WhatsAppSettingsPage'));
+const SettingsPage             = lazy(() => import('./pages/SettingsPage'));
+
+// Minimal inline fallback — avoids a flicker on fast connections because
+// Suspense only renders this after the first microtask tick.
+function PageLoader() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#EEF0FA' }}>
+      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid #E0E3F8', borderTopColor: '#4F46E5', animation: 'spin 0.7s linear infinite' }} />
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+    </div>
+  );
+}
 
 export default function App() {
   return (
@@ -36,7 +53,9 @@ export default function App() {
       <BusinessProvider>
         {/* Issue 1: visible "starting up" banner for Render cold starts */}
         <ColdStartBanner />
-        <Routes>
+        {/* Phase 2: Suspense boundary for lazy-loaded page chunks */}
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
           {/* Public routes */}
           <Route path="/login"    element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -73,6 +92,7 @@ export default function App() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
+        </Suspense>
       </BusinessProvider>
     </AuthProvider>
   );

@@ -12,6 +12,15 @@ const createAuthRouter = ({
 } = {}) => {
   const router = express.Router();
 
+  // Phase 1 security: brute-force protection on credential endpoints.
+  // 20 attempts per 15 min is generous enough for legit users and CI
+  // but blocks automated credential-stuffing at scale.
+  const credentialLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: 'Too many login attempts. Please try again in 15 minutes.',
+  });
+
   const otpRequestLimiter = createRateLimiter({
     windowMs: otpWindowMs,
     max: otpRequestMax,
@@ -24,9 +33,9 @@ const createAuthRouter = ({
     message: 'Too many OTP verification attempts. Please try again later.',
   });
 
-  // Public
-  router.post('/register', register);
-  router.post('/login', login);
+  // Public — rate-limited
+  router.post('/register', credentialLimiter, register);
+  router.post('/login',    credentialLimiter, login);
 
   // Mobile OTP Auth (Public, rate-limited)
   router.get('/otp/status', otpHandlers.otpStatus);

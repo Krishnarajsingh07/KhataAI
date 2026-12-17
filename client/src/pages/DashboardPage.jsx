@@ -43,8 +43,8 @@ import {
 } from '../utils/transactions';
 import { validatePhone } from '../utils/validators';
 
-const INK = '#1E1B33';
-const TEAL = '#0D9488';
+const INK  = 'var(--token-ink)';
+const TEAL = 'var(--token-teal)';
 
 // Shared pill sizing; the 3D look + press depth come from `.d3-btn`.
 const PILL = 'd3-btn px-3.5 py-2 text-[12px]';
@@ -67,18 +67,19 @@ const EMPTY_REMINDER_COUNTS = {
 };
 
 /*
- * Per-card pastel gradient + icon-chip tint. Each card gets its own light so
- * the eight surfaces read as separate 3D objects rather than clones.
+ * Per-card pastel gradient + icon-chip tint. All hex values now live in
+ * index.css as CSS custom properties (--tint-*). The object references
+ * those vars so the design system stays a single source of truth.
  */
 const CARD_TINTS = {
-  blue:    { c1: '#FFFFFF', c2: '#EAF1FF', c3: '#DAE6FF', chip1: '#60A5FA', chip2: '#2563EB', glow: 'rgba(37,99,235,0.8)' },
-  coral:   { c1: '#FFFFFF', c2: '#FFEFEA', c3: '#FFDECD', chip1: '#FDBA74', chip2: '#EA580C', glow: 'rgba(194,65,12,0.8)' },
-  mint:    { c1: '#FFFFFF', c2: '#E9FBF2', c3: '#D3F5E2', chip1: '#34D399', chip2: '#059669', glow: 'rgba(5,150,105,0.8)' },
-  violet:  { c1: '#FFFFFF', c2: '#EEECFF', c3: '#DFDBFF', chip1: '#818CF8', chip2: '#4338CA', glow: 'rgba(67,56,202,0.8)' },
-  emerald: { c1: '#FFFFFF', c2: '#E9FBF1', c3: '#D1F5E0', chip1: '#4ADE80', chip2: '#047857', glow: 'rgba(4,120,87,0.8)' },
-  sky:     { c1: '#FFFFFF', c2: '#E9F4FF', c3: '#D6EAFF', chip1: '#38BDF8', chip2: '#0284C7', glow: 'rgba(2,132,199,0.8)' },
-  rose:    { c1: '#FFFFFF', c2: '#FFECEF', c3: '#FFD7DE', chip1: '#FB7185', chip2: '#DC2626', glow: 'rgba(220,38,38,0.8)' },
-  teal:    { c1: '#FFFFFF', c2: '#E6FAF8', c3: '#CFF3EE', chip1: '#2DD4BF', chip2: '#0D9488', glow: 'rgba(13,148,136,0.8)' },
+  blue:    { c1: 'var(--tint-blue-c1)',    c2: 'var(--tint-blue-c2)',    c3: 'var(--tint-blue-c3)',    chip1: 'var(--tint-blue-ch1)',    chip2: 'var(--tint-blue-ch2)',    glow: 'var(--tint-blue-glow)'    },
+  coral:   { c1: 'var(--tint-coral-c1)',   c2: 'var(--tint-coral-c2)',   c3: 'var(--tint-coral-c3)',   chip1: 'var(--tint-coral-ch1)',   chip2: 'var(--tint-coral-ch2)',   glow: 'var(--tint-coral-glow)'   },
+  mint:    { c1: 'var(--tint-mint-c1)',    c2: 'var(--tint-mint-c2)',    c3: 'var(--tint-mint-c3)',    chip1: 'var(--tint-mint-ch1)',    chip2: 'var(--tint-mint-ch2)',    glow: 'var(--tint-mint-glow)'    },
+  violet:  { c1: 'var(--tint-violet-c1)',  c2: 'var(--tint-violet-c2)',  c3: 'var(--tint-violet-c3)',  chip1: 'var(--tint-violet-ch1)',  chip2: 'var(--tint-violet-ch2)',  glow: 'var(--tint-violet-glow)'  },
+  emerald: { c1: 'var(--tint-emerald-c1)', c2: 'var(--tint-emerald-c2)', c3: 'var(--tint-emerald-c3)', chip1: 'var(--tint-emerald-ch1)', chip2: 'var(--tint-emerald-ch2)', glow: 'var(--tint-emerald-glow)' },
+  sky:     { c1: 'var(--tint-sky-c1)',     c2: 'var(--tint-sky-c2)',     c3: 'var(--tint-sky-c3)',     chip1: 'var(--tint-sky-ch1)',     chip2: 'var(--tint-sky-ch2)',     glow: 'var(--tint-sky-glow)'     },
+  rose:    { c1: 'var(--tint-rose-c1)',    c2: 'var(--tint-rose-c2)',    c3: 'var(--tint-rose-c3)',    chip1: 'var(--tint-rose-ch1)',    chip2: 'var(--tint-rose-ch2)',    glow: 'var(--tint-rose-glow)'    },
+  teal:    { c1: 'var(--tint-teal-c1)',    c2: 'var(--tint-teal-c2)',    c3: 'var(--tint-teal-c3)',    chip1: 'var(--tint-teal-ch1)',    chip2: 'var(--tint-teal-ch2)',    glow: 'var(--tint-teal-glow)'    },
 };
 
 // ─── IST Helpers ───────────────────────────────────────────────────────────

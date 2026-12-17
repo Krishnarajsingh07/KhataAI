@@ -4,9 +4,9 @@ export const TRANSACTION_TYPE_OPTIONS = [
     label: 'Credit (Udhaar)',
     shortLabel: 'Credit',
     helper: 'Increases customer outstanding balance',
-    badgeBg: '#FFF7ED',
-    badgeText: '#C2410C',
-    badgeBorder: '#FED7AA',
+    badgeBg:     'var(--token-warning-soft)',
+    badgeText:   'var(--token-warning-fg)',
+    badgeBorder: 'var(--token-warning-soft)',
     amountPrefix: '+',
   },
   {
@@ -14,9 +14,9 @@ export const TRANSACTION_TYPE_OPTIONS = [
     label: 'Payment Received',
     shortLabel: 'Payment',
     helper: 'Reduces customer outstanding balance',
-    badgeBg: '#ECFDF5',
-    badgeText: '#047857',
-    badgeBorder: '#A7F3D0',
+    badgeBg:     'var(--token-success-soft)',
+    badgeText:   'var(--token-success-fg)',
+    badgeBorder: 'var(--token-success-soft)',
     amountPrefix: '-',
   },
   {
@@ -24,9 +24,9 @@ export const TRANSACTION_TYPE_OPTIONS = [
     label: 'Purchase',
     shortLabel: 'Purchase',
     helper: 'Recorded in ledger history',
-    badgeBg: '#EEF2FF',
-    badgeText: '#3730A3',
-    badgeBorder: '#C7D2FE',
+    badgeBg:     'var(--token-info-soft)',
+    badgeText:   'var(--token-info-fg)',
+    badgeBorder: 'var(--token-info-soft)',
     amountPrefix: '',
   },
   {
@@ -34,8 +34,8 @@ export const TRANSACTION_TYPE_OPTIONS = [
     label: 'Other Adjustment',
     shortLabel: 'Adjustment',
     helper: 'Manual ledger note / adjustment',
-    badgeBg: '#F5F5F4',
-    badgeText: '#57534E',
+    badgeBg:     '#F5F5F4',
+    badgeText:   '#57534E',
     badgeBorder: '#E7E5E4',
     amountPrefix: '',
   },
@@ -75,9 +75,9 @@ export function getBalanceBadge(balance) {
       status: 'owes',
       label: `Owes ${formatINR(num)}`,
       shortLabel: formatINR(num),
-      bg: '#FFF7ED',
-      color: '#C2410C',
-      border: '#FED7AA',
+      bg:     'var(--token-warning-soft)',
+      color:  'var(--token-warning-fg)',
+      border: 'var(--token-warning-soft)',
     };
   }
   if (num < 0) {
@@ -85,17 +85,17 @@ export function getBalanceBadge(balance) {
       status: 'advance',
       label: `Advance ${formatINR(Math.abs(num))}`,
       shortLabel: `-${formatINR(Math.abs(num))}`,
-      bg: '#ECFDF5',
-      color: '#047857',
-      border: '#A7F3D0',
+      bg:     'var(--token-success-soft)',
+      color:  'var(--token-success-fg)',
+      border: 'var(--token-success-soft)',
     };
   }
   return {
     status: 'settled',
     label: 'Settled (₹0)',
     shortLabel: '₹0',
-    bg: '#F5F5F4',
-    color: '#57534E',
+    bg:     '#F5F5F4',
+    color:  '#57534E',
     border: '#E7E5E4',
   };
 }

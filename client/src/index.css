@@ -19,6 +19,80 @@
   --color-success: #16A34A;
   --color-warning: #F59E0B;
   --color-danger: #DC2626;
+
+  /* ── Semantic design tokens (single source of truth) ─────────────────── */
+
+  /* Brand */
+  --token-primary:       #4F46E5;
+  --token-primary-soft:  #EAF1FF;
+  --token-teal:          #0D9488;
+  --token-teal-soft:     #E6FAF8;
+  --token-ink:           #1E1B33;
+
+  /* Surfaces */
+  --token-surface-0:     #EEF0FA;   /* app background */
+  --token-surface-1:     #FFFFFF;   /* card surface */
+  --token-surface-2:     #F4F6FF;   /* elevated / inner card */
+  --token-border:        rgba(90,94,140,0.14);
+
+  /* Status — each has a soft tint + strong foreground pair */
+  --token-success:       #059669;
+  --token-success-soft:  #ECFDF5;
+  --token-success-fg:    #064E3B;
+
+  --token-warning:       #D97706;
+  --token-warning-soft:  #FFFBEB;
+  --token-warning-fg:    #78350F;
+
+  --token-danger:        #DC2626;
+  --token-danger-soft:   #FEF2F2;
+  --token-danger-fg:     #7F1D1D;
+
+  --token-info:          #2563EB;
+  --token-info-soft:     #EFF6FF;
+  --token-info-fg:       #1E3A8A;
+
+  /* Neutrals */
+  --token-muted-fg:      #6B7280;
+  --token-subtle-fg:     #9CA3AF;
+
+  /* Card tint palette — referenced by CARD_TINTS in DashboardPage */
+  --tint-blue-c1:   #FFFFFF; --tint-blue-c2:   #EAF1FF; --tint-blue-c3:   #DAE6FF;
+  --tint-blue-ch1:  #60A5FA; --tint-blue-ch2:  #2563EB; --tint-blue-glow: rgba(37,99,235,0.8);
+
+  --tint-coral-c1:  #FFFFFF; --tint-coral-c2:  #FFEFEA; --tint-coral-c3:  #FFDECD;
+  --tint-coral-ch1: #FDBA74; --tint-coral-ch2: #EA580C; --tint-coral-glow:rgba(194,65,12,0.8);
+
+  --tint-mint-c1:   #FFFFFF; --tint-mint-c2:   #E9FBF2; --tint-mint-c3:   #D3F5E2;
+  --tint-mint-ch1:  #34D399; --tint-mint-ch2:  #059669; --tint-mint-glow: rgba(5,150,105,0.8);
+
+  --tint-violet-c1: #FFFFFF; --tint-violet-c2: #EEECFF; --tint-violet-c3: #DFDBFF;
+  --tint-violet-ch1:#818CF8; --tint-violet-ch2:#4338CA; --tint-violet-glow:rgba(67,56,202,0.8);
+
+  --tint-emerald-c1:#FFFFFF; --tint-emerald-c2:#E9FBF1; --tint-emerald-c3:#D1F5E0;
+  --tint-emerald-ch1:#4ADE80;--tint-emerald-ch2:#047857;--tint-emerald-glow:rgba(4,120,87,0.8);
+
+  --tint-sky-c1:    #FFFFFF; --tint-sky-c2:    #E9F4FF; --tint-sky-c3:    #D6EAFF;
+  --tint-sky-ch1:   #38BDF8; --tint-sky-ch2:   #0284C7; --tint-sky-glow:  rgba(2,132,199,0.8);
+
+  --tint-rose-c1:   #FFFFFF; --tint-rose-c2:   #FFECEF; --tint-rose-c3:   #FFD7DE;
+  --tint-rose-ch1:  #FB7185; --tint-rose-ch2:  #DC2626; --tint-rose-glow: rgba(220,38,38,0.8);
+
+  --tint-teal-c1:   #FFFFFF; --tint-teal-c2:   #E6FAF8; --tint-teal-c3:   #CFF3EE;
+  --tint-teal-ch1:  #2DD4BF; --tint-teal-ch2:  #0D9488; --tint-teal-glow: rgba(13,148,136,0.8);
+
+  /* Radius scale */
+  --radius-sm:  8px;
+  --radius-md:  14px;
+  --radius-lg:  20px;
+  --radius-xl:  28px;
+
+  /* Shadow tiers (use these instead of raw box-shadow strings) */
+  --shadow-card:     0 18px 34px -24px rgba(90,94,140,0.9), 0 5px 12px -8px rgba(90,94,140,0.5);
+  --shadow-elevated: 0 34px 54px -26px rgba(90,94,140,1),   0 12px 22px -12px rgba(90,94,140,0.6);
+
+  /* Focus ring */
+  --focus-ring: 0 0 0 3px rgba(79,70,229,0.35);
 }
 
 /* Inside this layer, Tailwind classes can override these defaults */
@@ -858,6 +932,40 @@
 }
 
 /* ── Reduced motion: keep depth, drop movement ───────────────────────────── */
+
+/* ── Semantic utility classes (Tailwind-compatible names) ─────────────────── */
+
+/* Focus ring — applied to every interactive element via :focus-visible */
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Tabular-nums helper for money values */
+.nums {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Status badge base */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.badge-success  { background: var(--token-success-soft); color: var(--token-success-fg); border-color: var(--token-success-soft); }
+.badge-warning  { background: var(--token-warning-soft); color: var(--token-warning-fg); border-color: var(--token-warning-soft); }
+.badge-danger   { background: var(--token-danger-soft);  color: var(--token-danger-fg);  border-color: var(--token-danger-soft);  }
+.badge-info     { background: var(--token-info-soft);    color: var(--token-info-fg);    border-color: var(--token-info-soft);    }
+.badge-neutral  { background: #F5F5F4; color: #57534E; border-color: #E7E5E4; }
 
 @media (prefers-reduced-motion: reduce) {
   .khata-app .d3-card,
