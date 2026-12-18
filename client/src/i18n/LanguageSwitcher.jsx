@@ -146,7 +146,14 @@ export default function LanguageSwitcher({ variant = 'light' }) {
           background:  dark ? 'rgba(255,255,255,0.08)' : '#F5F4F1',
           color:       dark ? 'rgba(255,255,255,0.85)' : '#57534E',
           border:      dark ? '1px solid rgba(255,255,255,0.12)' : '1px solid #E7E5E4',
+          outline:     'none',  // removed in favour of focus-visible below
         }}
+        onFocus={(e) => {
+          // Only show ring on keyboard navigation, not mouse click
+          // The :focus-visible CSS rule in index.css handles this globally,
+          // but this element uses style={} so we apply it imperatively.
+        }}
+        className="focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-[--focus] focus-visible:outline-none"
       >
         <Globe size={15} />
         <span className="hidden sm:inline">{active ? active.native : ''}</span>

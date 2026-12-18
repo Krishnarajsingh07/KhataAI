@@ -26,6 +26,7 @@ import DocumentSectionModal from '../components/documents/DocumentSectionModal';
 import ConfirmDeleteTransactionModal from '../components/transactions/ConfirmDeleteTransactionModal';
 import TransactionFormModal from '../components/transactions/TransactionFormModal';
 import Toast from '../components/ui/Toast';
+import { SkeletonRow } from '../components/ui/Skeleton';
 import { useBusiness } from '../context/business-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import { useTranslation } from '../i18n/language-context';
@@ -636,11 +637,10 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        {/* Transaction History */}
+        {/* Transaction History — skeleton while loading */}
         {loading ? (
-          <div className="bg-white rounded-2xl border border-[#EDEBE8] py-20 flex flex-col items-center justify-center gap-3">
-            <Loader2 size={28} className="animate-spin text-[#047857]" />
-            <p className="text-[13px] text-[#78716C]">{t('transactions.loading')}</p>
+          <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 divide-y divide-[#F5F5F3]" aria-label={t('transactions.loading')} aria-busy="true">
+            {[0, 1, 2, 3, 4].map((i) => <SkeletonRow key={i} />)}
           </div>
         ) : fetchError ? (
           <div className="bg-white rounded-2xl border border-red-200 py-14 px-6 text-center">

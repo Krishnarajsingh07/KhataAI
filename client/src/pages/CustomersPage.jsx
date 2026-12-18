@@ -32,7 +32,7 @@ import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import { useBusiness } from '../context/business-context';
-import { formatINR, getBalanceBadge } from '../utils/transactions';
+import { SkeletonRow } from '../components/ui/Skeleton';
 
 const VALID_FILTERS = new Set([
   'all',
@@ -479,11 +479,10 @@ export default function CustomersPage() {
           )}
         </div>
 
-        {/* Main Content */}
+        {/* Main Content — skeleton while loading, error card on failure, list when ready */}
         {loading ? (
-          <div className="bg-white rounded-2xl border border-[#EDEBE8] py-20 flex flex-col items-center justify-center gap-3">
-            <Loader2 size={28} className="animate-spin text-[#047857]" />
-            <p className="text-[13px] text-[#78716C]">{t('customers.loading')}</p>
+          <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 divide-y divide-[#F5F5F3]" aria-label={t('customers.loading')} aria-busy="true">
+            {[0, 1, 2, 3, 4].map((i) => <SkeletonRow key={i} />)}
           </div>
         ) : fetchError ? (
           <div className="bg-white rounded-2xl border border-red-200 py-14 px-6 text-center">

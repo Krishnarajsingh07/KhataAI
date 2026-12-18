@@ -68,6 +68,24 @@ export function formatINR(amount) {
   return `${num < 0 ? '-' : ''}₹${formatted}`;
 }
 
+/**
+ * formatCurrency — always shows 2 decimal places, using Intl.NumberFormat
+ * with the Indian grouping system (en-IN). Use this for financial totals
+ * where the spec requires ₹1,23,456.00 format.
+ *
+ * @param {number|string} amount
+ * @returns {string}  e.g. "₹1,23,456.00" or "-₹500.00"
+ */
+export function formatCurrency(amount) {
+  const num = Number(amount) || 0;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(num);
+}
+
 export function getBalanceBadge(balance) {
   const num = Number(balance) || 0;
   if (num > 0) {

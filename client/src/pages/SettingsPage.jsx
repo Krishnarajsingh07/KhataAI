@@ -5,12 +5,14 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
 
 // ─── Shared micro-components (no external UI library) ─────────────────────
+// Inline hex values replaced with CSS custom properties so Settings page
+// stays in sync with the design token system defined in index.css.
 
 function SectionCard({ children }) {
   return (
     <div
       className="bg-white rounded-2xl p-6"
-      style={{ border: '1px solid #E5E7EB', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
+      style={{ border: '1px solid var(--border)', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
     >
       {children}
     </div>
@@ -19,7 +21,7 @@ function SectionCard({ children }) {
 
 function SectionTitle({ children }) {
   return (
-    <h3 className="text-[16px] font-bold mb-1" style={{ color: '#1F2937' }}>
+    <h3 className="text-[16px] font-bold mb-1" style={{ color: 'var(--text)' }}>
       {children}
     </h3>
   );
@@ -27,7 +29,7 @@ function SectionTitle({ children }) {
 
 function SectionDesc({ children }) {
   return (
-    <p className="text-[13px] mb-5" style={{ color: '#6B7280' }}>
+    <p className="text-[13px] mb-5" style={{ color: 'var(--text-muted)' }}>
       {children}
     </p>
   );
@@ -38,7 +40,7 @@ function FieldLabel({ children, htmlFor }) {
     <label
       htmlFor={htmlFor}
       className="block text-[12.5px] font-semibold mb-1.5"
-      style={{ color: '#374151' }}
+      style={{ color: 'var(--text)' }}
     >
       {children}
     </label>
@@ -52,16 +54,16 @@ function TextInput({ id, error, ...props }) {
       {...props}
       className="w-full px-3.5 py-3 text-[14px] rounded-xl border outline-none transition-all"
       style={{
-        borderColor: error ? '#FCA5A5' : '#E5E7EB',
-        background: error ? '#FEF2F2' : 'white',
-        color: '#1F2937',
+        borderColor: error ? 'var(--danger)' : 'var(--border)',
+        background: error ? 'var(--danger-soft)' : 'white',
+        color: 'var(--text)',
       }}
       onFocus={(e) => {
-        e.target.style.borderColor = '#064E3B';
-        e.target.style.boxShadow = '0 0 0 3px rgba(6,78,59,0.08)';
+        e.target.style.borderColor = 'var(--focus)';
+        e.target.style.boxShadow = '0 0 0 3px rgba(13,148,136,0.1)';
       }}
       onBlur={(e) => {
-        e.target.style.borderColor = error ? '#FCA5A5' : '#E5E7EB';
+        e.target.style.borderColor = error ? 'var(--danger)' : 'var(--border)';
         e.target.style.boxShadow = 'none';
       }}
     />
@@ -74,13 +76,13 @@ function SelectInput({ id, children, ...props }) {
       id={id}
       {...props}
       className="w-full px-3.5 py-3 text-[14px] rounded-xl border outline-none transition-all bg-white"
-      style={{ borderColor: '#E5E7EB', color: '#1F2937' }}
+      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
       onFocus={(e) => {
-        e.target.style.borderColor = '#064E3B';
-        e.target.style.boxShadow = '0 0 0 3px rgba(6,78,59,0.08)';
+        e.target.style.borderColor = 'var(--focus)';
+        e.target.style.boxShadow = '0 0 0 3px rgba(13,148,136,0.1)';
       }}
       onBlur={(e) => {
-        e.target.style.borderColor = '#E5E7EB';
+        e.target.style.borderColor = 'var(--border)';
         e.target.style.boxShadow = 'none';
       }}
     >
@@ -96,7 +98,7 @@ function PrimaryBtn({ children, disabled, onClick, type = 'button' }) {
       onClick={onClick}
       disabled={disabled}
       className="px-5 py-2.5 text-[13.5px] font-semibold text-white rounded-xl transition disabled:opacity-60 disabled:cursor-not-allowed"
-      style={{ background: 'linear-gradient(135deg, #022C22, #064E3B)' }}
+      style={{ background: 'linear-gradient(135deg, var(--primary-hover), var(--primary))' }}
       onMouseEnter={(e) => { if (!disabled) e.currentTarget.style.opacity = '0.9'; }}
       onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
     >
@@ -112,8 +114,8 @@ function OutlineBtn({ children, onClick, disabled }) {
       onClick={onClick}
       disabled={disabled}
       className="px-5 py-2.5 text-[13.5px] font-semibold rounded-xl border transition disabled:opacity-60"
-      style={{ borderColor: '#E5E7EB', color: '#374151', background: 'white' }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = '#F9FAFB'; }}
+      style={{ borderColor: 'var(--border)', color: 'var(--text)', background: 'white' }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg)'; }}
       onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
     >
       {children}
@@ -126,7 +128,7 @@ function Toggle({ checked, onChange, label }) {
     <label className="flex items-center gap-3 cursor-pointer select-none">
       <div
         className="relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0"
-        style={{ background: checked ? '#064E3B' : '#D1D5DB' }}
+        style={{ background: checked ? 'var(--primary)' : '#D1D5DB' }}
         onClick={() => onChange(!checked)}
       >
         <div

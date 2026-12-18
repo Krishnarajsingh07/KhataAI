@@ -61,3 +61,24 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+// ── In-flight GET deduplication ──────────────────────────────────────────────
+// When the same GET URL+params is requested while a previous identical request
+// is still in-flight (e.g. React StrictMode double-invoke, or the same endpoint
+// called from multiple components on the same render cycle) we return the
+// already-pending promise instead of issuing a second network request.
+//
+// Only GET requests are deduplicated — mutations (POST/PUT/PATCH/DELETE) are
+// never coalesced because they have side effects.
+//
+// The map entry is removed as soon as the request settles (success or error) so
+// subsequent independent calls always issue a fresh request.
+const _inflight = new Map();
+
+export function getDeduped(url, config = {}) {
+  const key = url + JSON.stringify(config.params || {});
+  if (_inflight.has(key)) return _inflight.get(key);
+  const p = api.get(url, config).finally(() => _inflight.delete(key));
+  _inflight.set(key, p);
+  return p;
+}

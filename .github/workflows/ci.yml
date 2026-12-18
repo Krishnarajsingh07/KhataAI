@@ -45,6 +45,10 @@ jobs:
           # Provide a placeholder URL so the PROD warning in api.js is silent.
           VITE_API_URL: https://example-api.onrender.com/api
 
+      - name: Security audit (frontend)
+        # Fail CI on high or critical CVEs in production dependencies.
+        run: npm audit --audit-level=high --omit=dev
+
   # ── Backend ───────────────────────────────────────────────────────────────
   backend:
     name: Backend — syntax check + unit tests
@@ -72,11 +76,11 @@ jobs:
 
       - name: Run server tests
         # Server tests use Node's built-in test runner (node --test).
-        # They run against a local/mocked DB; real DB credentials are not
-        # needed in CI because the tests that require Mongoose mock the
-        # connection. If a test needs a real DB, add MONGO_URI as a secret.
         run: npm test
         env:
           NODE_ENV: test
           JWT_SECRET: ci-test-secret-not-for-production
           MONGO_URI: ""
+
+      - name: Security audit (backend)
+        run: npm audit --audit-level=high --omit=dev

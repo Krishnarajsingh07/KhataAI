@@ -1,18 +1,33 @@
 // Day 8 analytics design tokens + formatting helpers.
-// Palette per the KhataAI brand brief (kept local so the analytics page can
-// adopt it without altering the rest of the application's styling).
+// Palette per the KhataAI brand brief.
+// Values mirror the CSS custom properties defined in index.css (:root)
+// so chart colors stay in sync with the design token system.
+// Recharts cannot read CSS vars at render time, so we keep concrete values
+// here — but each one is annotated with its source token.
 
 export const ANALYTICS_PALETTE = {
-  deepEmerald: '#064E3B',
-  darkEmerald: '#022C22',
+  // Primary teal brand color — --primary / --token-teal
+  deepEmerald:   '#0D9488',
+  // Darker teal for hover / secondary series — --primary-hover
+  darkEmerald:   '#0A7873',
+  // Champagne gold accent — --gold-accent in index.css
   champagneGold: '#D4AF70',
-  warmWhite: '#FAFAF7',
-  darkText: '#1F2937',
-  muted: '#6B7280',
-  line: '#E5E7EB',
-  emeraldSoft: '#ECFDF5',
-  goldSoft: '#FBF3E4',
-  danger: '#DC2626',
+  // Warm off-white background — --bg
+  warmWhite:     '#FAFAF9',
+  // Body text — --text
+  darkText:      '#1C1917',
+  // Muted text — --text-muted
+  muted:         '#A8A29E',
+  // Border / grid lines — --border (keep gridlines subtle)
+  line:          '#E7E5E4',
+  // Success soft tint — --token-success-soft
+  emeraldSoft:   '#ECFDF5',
+  // Warning soft tint — --token-warning-soft
+  goldSoft:      '#FFFBEB',
+  // Danger — --token-danger
+  danger:        '#DC2626',
+  // Info blue — --token-info
+  info:          '#2563EB',
 };
 
 // Labels live in the `analytics` translation namespace; components translate
@@ -43,15 +58,16 @@ export const REPORT_RANGE_PRESETS = [
 ];
 
 export const CHART_COLORS = {
-  credit: '#064E3B',
-  payments: '#D4AF70',
-  outstanding: '#B45309',
-  rate: '#0F766E',
-  axis: '#9CA3AF',
-  grid: '#E5E7EB',
+  // Source tokens mirror ANALYTICS_PALETTE — keep these in sync
+  credit:      '#0D9488',  // --primary (teal)
+  payments:    '#D4AF70',  // champagneGold accent
+  outstanding: '#D97706',  // --warning
+  rate:        '#0A7873',  // --primary-hover (darker teal)
+  axis:        '#A8A29E',  // --text-muted
+  grid:        '#E7E5E4',  // --border (subtler gridlines)
 };
 
-const PIE_COLORS = ['#064E3B', '#0F766E', '#D4AF70', '#B45309', '#4338CA', '#BE123C', '#475569'];
+const PIE_COLORS = ['#0D9488', '#0A7873', '#D4AF70', '#D97706', '#4338CA', '#DC2626', '#6B7280'];
 
 export const pieColor = (index) => PIE_COLORS[index % PIE_COLORS.length];
 

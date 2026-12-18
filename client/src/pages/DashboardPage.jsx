@@ -29,6 +29,7 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import reminderService from '../services/reminderService';
 import transactionService from '../services/transactionService';
+import { getDeduped } from '../services/api';
 import {
   REMINDER_CHANNEL_MAP,
   REMINDER_STATUS_META,
@@ -635,9 +636,9 @@ export default function DashboardPage() {
     let cancelled = false;
 
     Promise.all([
-      customerService.getAll(),
-      transactionService.getSummary(),
-      reminderService.getDashboardSummary({ syncGreeting: true }),
+      getDeduped('/customers'),
+      getDeduped('/transactions/summary'),
+      getDeduped('/reminders/dashboard-summary', { params: { syncGreeting: 'true' } }),
     ])
       .then(([custRes, sumRes, remRes]) => {
         if (cancelled) return;

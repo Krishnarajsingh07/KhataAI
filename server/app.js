@@ -1,6 +1,10 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const pinoHttp = require('pino-http');
 const errorHandler = require('./middleware/errorHandler');
+const { createRateLimiter } = require('./middleware/rateLimiter');
+const logger = require('./utils/logger');
 
 const app = express();
 
@@ -62,19 +66,77 @@ app.use(cors({
 app.use(express.json({ limit: '12mb' }));
 app.use(express.urlencoded({ extended: false, limit: '12mb' }));
 
-// Phase 1 security: minimal hardening headers without an external dep.
-// These four cover the highest-impact browser attack vectors for an SPA.
-app.use((_req, res, next) => {
-  // Prevent browsers sniffing a different content-type than what we send.
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  // Deny framing to block clickjacking — the app is not embedded anywhere.
-  res.setHeader('X-Frame-Options', 'DENY');
-  // Don't send the full Referer URL to third-party origins (analytics images, etc.)
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  // Basic XSS filter header for older browsers (belt-and-suspenders).
-  res.setHeader('X-XSS-Protection', '1; mode=block');
+// ── Mongo Sanitize: strip $ and . from user-supplied keys ────────────────────
+// Prevents NoSQL injection attacks where query operators ($where, $gt) are
+// injected through request bodies. Applied after body parsing, before routes.
+// NOTE: express-mongo-sanitize@2 tries to mutate req.query which is a
+// read-only getter in Express 5. We sanitize only req.body (the mutable
+// object we control) using the underlying sanitize function directly.
+const sanitizeLib = require('express-mongo-sanitize');
+app.use((req, _res, next) => {
+  if (req.body && typeof req.body === 'object') {
+    sanitizeLib.sanitize(req.body, { replaceWith: '_' });
+  }
   next();
 });
+
+// ── Helmet: CSP, HSTS, and all default security headers ─────────────────────
+// Content-Security-Policy is configured for an SPA served from the same origin.
+// HSTS is only sent in production so dev workflows aren't broken.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc:     ["'self'"],
+      scriptSrc:      ["'self'"],
+      styleSrc:       ["'self'", "'unsafe-inline'"],   // Tailwind inlines styles
+      imgSrc:         ["'self'", 'data:', 'blob:'],    // blob: for PDF previews
+      connectSrc:     ["'self'"],
+      fontSrc:        ["'self'", 'https://fonts.gstatic.com'],
+      objectSrc:      ["'none'"],
+      frameAncestors: ["'none'"],
+      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
+    },
+  },
+  hsts: process.env.NODE_ENV === 'production'
+    ? { maxAge: 63072000, includeSubDomains: true, preload: true }
+    : false,
+  // X-Frame-Options / X-Content-Type-Options / Referrer-Policy all come from
+  // helmet's defaults, so the manual setHeader block below is removed.
+  crossOriginResourcePolicy: { policy: 'same-site' },
+}));
+
+// ── Pino HTTP request logger ─────────────────────────────────────────────────
+// Logs structured JSON in production; pretty-prints in development.
+// Never logs req.body, req.headers.authorization, or phone numbers.
+app.use(pinoHttp({
+  logger,
+  // Suppress health-check noise in logs.
+  autoLogging: { ignore: (req) => req.url === '/api/health' },
+  serializers: {
+    req(req) {
+      return {
+        id:     req.id,
+        method: req.method,
+        url:    req.url,
+        // Deliberately omit body, authorization header, phone numbers.
+      };
+    },
+    // Without this, pino-http falls back to its default res serializer, which
+    // dumps every response header (CSP, etag, x-* ...) into each log line.
+    res(res) {
+      return { statusCode: res.statusCode };
+    },
+  },
+}));
+
+// ── Global rate limit: 300 requests per 15 minutes per IP/user ───────────────
+// Protects every endpoint. Auth routes get a tighter limit in routes/auth.js.
+const globalLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  message: 'Too many requests. Please slow down.',
+});
+app.use(globalLimiter);
 
 // Routes
 app.use('/api/health', require('./routes/health'));

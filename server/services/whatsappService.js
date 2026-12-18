@@ -1,5 +1,8 @@
 const axios = require('axios');
 
+'use strict';
+const logger = require('../utils/logger');
+
 const whatsappService = {
   // Configuration - read from environment variables
   getAccessToken: () => process.env.WHATSAPP_ACCESS_TOKEN,
@@ -42,17 +45,17 @@ const whatsappService = {
           switch (messageType) {
             case 'text':
               const textBody = message.body || '';
-              console.log(`Received text: "${textBody}" from ${waId}`);
-              // TODO: Handle customer lookup and respond
+              // Log message receipt without exposing the sender's phone number (PII).
+              logger.info({ messageType: 'text', messageId }, 'WhatsApp text message received');
               break;
 
             case 'image':
-              console.log(`Received image from ${waId}`);
+              logger.info({ messageType: 'image', messageId }, 'WhatsApp image received');
               break;
 
             case 'status':
               // Handle status updates (delivery, read receipts)
-              console.log(`Status update for message ${messageId}`);
+              logger.debug({ messageId }, 'WhatsApp status update');
               break;
           }
 

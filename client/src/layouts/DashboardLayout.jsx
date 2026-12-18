@@ -26,6 +26,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from '../components/notifications/NotificationBell';
 import BusinessSwitcher from '../components/business/BusinessSwitcher';
+import BottomTabBar from '../components/layout/BottomTabBar';
 import LanguageSwitcher from '../i18n/LanguageSwitcher';
 import ServerHealthIndicator from '../components/ServerHealthIndicator';
 import { useTranslation } from '../i18n/language-context';
@@ -383,6 +384,11 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
+  // Close the mobile sidebar whenever the route changes (spec 3.1)
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
+
   const rootLabel = location.pathname.startsWith('/customers')
     ? t('nav.customers')
     : location.pathname.startsWith('/transactions')
@@ -558,10 +564,15 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
         {/* Voice bar (optional — shown on dashboard) */}
         {showVoiceBar && <VoiceInputBar />}
 
-        {/* Page content */}
+        {/* Page content
+          pb-16: clearance for the mobile bottom tab bar (h-12 + env(safe-area)).
+          lg:pb-8: desktop keeps its original bottom padding.
+          max-w-screen-lg + mx-auto: cap content at 1024px on wide screens.
+        */}
         <main
           ref={mainRef}
-          className={`flex-1 overflow-y-auto px-5 md:px-8 ${showVoiceBar ? 'pt-0' : 'pt-6'} pb-8 relative`}
+          className={`flex-1 overflow-y-auto relative pb-16 lg:pb-8 ${showVoiceBar ? '' : 'pt-6'}`}
+          style={{ overflowX: 'hidden' }}
         >
           {/* Business-switching overlay — clears old data visually */}
           {switching && (
@@ -575,11 +586,18 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
               </div>
             </div>
           )}
-          {/* Keying on `version` remounts the page on business switch, so every
-              module drops the previous business's state and reloads its own data. */}
-          <div key={version}>{children}</div>
+          {/* Page wrapper: max 1024px, responsive horizontal padding, no overflow */}
+          <div
+            key={version}
+            className="max-w-screen-lg mx-auto w-full px-4 md:px-6 lg:px-8"
+          >
+            {children}
+          </div>
         </main>
       </div>
+
+      {/* Mobile bottom tab bar — hidden at lg+, sits above safe-area */}
+      <BottomTabBar onMoreClick={() => setSidebarOpen(true)} />
     </div>
   );
 }

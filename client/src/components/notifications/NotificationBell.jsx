@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/language-context';
 import notificationService from '../../services/notificationService';
+import { getDeduped } from '../../services/api';
 import { formatISTDateTime } from '../../utils/reminders';
 
 export default function NotificationBell() {
@@ -14,9 +15,26 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const containerRef = useRef(null);
 
+  // Load the unread count once on mount so the badge is populated without
+  // waiting for the user to open the bell.  Uses getDeduped so a simultaneous
+  // mount (React StrictMode or multiple renders) issues only one network call.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    getDeduped('/notifications', { params: { limit: 1 } })
+      .then((res) => {
+        if (ctrl.signal.aborted) return;
+        setUnreadCount(res.data.unreadCount || 0);
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError' || err?.name === 'CanceledError') return;
+        // non-critical — badge just stays at 0
+      });
+    return () => ctrl.abort();
+  }, []);
+
   const loadNotifications = () => {
-    notificationService
-      .getAll({ limit: 8 })
+    setLoading(true);
+    getDeduped('/notifications', { params: { limit: 8 } })
       .then((res) => {
         setNotifications(res.data.notifications || []);
         setUnreadCount(res.data.unreadCount || 0);
@@ -24,21 +42,6 @@ export default function NotificationBell() {
       .catch(() => {})
       .finally(() => setLoading(false));
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    notificationService
-      .getAll({ limit: 8 })
-      .then((res) => {
-        if (cancelled) return;
-        setNotifications(res.data.notifications || []);
-        setUnreadCount(res.data.unreadCount || 0);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -93,7 +96,9 @@ export default function NotificationBell() {
         type="button"
         onClick={handleToggle}
         aria-label={t('notifications.bellTitle')}
-        className="relative w-9 h-9 rounded-xl flex items-center justify-center border border-[#EDEBE8] bg-[#FAFAF9] text-[#57534E] hover:bg-[#F5F5F3] hover:text-[#1A1A1A] transition cursor-pointer"
+        aria-expanded={open}
+        aria-haspopup="true"
+        className="relative w-11 h-11 rounded-xl flex items-center justify-center border border-[#EDEBE8] bg-[#FAFAF9] text-[#57534E] hover:bg-[#F5F5F3] hover:text-[#1A1A1A] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--focus] focus-visible:ring-offset-1"
       >
         <Bell size={17} />
         {unreadCount > 0 && (
