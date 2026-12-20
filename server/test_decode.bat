@@ -1,0 +1,3 @@
+@echo off
+cd C:\Users\Lenovo\OneDrive\Desktop\MLOP\khataai\server
+node -e "const t='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMjZhMzU5NjljZmRjNDYwY2Y1NzBmNSIsImlhdCI6MTc5NzY5NDI5OCwiZXhwIjoxNzk4Mjk5MDk4LCJhdWQiOiJraGF0YWFpLXdlYiIsImlzcyI6ImtoYXRhYWktYXBpIn0.VEl6zhXZYG35Ux09A04XsRGjBmhtGavUtW2xwuWXbQk'; console.log('Header:', JSON.parse(Buffer.from(t.split('.')[0],'base64url').toString())); console.log('Payload:', JSON.parse(Buffer.from(t.split('.')[1],'base64url').toString()));"

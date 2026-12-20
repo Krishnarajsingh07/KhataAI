@@ -1,8 +1,10 @@
 const express = require('express');
 const { register, login, getMe } = require('../controllers/authController');
 const { otpStatus, otpRequest, otpVerify } = require('../controllers/otpController');
+const { body } = require('express-validator');
 const protect = require('../middleware/protect');
 const { createRateLimiter } = require('../middleware/rateLimiter');
+const validate = require('../middleware/validate');
 
 const createAuthRouter = ({
   otpHandlers = { otpStatus, otpRequest, otpVerify },
@@ -35,7 +37,26 @@ const createAuthRouter = ({
 
   // Public — rate-limited
   router.post('/register', credentialLimiter, register);
-  router.post('/login',    credentialLimiter, login);
+  router.post(
+    '/login',
+    credentialLimiter,
+    body('email')
+      .isString()
+      .trim()
+      .isEmail()
+      .withMessage('Enter a valid email address')
+      .isLength({ max: 254 })
+      .not()
+      .isObject(),
+    body('password')
+      .isString()
+      .isLength({ min: 6, max: 128 })
+      .withMessage('Password must be between 6 and 128 characters')
+      .not()
+      .isObject(),
+    validate,
+    login
+  );
 
   // Mobile OTP Auth (Public, rate-limited)
   router.get('/otp/status', otpHandlers.otpStatus);

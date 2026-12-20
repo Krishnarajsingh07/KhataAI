@@ -10,7 +10,7 @@
  * loads only that business's records.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import api from '../services/api';
+import api, { getDeduped } from '../services/api';
 import {
   modulesForType,
   terminologyForType,
@@ -34,9 +34,12 @@ export function BusinessProvider({ children }) {
   const [switching,       setSwitching]       = useState(false);
 
   // ── Load businesses on mount (also called after creating a new one) ──
-  const loadBusinesses = useCallback(async () => {
+  const loadBusinesses = useCallback(async (signal) => {
     try {
-      const res = await api.get('/businesses');
+      // Deduped: React StrictMode remounts this effect and several components
+      // can request the list on the same tick — coalesce to one network call.
+      const res = await getDeduped('/businesses');
+      if (signal?.aborted) return;
       const list = res.data?.businesses || [];
       setBusinesses(list);
 
@@ -52,7 +55,8 @@ export function BusinessProvider({ children }) {
 
       if (storedId) {
         try {
-          const vRes = await api.get(`/businesses/validate/${storedId}`);
+          const vRes = await getDeduped(`/businesses/validate/${storedId}`);
+          if (signal?.aborted) return;
           resolved = vRes.data?.business || null;
         } catch {
           resolved = null;
@@ -68,15 +72,18 @@ export function BusinessProvider({ children }) {
       if (resolved) localStorage.setItem(STORAGE_KEY, resolved._id);
       setVersion((v) => v + 1);
     } catch {
+      if (signal?.aborted) return;
       setBusinesses([]);
       setActiveBusiness(null);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    (async () => { await loadBusinesses(); })();
+    const ctrl = new AbortController();
+    loadBusinesses(ctrl.signal);
+    return () => ctrl.abort();
   }, [loadBusinesses]);
 
   // ── Switch to a different business ──

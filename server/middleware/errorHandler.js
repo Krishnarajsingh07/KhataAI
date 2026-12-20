@@ -4,7 +4,12 @@
 //  - Normalise framework/driver errors into clean client-facing messages.
 //  - Log every 5xx so failures are observable in the host's log stream.
 //  - Never leak internal details (stack traces, DB errors) in production.
-const errorHandler = (err, req, res, next) => { // eslint-disable-line no-unused-vars
+const errorHandler = (err, req, res, next) => {
+  // If a response (or partial response) was already sent, writing headers
+  // again would throw "Cannot set headers after they are sent" — delegate to
+  // Express's default handler instead.
+  if (res.headersSent) return next(err);
+
   let statusCode = err.statusCode || err.status || 500;
   let message = err.message || 'Internal Server Error';
 

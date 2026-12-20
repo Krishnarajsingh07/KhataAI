@@ -1,19 +1,56 @@
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
-const helmet = require('helmet');
+const compression = require('compression');
 const pinoHttp = require('pino-http');
 const errorHandler = require('./middleware/errorHandler');
-const { createRateLimiter } = require('./middleware/rateLimiter');
 const logger = require('./utils/logger');
+const { helmetConfig, permissionsPolicy } = require('./config/security');
+const { globalLimiter, authLimiter } = require('./middleware/rateLimit');
 
 const app = express();
 
+// ── 0. Proxy trust + header hardening ────────────────────────────────────────
 // Behind a reverse proxy (Render, etc.) — trust the first hop so req.ip and
 // rate limiting see the real client address instead of the proxy's.
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
-// Comma-separated origin lists, so one deployment can allow several frontends
-// (e.g. a production domain plus a custom domain) without code changes.
+// ── 1. Request logging ───────────────────────────────────────────────────────
+// Structured JSON in production; pretty-printed in development. The `res`
+// serializer is REQUIRED — without it pino-http falls back to its default,
+// which dumps every response header into each log line.
+app.use(pinoHttp({
+  logger,
+  genReqId: (req) => req.headers['x-request-id'] || crypto.randomUUID(),
+  autoLogging: {
+    ignore: (req) =>
+      req.url === '/health' ||
+      req.url === '/api/health' || // existing Render probe — keep suppressing
+      req.url === '/favicon.ico',
+  },
+  serializers: {
+    req(req) {
+      return { id: req.id, method: req.method, url: req.url };
+    },
+    res(res) {
+      return { statusCode: res.statusCode };
+    },
+  },
+}));
+
+// Echo request-id back to client so callers can correlate logs with responses.
+app.use((req, res, next) => { if (req.id) res.setHeader('X-Request-Id', req.id); next(); });
+
+// ── 2. Security headers ──────────────────────────────────────────────────────
+// CSP, HSTS, X-Frame-Options, X-Content-Type-Options, Referrer-Policy,
+// CORP/COOP/COEP, Origin-Agent-Cluster — all defined in config/security.js.
+app.use(helmetConfig);
+app.use(permissionsPolicy);
+
+// ── 3. CORS ──────────────────────────────────────────────────────────────────
+// Explicit allowlist — never '*'. Defaults to the deployed frontend; adds any
+// env-configured origins and (outside production) the local dev servers.
 const parseOrigins = (value) =>
   String(value || '')
     .split(',')
@@ -21,22 +58,21 @@ const parseOrigins = (value) =>
     .filter(Boolean);
 
 const allowedOrigins = new Set([
+  'https://khataai-frontend.onrender.com',
   ...parseOrigins(process.env.CLIENT_URL),
   ...parseOrigins(process.env.CORS_ORIGINS),
 ]);
 
-// Always allow the local Vite/Vite-preview dev servers outside production so a
-// developer's .env can never accidentally lock them out.
 if (process.env.NODE_ENV !== 'production') {
   ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173'].forEach(
     (origin) => allowedOrigins.add(origin)
   );
 }
 
-if (process.env.NODE_ENV === 'production' && allowedOrigins.size === 0) {
+if (process.env.NODE_ENV === 'production' && allowedOrigins.size === 1) {
   console.warn(
-    'Warning: no CLIENT_URL / CORS_ORIGINS configured. Browser requests from the ' +
-    'deployed frontend will be rejected by CORS.'
+    'Warning: no CLIENT_URL / CORS_ORIGINS configured. Only the default ' +
+    'frontend origin will be allowed by CORS.'
   );
 }
 
@@ -44,34 +80,40 @@ if (process.env.NODE_ENV === 'production' && allowedOrigins.size === 0) {
 const allowVercelPreviews = process.env.CORS_ALLOW_VERCEL_PREVIEWS === 'true';
 const VERCEL_PREVIEW_RE = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i;
 
-// CORS
 app.use(cors({
-  origin: (origin, callback) => {
+  origin(origin, cb) {
     // No Origin header: same-origin server calls, curl, mobile WebViews, health
-    // probes. These are not browser cross-origin requests, so allow them.
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.has(origin)) return callback(null, true);
-    if (allowVercelPreviews && VERCEL_PREVIEW_RE.test(origin)) return callback(null, true);
-
-    const err = new Error('Not allowed by CORS');
-    err.statusCode = 403;
-    return callback(err);
+    // probes. Not browser cross-origin requests, so allow them.
+    if (!origin || allowedOrigins.has(origin)) return cb(null, true);
+    if (allowVercelPreviews && VERCEL_PREVIEW_RE.test(origin)) return cb(null, true);
+    return cb(new Error('Not allowed by CORS'));
   },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Business-Id'],
+  maxAge: 86400,
 }));
 
-// Body parsers
-// Note: document uploads (Phase 3) travel as base64 JSON through the existing
-// axios instance, so the JSON limit is raised above the 10 MB per-file cap.
-app.use(express.json({ limit: '12mb' }));
-app.use(express.urlencoded({ extended: false, limit: '12mb' }));
+// ── 4. Rate limiting ─────────────────────────────────────────────────────────
+// Runs BEFORE body parsing so oversized/junk payloads are rejected without
+// being parsed. globalLimiter covers all /api routes and the /health probe;
+// authLimiter adds a tighter cap on the auth mount.
+app.use('/api', globalLimiter);
+app.use('/api/auth', authLimiter);
+app.use('/health', globalLimiter);
 
-// ── Mongo Sanitize: strip $ and . from user-supplied keys ────────────────────
-// Prevents NoSQL injection attacks where query operators ($where, $gt) are
-// injected through request bodies. Applied after body parsing, before routes.
-// NOTE: express-mongo-sanitize@2 tries to mutate req.query which is a
-// read-only getter in Express 5. We sanitize only req.body (the mutable
-// object we control) using the underlying sanitize function directly.
+// ── 5. Body parsers ──────────────────────────────────────────────────────────
+// NOTE: limit stays at 12mb (NOT 100kb). Document uploads (Phase 3) and OCR /
+// payment screenshots travel as base64 JSON and can reach the 10 MB per-file
+// cap (see documentStorage MAX_UPLOAD_BYTES), so a 100kb cap would reject them.
+app.use(express.json({ limit: '12mb' }));
+app.use(express.urlencoded({ extended: true, limit: '12mb' }));
+
+// ── 6. Mongo sanitize (body only) ────────────────────────────────────────────
+// Strips $ and . from user-supplied keys to block NoSQL injection.
+// express-mongo-sanitize@2 tries to mutate req.query, which is a read-only
+// getter in Express 5 (throws). So we sanitize only req.body — the object we
+// control — using the underlying sanitize function directly.
 const sanitizeLib = require('express-mongo-sanitize');
 app.use((req, _res, next) => {
   if (req.body && typeof req.body === 'object') {
@@ -80,65 +122,17 @@ app.use((req, _res, next) => {
   next();
 });
 
-// ── Helmet: CSP, HSTS, and all default security headers ─────────────────────
-// Content-Security-Policy is configured for an SPA served from the same origin.
-// HSTS is only sent in production so dev workflows aren't broken.
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc:     ["'self'"],
-      scriptSrc:      ["'self'"],
-      styleSrc:       ["'self'", "'unsafe-inline'"],   // Tailwind inlines styles
-      imgSrc:         ["'self'", 'data:', 'blob:'],    // blob: for PDF previews
-      connectSrc:     ["'self'"],
-      fontSrc:        ["'self'", 'https://fonts.gstatic.com'],
-      objectSrc:      ["'none'"],
-      frameAncestors: ["'none'"],
-      upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
-    },
-  },
-  hsts: process.env.NODE_ENV === 'production'
-    ? { maxAge: 63072000, includeSubDomains: true, preload: true }
-    : false,
-  // X-Frame-Options / X-Content-Type-Options / Referrer-Policy all come from
-  // helmet's defaults, so the manual setHeader block below is removed.
-  crossOriginResourcePolicy: { policy: 'same-site' },
-}));
+// ── 7. Compression ───────────────────────────────────────────────────────────
+// After security headers, before routes.
+app.use(compression());
 
-// ── Pino HTTP request logger ─────────────────────────────────────────────────
-// Logs structured JSON in production; pretty-prints in development.
-// Never logs req.body, req.headers.authorization, or phone numbers.
-app.use(pinoHttp({
-  logger,
-  // Suppress health-check noise in logs.
-  autoLogging: { ignore: (req) => req.url === '/api/health' },
-  serializers: {
-    req(req) {
-      return {
-        id:     req.id,
-        method: req.method,
-        url:    req.url,
-        // Deliberately omit body, authorization header, phone numbers.
-      };
-    },
-    // Without this, pino-http falls back to its default res serializer, which
-    // dumps every response header (CSP, etag, x-* ...) into each log line.
-    res(res) {
-      return { statusCode: res.statusCode };
-    },
-  },
-}));
-
-// ── Global rate limit: 300 requests per 15 minutes per IP/user ───────────────
-// Protects every endpoint. Auth routes get a tighter limit in routes/auth.js.
-const globalLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 300,
-  message: 'Too many requests. Please slow down.',
+// ── 8. Health check ──────────────────────────────────────────────────────────
+// Unauthenticated, no DB hit, no auth middleware.
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime(), env: process.env.NODE_ENV });
 });
-app.use(globalLimiter);
 
-// Routes
+// ── 9. Routes ────────────────────────────────────────────────────────────────
 app.use('/api/health', require('./routes/health'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/customers', require('./routes/customers'));
@@ -184,7 +178,7 @@ app.use('/api/documents', require('./routes/documents'));
 // matching and bill confirmation)
 app.use('/api/ocr', require('./routes/ocr'));
 
-// 404 handler
+// ── 10. 404 + error handler ──────────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Route not found' });
 });

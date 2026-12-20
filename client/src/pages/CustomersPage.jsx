@@ -33,6 +33,7 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import { useBusiness } from '../context/business-context';
 import { SkeletonRow } from '../components/ui/Skeleton';
+import { formatINR, getBalanceBadge } from '../utils/transactions';
 
 const VALID_FILTERS = new Set([
   'all',

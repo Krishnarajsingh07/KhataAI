@@ -1,10 +1,21 @@
 require('dotenv').config();
 const app = require('./app');
 const connectDB = require('./config/db');
+const logger = require('./utils/logger');
 
 const PORT = Number(process.env.PORT) || 5000;
 // Bind to all interfaces so the host (Render, Docker, etc.) can reach the app.
 const HOST = process.env.HOST || '0.0.0.0';
+
+// Fail-fast: JWT_SECRET must be present and >= 32 chars (256-bit for HS256)
+if (!process.env.JWT_SECRET) {
+  logger.fatal('JWT_SECRET is required but not set');
+  process.exit(1);
+}
+if (process.env.JWT_SECRET.length < 32) {
+  logger.fatal('JWT_SECRET must be at least 32 characters');
+  process.exit(1);
+}
 
 const startServer = async () => {
   if (process.env.MONGODB_URI) {
@@ -54,6 +65,22 @@ const startServer = async () => {
 
   ['SIGTERM', 'SIGINT'].forEach((signal) => {
     process.on(signal, () => shutdown(signal));
+  });
+
+  // Last-resort process guards. Node exits on an uncaught exception; pino
+  // flushes asynchronously, so log synchronously first and give pino a moment
+  // before exiting — otherwise the fatal log is lost before the process dies.
+  process.on('uncaughtException', (err) => {
+    console.error('UNCAUGHT EXCEPTION:', err);
+    console.error(err.stack);
+    logger.fatal({ err }, 'uncaughtException');
+    setTimeout(() => process.exit(1), 300).unref();
+  });
+
+  process.on('unhandledRejection', (reason) => {
+    console.error('UNHANDLED REJECTION:', reason);
+    logger.error({ reason }, 'unhandledRejection');
+    // Log only — do not exit.
   });
 };
 
