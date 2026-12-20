@@ -57,6 +57,28 @@ export const MODULES_BY_TYPE = {
   tractor_business: TRACTOR_MODULES,
 };
 
+/**
+ * Shared tractor catalogue — the single source of truth for pricing across both
+ * the Billing product catalogue (Service) and the Equipment master (mirrors
+ * server/config/businessModules.js, single-sourced there).
+ *
+ * Price is defined ONCE here, in `rate`. Both lists below derive from it.
+ */
+const TRACTOR_CATALOGUE = [
+  { name: 'Cultivator',              type: 'Cultivator',       category: 'Equipment', unit: 'hour', rate: 600,  costPrice: 0, isEquipment: true, description: 'Cultivator ploughing service' },
+  { name: 'Plough',                  type: 'Plough',           category: 'Equipment', unit: 'hour', rate: 500,  costPrice: 0, isEquipment: true, description: 'Ploughing service' },
+  { name: 'Rotavator',               type: 'Rotavator',        category: 'Equipment', unit: 'hour', rate: 800,  costPrice: 0, isEquipment: true, description: 'Rotavator soil preparation' },
+  { name: 'Harvester',               type: 'Harvester',        category: 'Equipment', unit: 'hour', rate: 1200, costPrice: 0, isEquipment: true, description: 'Harvesting service' },
+  { name: 'Thresher',                type: 'Thresher',         category: 'Equipment', unit: 'hour', rate: 900,  costPrice: 0, isEquipment: true, description: 'Threshing service' },
+  { name: 'Seed Drill',              type: 'Seed Drill',       category: 'Equipment', unit: 'hour', rate: 650,  costPrice: 0, isEquipment: true, description: 'Seed drilling / sowing' },
+  { name: 'Tractor Rental',          type: 'Tractor',          category: 'Equipment', unit: 'hour', rate: 700,  costPrice: 0, isEquipment: true, description: 'Tractor on hourly rental' },
+  { name: 'Trolley',                 type: 'Trolley',          category: 'Equipment', unit: 'trip', rate: 1500, costPrice: 0, isEquipment: true, description: 'Trolley / transportation per trip' },
+  { name: 'Transportation',          type: 'Transportation',   category: 'Service',   unit: 'trip', rate: 1500, costPrice: 0, isEquipment: false, description: 'Goods transportation per trip' },
+  { name: 'Water Tanker',            type: 'Water Tanker',     category: 'Service',   unit: 'trip', rate: 800,  costPrice: 0, isEquipment: false, description: 'Water tanker delivery per trip' },
+  { name: 'Land Preparation',        type: 'Land Preparation', category: 'Service',   unit: 'acre', rate: 1500, costPrice: 0, isEquipment: false, description: 'Complete land preparation' },
+  { name: 'Operator / Driver Charges', type: 'Operator / Driver Charges', category: 'Service', unit: 'day', rate: 400,  costPrice: 0, isEquipment: false, description: 'Operator charges per day' },
+];
+
 export const TERMINOLOGY_BY_TYPE = {
   agricultural_shop: {
     item: 'Product',
@@ -128,6 +150,20 @@ export const BUSINESS_TYPE_ICONS = {
   grocery_shop: '🏪',
   tractor_business: '🚜',
 };
+
+/** The single source of tractor item prices (Billing and Equipment share it). */
+export const TRACTOR_CATALOGUE_LIST = TRACTOR_CATALOGUE;
+
+/** Equipment-facing list derived from TRACTOR_CATALOGUE_LIST. */
+export const TRACTOR_EQUIPMENT_LIST = TRACTOR_CATALOGUE.filter((i) => i.category === 'Equipment').map((i) => ({
+  name: i.name,
+  type: i.type,
+  hourlyRate: i.rate,
+  fixedServiceRate: i.unit === 'trip' ? i.rate : 0,
+  description: i.description,
+}));
+
+export { TRACTOR_CATALOGUE };
 
 export const deriveBusinessType = (category) =>
   CATEGORY_TO_TYPE[category] || DEFAULT_BUSINESS_TYPE;

@@ -180,6 +180,39 @@ const TERMINOLOGY_BY_TYPE = {
  *   isEquipment — true for tractor assets measured in operating hours
  *   description — optional note
  */
+
+/**
+ * Shared tractor catalogue — the single source of truth for pricing across both
+ * the Billing product catalogue (Service) and the Equipment master.
+ *
+ * Price is defined ONCE here, in `rate`. Both catalogues below derive from this
+ * list so Cultivator (and every other item) can never show ₹600 in Billing and
+ * ₹1,200 in Equipment again.
+ *
+ *   name        — display name (also the per-business uniqueness key)
+ *   type        — machine class for equipment rows (Tractor, Rotavator, …)
+ *   category    — 'Equipment' for equipment rows, 'Service' otherwise
+ *   unit        — one of BILLING_UNITS (models/Service.js)
+ *   rate        — selling price per unit (hour/trip/acre/day) — THE single price
+ *   costPrice   — optional purchase price per unit (0 = not captured)
+ *   isEquipment — true for tractor assets measured in operating hours
+ *   description — optional note
+ */
+const TRACTOR_CATALOGUE = [
+  { name: 'Cultivator',              type: 'Cultivator',       category: 'Equipment', unit: 'hour', rate: 600,  costPrice: 0, isEquipment: true, description: 'Cultivator ploughing service' },
+  { name: 'Plough',                  type: 'Plough',           category: 'Equipment', unit: 'hour', rate: 500,  costPrice: 0, isEquipment: true, description: 'Ploughing service' },
+  { name: 'Rotavator',               type: 'Rotavator',        category: 'Equipment', unit: 'hour', rate: 800,  costPrice: 0, isEquipment: true, description: 'Rotavator soil preparation' },
+  { name: 'Harvester',               type: 'Harvester',        category: 'Equipment', unit: 'hour', rate: 1200, costPrice: 0, isEquipment: true, description: 'Harvesting service' },
+  { name: 'Thresher',                type: 'Thresher',         category: 'Equipment', unit: 'hour', rate: 900,  costPrice: 0, isEquipment: true, description: 'Threshing service' },
+  { name: 'Seed Drill',              type: 'Seed Drill',       category: 'Equipment', unit: 'hour', rate: 650,  costPrice: 0, isEquipment: true, description: 'Seed drilling / sowing' },
+  { name: 'Tractor Rental',          type: 'Tractor',          category: 'Equipment', unit: 'hour', rate: 700,  costPrice: 0, isEquipment: true, description: 'Tractor on hourly rental' },
+  { name: 'Trolley',                 type: 'Trolley',          category: 'Equipment', unit: 'trip', rate: 1500, costPrice: 0, isEquipment: true, description: 'Trolley / transportation per trip' },
+  { name: 'Transportation',          type: 'Transportation',   category: 'Service',   unit: 'trip', rate: 1500, costPrice: 0, description: 'Goods transportation per trip' },
+  { name: 'Water Tanker',            type: 'Water Tanker',     category: 'Service',   unit: 'trip', rate: 800,  costPrice: 0, description: 'Water tanker delivery per trip' },
+  { name: 'Land Preparation',        type: 'Land Preparation', category: 'Service',   unit: 'acre', rate: 1500, costPrice: 0, description: 'Complete land preparation' },
+  { name: 'Operator / Driver Charges', type: 'Operator / Driver Charges', category: 'Service', unit: 'day', rate: 400,  costPrice: 0, description: 'Operator charges per day' },
+];
+
 const DEFAULT_ITEMS_BY_TYPE = {
   agricultural_shop: [
     { name: 'Urea',                        category: 'Fertilizer',    unit: 'bag',    rate: 300,  costPrice: 265,  description: 'Nitrogenous fertiliser (50 kg bag)' },
@@ -205,18 +238,7 @@ const DEFAULT_ITEMS_BY_TYPE = {
     { name: 'Soap',                    category: 'Household',      unit: 'piece',  rate: 35,  costPrice: 28,  description: 'Bathing / washing soap' },
     { name: 'Other grocery products',  category: 'Other',          unit: 'piece',  rate: 50,  costPrice: 0,   description: 'Any other grocery item' },
   ],
-  tractor_business: [
-    { name: 'Cultivator',                category: 'Equipment', unit: 'hour', rate: 600,  costPrice: 0, isEquipment: true,  description: 'Cultivator ploughing service' },
-    { name: 'Plough',                    category: 'Equipment', unit: 'hour', rate: 500,  costPrice: 0, isEquipment: true,  description: 'Ploughing service' },
-    { name: 'Rotavator',                 category: 'Equipment', unit: 'hour', rate: 800,  costPrice: 0, isEquipment: true,  description: 'Rotavator soil preparation' },
-    { name: 'Harvester',                 category: 'Equipment', unit: 'hour', rate: 1200, costPrice: 0, isEquipment: true,  description: 'Harvesting service' },
-    { name: 'Thresher',                  category: 'Equipment', unit: 'hour', rate: 900,  costPrice: 0, isEquipment: true,  description: 'Threshing service' },
-    { name: 'Tractor Rental',            category: 'Service',   unit: 'hour', rate: 700,  costPrice: 0, description: 'Tractor on hourly rental' },
-    { name: 'Transportation',            category: 'Service',   unit: 'trip', rate: 1500, costPrice: 0, description: 'Goods transportation per trip' },
-    { name: 'Water Tanker',              category: 'Service',   unit: 'trip', rate: 800,  costPrice: 0, description: 'Water tanker delivery per trip' },
-    { name: 'Land Preparation',          category: 'Service',   unit: 'acre', rate: 1500, costPrice: 0, description: 'Complete land preparation' },
-    { name: 'Operator / Driver Charges', category: 'Service',   unit: 'day',  rate: 400,  costPrice: 0, description: 'Operator charges per day' },
-  ],
+  tractor_business: TRACTOR_CATALOGUE.map(({ type, ...svc }) => svc),
 };
 
 /**
@@ -295,8 +317,8 @@ const DEFAULT_ITEMS_BY_CATEGORY = {
  * references an `Equipment` document, not a product. Without this catalogue a
  * brand-new tractor business had an empty billing dropdown because nothing ever
  * created an Equipment record — only the (unrelated) Service catalogue was
- * seeded. Kept equal to the equipment-flavoured defaults in
- * DEFAULT_ITEMS_BY_TYPE.tractor_business so the two stay consistent.
+ * seeded. Derived from TRACTOR_CATALOGUE so the hourly rate can never diverge
+ * from the Billing product rate for the same item.
  *
  *   name             — display name (also the per-business uniqueness key)
  *   type             — machine class (Tractor, Rotavator, …)
@@ -305,16 +327,13 @@ const DEFAULT_ITEMS_BY_CATEGORY = {
  *   description      — optional note
  */
 const DEFAULT_EQUIPMENT_BY_TYPE = {
-  tractor_business: [
-    { name: 'Tractor',    type: 'Tractor',    hourlyRate: 700,  fixedServiceRate: 0,    description: 'Tractor on hourly rental' },
-    { name: 'Rotavator',  type: 'Rotavator',  hourlyRate: 800,  fixedServiceRate: 0,    description: 'Rotavator soil preparation' },
-    { name: 'Cultivator', type: 'Cultivator', hourlyRate: 600,  fixedServiceRate: 0,    description: 'Cultivator ploughing service' },
-    { name: 'Plough',     type: 'Plough',     hourlyRate: 500,  fixedServiceRate: 0,    description: 'Ploughing service' },
-    { name: 'Harvester',  type: 'Harvester',  hourlyRate: 1200, fixedServiceRate: 0,    description: 'Harvesting service' },
-    { name: 'Seed Drill', type: 'Seed Drill', hourlyRate: 650,  fixedServiceRate: 0,    description: 'Seed drilling / sowing' },
-    { name: 'Trolley',    type: 'Trolley',    hourlyRate: 0,    fixedServiceRate: 1500, description: 'Trolley / transportation per trip' },
-    { name: 'Thresher',   type: 'Thresher',   hourlyRate: 900,  fixedServiceRate: 0,    description: 'Threshing service' },
-  ],
+  tractor_business: TRACTOR_CATALOGUE.filter((i) => i.category === 'Equipment').map((i) => ({
+    name: i.name,
+    type: i.type,
+    hourlyRate: i.rate,
+    fixedServiceRate: i.unit === 'trip' ? i.rate : 0,
+    description: i.description,
+  })),
 };
 
 /** Resolve a business type from a category (with a safe fallback). */
