@@ -30,6 +30,7 @@ fix_*.py
 client/build-error.txt
 *.backup.js
 *.backup.jsx
+server/test_*.bat
 
 # OS
 .DS_Store

@@ -1,3 +1,0 @@
-@echo off
-cd C:\Users\Lenovo\OneDrive\Desktop\MLOP\khataai\server
-node -e "require('dotenv').config(); const mongoose = require('mongoose'); const User = require('./models/User'); (async () => { await mongoose.connect(process.env.MONGODB_URI); const u1 = await User.findOne({ email: 'test@example.com' }); console.log('Without select(+password): password is:', u1.password); const u2 = await User.findOne({ email: 'test@example.com' }).select('+password'); console.log('With select(+password): has password:', !!u2.password); await mongoose.disconnect(); })();"
