@@ -1,12 +1,12 @@
 export default {
   en: {
-    title: 'AI Financial Assistant',
+    title: 'Smart Assistant',
     subtitle: 'Ask about balances, collections and insights in Hindi, English or Hinglish.',
     newShort: 'New',
     clear: 'Clear',
-    engineBadge: 'Rules engine',
+    engineBadge: 'Smart Assistant',
     engineExternal: 'External model + rules engine',
-    engineRulesOnly: 'KhataAI rules engine — no external AI model connected',
+    engineRulesOnly: 'Smart Assistant',
     welcomeTitle: "Namaste! I'm your KhataAI assistant.",
     welcomeBody:
       "I compute every figure from your real ledger data — I never guess numbers. Ask me about a customer's balance, collection, or overall business health.",
@@ -65,13 +65,13 @@ export default {
     'language.gu': 'Gujarati',
   },
   hi: {
-    title: 'AI वित्तीय सहायक',
+    title: 'स्मार्ट सहायक',
     subtitle: 'बैलेंस, कलेक्शन और जानकारी के बारे में हिंदी, अंग्रेज़ी या हिंग्लिश में पूछें।',
     newShort: 'नया',
     clear: 'साफ़ करें',
-    engineBadge: 'रूल्स इंजन',
+    engineBadge: 'स्मार्ट सहायक',
     engineExternal: 'बाहरी मॉडल + रूल्स इंजन',
-    engineRulesOnly: 'KhataAI रूल्स इंजन — कोई बाहरी AI मॉडल कनेक्ट नहीं है',
+    engineRulesOnly: 'स्मार्ट सहायक',
     welcomeTitle: 'नमस्ते! मैं आपका KhataAI सहायक हूँ।',
     welcomeBody:
       'मैं आपके असली खाते के डेटा से हर आंकड़ा निकालता हूँ — मैं कभी अंदाज़ा नहीं लगाता। मुझसे किसी ग्राहक का बैलेंस, कलेक्शन या पूरे व्यवसाय की स्थिति के बारे में पूछें।',
@@ -128,13 +128,13 @@ export default {
     'language.gu': 'गुजराती',
   },
   hinglish: {
-    title: 'AI Financial Assistant',
+    title: 'Smart Assistant',
     subtitle: 'Balance, collection aur insights ke baare mein Hindi, English ya Hinglish mein poochhein.',
     newShort: 'Naya',
     clear: 'Clear karein',
-    engineBadge: 'Rules engine',
+    engineBadge: 'Smart Assistant',
     engineExternal: 'External model + rules engine',
-    engineRulesOnly: 'KhataAI rules engine — koi external AI model connect nahi hai',
+    engineRulesOnly: 'Smart Assistant',
     welcomeTitle: 'Namaste! Main aapka KhataAI assistant hoon.',
     welcomeBody:
       'Main aapke asli khata data se har figure nikalta hoon — main kabhi andaza nahi lagata. Mujhse kisi customer ka balance, collection ya poore business ki halat ke baare mein poochhein.',
@@ -194,13 +194,13 @@ export default {
     'language.gu': 'Gujarati',
   },
   mr: {
-    title: 'AI आर्थिक सहाय्यक',
+    title: 'स्मार्ट सहाय्यक',
     subtitle: 'शिल्लक, वसुली आणि माहितीबद्दल हिंदी, इंग्रजी किंवा हिंग्लिशमध्ये विचारा.',
     newShort: 'नवीन',
     clear: 'साफ करा',
-    engineBadge: 'नियम इंजिन',
+    engineBadge: 'स्मार्ट सहाय्यक',
     engineExternal: 'बाह्य मॉडेल + नियम इंजिन',
-    engineRulesOnly: 'KhataAI नियम इंजिन — कोणतेही बाह्य AI मॉडेल जोडलेले नाही',
+    engineRulesOnly: 'स्मार्ट सहाय्यक',
     welcomeTitle: 'नमस्कार! मी तुमचा KhataAI सहाय्यक आहे.',
     welcomeBody:
       'मी तुमच्या खऱ्या खात्याच्या डेटावरून प्रत्येक आकडा काढतो — मी कधीही अंदाज लावत नाही. मला ग्राहकाची शिल्लक, वसुली किंवा एकूण व्यवसायाची स्थिती याबद्दल विचारा.',
@@ -259,13 +259,13 @@ export default {
     'language.gu': 'गुजराती',
   },
   gu: {
-    title: 'AI નાણાકીય સહાયક',
+    title: 'સ્માર્ટ સહાયક',
     subtitle: 'બાકી, વસૂલાત અને માહિતી વિશે હિન્દી, અંગ્રેજી કે હિંગ્લિશમાં પૂછો.',
     newShort: 'નવું',
     clear: 'સાફ કરો',
-    engineBadge: 'નિયમ એન્જિન',
+    engineBadge: 'સ્માર્ટ સહાયક',
     engineExternal: 'બાહ્ય મોડેલ + નિયમ એન્જિન',
-    engineRulesOnly: 'KhataAI નિયમ એન્જિન — કોઈ બાહ્ય AI મોડેલ જોડાયેલ નથી',
+    engineRulesOnly: 'સ્માર્ટ સહાયક',
     welcomeTitle: 'નમસ્તે! હું તમારો KhataAI સહાયક છું.',
     welcomeBody:
       'હું તમારા સાચા ખાતાના ડેટામાંથી દરેક આંકડો ગણું છું — હું ક્યારેય અંદાજ લગાવતો નથી. મને ગ્રાહકની બાકી, વસૂલાત કે એકંદર ધંધાની સ્થિતિ વિશે પૂછો.',
