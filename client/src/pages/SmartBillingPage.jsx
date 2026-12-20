@@ -184,7 +184,7 @@ export default function SmartBillingPage() {
   };
 
   const handleDeleteBill = async (id) => {
-    if (!window.confirm('Permanently delete this bill and its transactions?')) return;
+    if (!window.confirm('Permanently delete this bill and its transactions? This will remove the ledger entries for this bill.')) return;
     setDeletingBillId(id);
     try {
       await billingService.deleteBill(id);
