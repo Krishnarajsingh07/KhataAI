@@ -82,6 +82,7 @@ function SummaryStatCard({ icon: Icon, label, value, subtext, accent, active, on
       className={`text-left bg-white rounded-2xl border px-4 py-4 shadow-xs flex items-center gap-3.5 transition ${
         onClick ? 'cursor-pointer hover:border-[#047857]/50' : ''
       } ${active ? 'border-[#047857] bg-[#ECFDF5]/40' : 'border-[#EDEBE8]'}`}
+      title={label}
     >
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -91,7 +92,7 @@ function SummaryStatCard({ icon: Icon, label, value, subtext, accent, active, on
       </div>
       <div className="min-w-0">
         <p className="text-[20px] font-bold leading-tight text-[#1A1A1A] truncate">{value}</p>
-        <p className="text-[12px] text-[#78716C] truncate">{label}</p>
+        <p className="text-[12px] text-[#78716C] leading-tight">{label}</p>
         {subtext && <p className="text-[11px] font-medium mt-0.5 truncate" style={{ color: accent }}>{subtext}</p>}
       </div>
     </Tag>

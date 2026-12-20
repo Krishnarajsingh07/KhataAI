@@ -413,7 +413,7 @@ export default function CustomersPage() {
                   updateQueryParams({ filter: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+                className="w-full min-w-[140px] pl-9 pr-8 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
               >
                 <option value="all">{t('customers.filterAll')}</option>
                 <option value="pending_payments">{t('customers.filterPendingPayments')}</option>
@@ -439,7 +439,7 @@ export default function CustomersPage() {
                   updateQueryParams({ dateRange: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+                className="w-full min-w-[140px] pl-9 pr-8 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
               >
                 <option value="all">{t('customers.dateAll')}</option>
                 <option value="today">{t('customers.dateToday')}</option>
@@ -458,7 +458,7 @@ export default function CustomersPage() {
                   updateQueryParams({ sort: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+                className="w-full min-w-[140px] pl-9 pr-8 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
               >
                 <option value="newest">{t('customers.sortNewest')}</option>
                 <option value="oldest">{t('customers.sortOldest')}</option>

@@ -110,8 +110,8 @@ export default function PaymentPerformance({ data, loading, error }) {
               {t('analytics.ppNoCustomerPayments')}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px]">
+            <div className="overflow-x-auto -mx-1 px-1">
+              <table className="w-full min-w-[580px]">
                 <thead>
                   <tr className="text-left text-[11px]" style={{ color: ANALYTICS_PALETTE.muted }}>
                     <th className="py-2 font-medium">{t('analytics.colCustomer')}</th>

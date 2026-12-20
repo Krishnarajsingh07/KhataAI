@@ -88,6 +88,7 @@ function SummaryCard({ icon: Icon, label, value, accent, active, onClick }) {
           ? 'bg-[#ECFDF5]/60 border-[#047857]'
           : 'bg-white border-[#EDEBE8] hover:border-[#D6D3D1]'
       }`}
+      title={label}
     >
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -97,7 +98,7 @@ function SummaryCard({ icon: Icon, label, value, accent, active, onClick }) {
       </div>
       <div className="min-w-0">
         <p className="text-[20px] font-bold leading-tight text-[#1A1A1A]">{value}</p>
-        <p className="text-[12px] text-[#78716C] truncate">{label}</p>
+        <p className="text-[11.5px] text-[#78716C] leading-tight">{label}</p>
       </div>
     </button>
   );
