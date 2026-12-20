@@ -123,7 +123,7 @@ export default function CustomerFormModal({ customer, onClose, onSaved }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="customer-phone" className="block text-[12.5px] font-semibold mb-1.5 text-[#57534E]">
-                {t('customers.labelPhoneOptional')}
+                {t('customers.labelPhone')} <span className="text-red-600">*</span>
               </label>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[#78716C] select-none">

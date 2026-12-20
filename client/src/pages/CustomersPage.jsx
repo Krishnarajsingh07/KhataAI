@@ -11,7 +11,6 @@ import {
   Filter,
   IndianRupee,
   Loader2,
-  Mail,
   MapPin,
   Pencil,
   Phone,
@@ -550,11 +549,11 @@ export default function CustomersPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[#F5F5F3] bg-[#FAFAF9]">
-                      {['colCustomer', 'colPhone', 'colEmail', 'colBalance', 'colCreated', 'colActions'].map((headerKey, idx) => (
+                      {['colCustomer', 'colPhone', 'colBalance', 'colCreated', 'colActions'].map((headerKey, idx) => (
                         <th
                           key={headerKey}
                           className={`px-5 py-3.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#78716C] ${
-                            idx === 5 ? 'text-right' : 'text-left'
+                            idx === 4 ? 'text-right' : 'text-left'
                           }`}
                         >
                           {t(`customers.${headerKey}`)}
@@ -602,11 +601,6 @@ export default function CustomersPage() {
                           ) : (
                             <span className="text-[13px] text-[#C4C0BB]">—</span>
                           )}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <span className={`text-[13.5px] ${c.email ? 'text-[#57534E]' : 'text-[#C4C0BB]'}`}>
-                            {c.email || '—'}
-                          </span>
                         </td>
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           <span
@@ -725,14 +719,8 @@ export default function CustomersPage() {
                     </span>
                   </div>
 
-                  {(c.email || c.address || c.notes) && (
+                  {(c.address || c.notes) && (
                     <div className="text-[12.5px] text-[#57534E] space-y-1 pt-2 border-t border-[#F5F5F3]">
-                      {c.email && (
-                        <p className="flex items-center gap-1.5 truncate">
-                          <Mail size={12} className="text-[#A8A29E] flex-shrink-0" />
-                          <span className="truncate">{c.email}</span>
-                        </p>
-                      )}
                       {c.address && (
                         <p className="flex items-center gap-1.5 truncate">
                           <MapPin size={12} className="text-[#A8A29E] flex-shrink-0" />

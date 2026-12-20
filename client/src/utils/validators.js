@@ -77,7 +77,9 @@ export const validateCustomerForm = ({ name, phone, email, address, notes }, t) 
   else if (name.trim().length > 100) errors.name = translate(t, 'validation.nameMax', 'Name cannot exceed 100 characters.');
 
   const normalizedPhone = normalizeIndianPhone(phone);
-  if (normalizedPhone && !/^[6-9]\d{9}$/.test(normalizedPhone)) {
+  if (!normalizedPhone) {
+    errors.phone = translate(t, 'validation.customerPhoneRequired', 'Mobile number is required.');
+  } else if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
     errors.phone = translate(t, 'validation.customerPhoneInvalid', 'Enter a valid 10-digit Indian mobile number (digits only, starting with 6–9).');
   }
 
