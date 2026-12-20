@@ -6,6 +6,8 @@ export default {
     addTransaction: 'Add Transaction',
     totalCreditGiven: 'Total Credit Given',
     totalPaymentsReceived: 'Total Payments Received',
+    totalToReceive: 'Total To Receive',
+    advanceHeld: 'Advance Held',
     outstandingBalance: 'Outstanding Balance',
     totalTransactions: 'Total Transactions',
     badgeOwes: 'Owes {amount}',

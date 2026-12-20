@@ -31,6 +31,7 @@ import Toast from '../components/ui/Toast';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
+import transactionService from '../services/transactionService';
 import { useBusiness } from '../context/business-context';
 import { SkeletonRow } from '../components/ui/Skeleton';
 import { formatINR, getBalanceBadge } from '../utils/transactions';
@@ -67,6 +68,12 @@ const DEFAULT_STATS = {
   pendingPaymentsCount: 0,
   totalOutstandingAmount: 0,
   overdueAccountsCount: 0,
+};
+
+const EMPTY_NUMBERS = {
+  totalToReceive: 0,
+  advanceHeld: 0,
+  netPosition: 0,
 };
 
 function formatDate(dateStr) {
@@ -135,6 +142,7 @@ export default function CustomersPage() {
 
   const [customers, setCustomers] = useState([]);
   const [stats, setStats] = useState(DEFAULT_STATS);
+  const [numbers, setNumbers] = useState(EMPTY_NUMBERS);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -192,21 +200,24 @@ export default function CustomersPage() {
   useEffect(() => {
     let cancelled = false;
 
-    customerService
-      .getAll({
+    Promise.all([
+      customerService.getAll({
         search: rawSearch,
         filter,
         dateRange,
         sort,
         page,
         limit,
-      })
-      .then((res) => {
+      }),
+      transactionService.getNumbers(),
+    ])
+      .then(([custRes, numRes]) => {
         if (cancelled) return;
-        setCustomers(res.data.customers || []);
-        setTotal(res.data.total ?? res.data.count ?? 0);
-        setTotalPages(res.data.totalPages || 1);
-        setStats(res.data.stats || DEFAULT_STATS);
+        setCustomers(custRes.data.customers || []);
+        setTotal(custRes.data.total ?? custRes.data.count ?? 0);
+        setTotalPages(custRes.data.totalPages || 1);
+        setStats(custRes.data.stats || DEFAULT_STATS);
+        setNumbers(numRes.data.numbers || EMPTY_NUMBERS);
         setFetchError('');
       })
       .catch((err) => {
@@ -328,9 +339,9 @@ export default function CustomersPage() {
             }}
           />
           <StatCard
-            icon={Clock}
-            label={t('customers.statPendingCustomers')}
-            value={loading ? '—' : stats.pendingPaymentsCount ?? 0}
+            icon={IndianRupee}
+            label={t('customers.statTotalToReceive')}
+            value={loading ? '—' : formatINR(numbers.totalToReceive ?? stats.totalOutstandingAmount ?? 0)}
             accent="#C2410C"
             active={filter === 'pending_payments'}
             onClick={() => {
@@ -339,26 +350,23 @@ export default function CustomersPage() {
             }}
           />
           <StatCard
-            icon={IndianRupee}
-            label={t('customers.statTotalOutstanding')}
-            value={loading ? '—' : formatINR(stats.totalOutstandingAmount ?? 0)}
-            accent="#B45309"
-            active={filter === 'pending_payments' && sort === 'balance_desc'}
+            icon={BookOpen}
+            label={t('customers.statAdvanceHeld')}
+            value={loading ? '—' : formatINR(numbers.advanceHeld ?? 0)}
+            accent="#047857"
+            active={filter === 'advance'}
             onClick={() => {
-              updateQueryParams({ filter: 'pending_payments', sort: 'balance_desc', page: 1 });
+              updateQueryParams({ filter: 'advance', sort: 'balance_asc', page: 1 });
               setFetching(true);
             }}
           />
           <StatCard
             icon={AlertCircle}
-            label={t('customers.statOverdueAccounts')}
-            value={loading ? '—' : stats.overdueAccountsCount ?? 0}
-            accent="#DC2626"
-            active={filter === 'overdue'}
-            onClick={() => {
-              updateQueryParams({ filter: 'overdue', sort: 'balance_desc', page: 1 });
-              setFetching(true);
-            }}
+            label={t('customers.statNetPosition')}
+            value={loading ? '—' : formatINR(numbers.netPosition ?? 0)}
+            accent="#4338CA"
+            active={false}
+            onClick={() => navigate('/analytics')}
           />
         </div>
 

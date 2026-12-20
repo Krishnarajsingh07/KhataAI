@@ -120,6 +120,7 @@ export default function TransactionsPage() {
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [overallSummary, setOverallSummary] = useState(EMPTY_SUMMARY);
+  const [numbers, setNumbers] = useState({ totalToReceive: 0, advanceHeld: 0, netPosition: 0 });
   const [customerBalances, setCustomerBalances] = useState([]);
   const [customers, setCustomers] = useState([]);
 
@@ -212,14 +213,16 @@ export default function TransactionsPage() {
         limit,
       }),
       transactionService.getSummary(),
+      transactionService.getNumbers(),
     ])
-      .then(([listRes, sumRes]) => {
+      .then(([listRes, sumRes, numRes]) => {
         if (cancelled) return;
         setTransactions(listRes.data.transactions || []);
         setTotal(listRes.data.total ?? listRes.data.count ?? 0);
         setTotalPages(listRes.data.totalPages || 1);
         setSummary(listRes.data.summary || EMPTY_SUMMARY);
         setOverallSummary(sumRes.data.summary || EMPTY_SUMMARY);
+        setNumbers(numRes.data.numbers || { totalToReceive: 0, advanceHeld: 0, netPosition: 0 });
         setCustomerBalances(sumRes.data.customerBalances || []);
         setFetchError('');
       })
@@ -381,19 +384,17 @@ export default function TransactionsPage() {
           />
           <SummaryStatCard
             icon={IndianRupee}
-            label={t('transactions.outstandingBalance')}
-            value={loading ? '—' : formatINR(overallSummary.outstandingBalance)}
-            subtext={loading ? '' : balanceBadgeText(overallSummary.outstandingBalance)}
-            accent={overallSummary.outstandingBalance > 0 ? '#C2410C' : '#047857'}
+            label={t('transactions.totalToReceive')}
+            value={loading ? '—' : formatINR(numbers.totalToReceive)}
+            accent="#C2410C"
             onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
           />
           <SummaryStatCard
-            icon={Receipt}
-            label={t('transactions.totalTransactions')}
-            value={loading ? '—' : overallSummary.totalTransactions}
-            accent="#312E81"
-            active={typeFilter === 'all' && dateRange === 'all' && !customerFilter}
-            onClick={handleResetFilters}
+            icon={BookOpen}
+            label={t('transactions.advanceHeld')}
+            value={loading ? '—' : formatINR(numbers.advanceHeld)}
+            accent="#047857"
+            onClick={() => navigate('/customers?filter=advance&sort=balance_asc')}
           />
         </div>
 

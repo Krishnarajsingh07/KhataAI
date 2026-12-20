@@ -23,6 +23,7 @@ import {
   X
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import NotificationBell from '../components/notifications/NotificationBell';
 import BusinessSwitcher from '../components/business/BusinessSwitcher';
@@ -83,11 +84,11 @@ function ProfileDropdown({ onClose }) {
 
   const initials = user?.name?.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 
-  return (
+  const dropdown = (
     <div
       ref={ref}
-      className="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white shadow-2xl z-50 overflow-hidden"
-      style={{ border: '1px solid #E6E7F4' }}
+      className="fixed right-0 top-full mt-2 w-72 rounded-2xl bg-white shadow-2xl overflow-hidden"
+      style={{ border: '1px solid #E6E7F4', zIndex: 9999 }}
     >
       {/* User info header */}
       <div className="px-4 py-4" style={{ background: '#F8F9FE', borderBottom: '1px solid #EEF0FA' }}>
@@ -166,6 +167,8 @@ function ProfileDropdown({ onClose }) {
       </div>
     </div>
   );
+
+  return createPortal(dropdown, document.body);
 }
 
 // ─── Nav Items ─────────────────────────────────────────────────────────────
@@ -186,10 +189,10 @@ const NAV_ITEMS = [
   { icon: Handshake,       labelKey: 'nav.paymentPromises', path: '/payment-promises', module: 'paymentPromises' },
   { icon: BarChart3,       labelKey: 'nav.reports',         path: '/analytics',   module: 'reports' },
   // Shop-only
-  { icon: Package,         labelKey: 'nav.inventory',       path: '/inventory',   module: 'inventory',      termKey: 'stockManagement' },
+  { icon: Package,         labelKey: 'nav.inventory',       path: '/inventory',   module: 'inventory',      termKey: 'inventory' },
   { icon: Layers,          labelKey: 'nav.productSales',    path: '/product-sales', module: 'productSales' },
   // Tractor-only
-  { icon: Tractor,         labelKey: 'nav.equipment',       path: '/equipment',   module: 'equipment',      termKey: 'stockManagement' },
+  { icon: Tractor,         labelKey: 'nav.equipment',       path: '/equipment',   module: 'equipment',      termKey: 'equipment' },
   { icon: Tractor,         labelKey: 'nav.equipment',       path: '/equipment-analytics', module: 'equipment' },
   { icon: Settings,        labelKey: 'nav.settings',        path: '/settings',    module: null },
 ];
@@ -306,16 +309,15 @@ function Sidebar({ onClose }) {
       </nav>
 
       {/* Bottom section */}
-      <div style={{ padding: '20px 10px 16px' }}>
+      <div style={{ padding: '20px 10px 16px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
         <div
-          className="d3-profile relative text-center cursor-pointer"
-          style={{ padding: '36px 12px 14px' }}
+          className="d3-profile text-center cursor-pointer"
+          style={{ padding: '16px 12px' }}
           onClick={() => navigate('/settings')}
           title="Go to Settings & Profile"
         >
           <div
-            className="absolute w-14 h-14 rounded-full flex items-center justify-center font-bold text-[20px] text-white d3-avatar"
-            style={{ top: -28, left: 'calc(50% - 28px)' }}
+            className="w-14 h-14 rounded-full flex items-center justify-center font-bold text-[20px] text-white d3-avatar mx-auto mb-3"
           >
             {user?.name?.charAt(0)?.toUpperCase()}
           </div>

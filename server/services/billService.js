@@ -245,23 +245,19 @@ const createBillForUser = async ({ ownerId, businessId = null, billType = 'shop'
       paymentTransactionIds: [],
     }], { session });
 
-    // Auto-create credit transaction for the pending amount.
-    if (pendingAmount > 0) {
-      const txDesc = `Bill ${invoiceNumber} – ${pendingAmount < grandTotal ? 'pending' : 'full'} amount`;
-      const [creditTx] = await Transaction.create([{
-        customer: customer._id,
-        owner: ownerId,
-        business: businessId || null,
-        type: 'credit',
-        amount: pendingAmount,
-        transactionDate: parsedDate,
-        paymentMethod: 'other',
-        description: txDesc.slice(0, 300),
-        notes: `Auto-created from Bill ${invoiceNumber}`,
-      }], { session });
-      bill.creditTransactionId = creditTx._id;
-      await bill.save({ session });
-    }
+    // Auto-create credit transaction for the grand total.
+    const [creditTx] = await Transaction.create([{
+      customer: customer._id,
+      owner: ownerId,
+      business: businessId || null,
+      type: 'credit',
+      amount: grandTotal,
+      transactionDate: parsedDate,
+      paymentMethod: 'other',
+      description: `Bill ${invoiceNumber}`.slice(0, 300),
+      notes: `Auto-created from Bill ${invoiceNumber}`,
+    }], { session });
+    bill.creditTransactionId = creditTx._id;
 
     // Record a payment transaction when money was received up-front.
     if (paidAmount > 0 && paymentMethod !== 'credit') {
@@ -277,8 +273,8 @@ const createBillForUser = async ({ ownerId, businessId = null, billType = 'shop'
         notes: `Auto-created from Bill ${invoiceNumber}`,
       }], { session });
       bill.paymentTransactionIds = [payTx._id];
-      await bill.save({ session });
     }
+    await bill.save({ session });
 
     // Automatic inventory deduction — opt-in per product (Service.trackInventory).
     // Runs in the same transaction, so insufficient stock rolls the bill back.

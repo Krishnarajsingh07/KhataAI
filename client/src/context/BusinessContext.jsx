@@ -104,14 +104,17 @@ export function BusinessProvider({ children }) {
     setSwitching(false);
   }, [activeBusiness]);
 
+  // ── Refresh the businesses list (after edit / deactivate) ──
+  const refresh = useCallback(() => loadBusinesses(), [loadBusinesses]);
+
   // ── After creating a new business, optionally switch to it ──
   const addAndSwitch = useCallback(async (newBusiness) => {
     setBusinesses((prev) => [...prev, newBusiness]);
     await switchBusiness(newBusiness);
-  }, [switchBusiness]);
-
-  // ── Refresh the businesses list (after edit / deactivate) ──
-  const refresh = useCallback(() => loadBusinesses(), [loadBusinesses]);
+    // Re-fetch from the shared backend so all devices logged into the same
+    // account see a consistent business list (not stale local state).
+    await refresh();
+  }, [switchBusiness, refresh]);
 
   // ── Derived business-type config (modules + terminology) ──
   const businessType = activeBusiness ? resolveBusinessType(activeBusiness) : null;

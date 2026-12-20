@@ -240,7 +240,7 @@ export default function SmartBillingPage() {
               <SummaryCard icon={FileText}    label="Total Bills"      value={summary.totalBills || 0}        iconBg="#ECFDF5" iconColor="#047857" accent="linear-gradient(90deg,#047857,#D1FAE5)" />
               <SummaryCard icon={IndianRupee} label={isTractor ? 'Total Tractor Billing' : 'Total Sales'} value={fmtINR(summary.totalRevenue)}   iconBg="#FEF9EE" iconColor="#D4A574" accent="linear-gradient(90deg,#D4A574,#F3E5D3)" />
               <SummaryCard icon={TrendingUp}  label="Collected"        value={fmtINR(summary.totalCollected)} iconBg="#DBEAFE" iconColor="#3B82F6" accent="linear-gradient(90deg,#3B82F6,#DBEAFE)" />
-              <SummaryCard icon={TrendingDown}label="Pending"          value={fmtINR(summary.totalPending)}   iconBg="#FFF7ED" iconColor="#F97316" accent="linear-gradient(90deg,#F97316,#FFF7ED)" />
+              <SummaryCard icon={TrendingDown}label="Unpaid bills"     value={fmtINR(summary.totalPending)}  iconBg="#FFF7ED" iconColor="#F97316" accent="linear-gradient(90deg,#F97316,#FFF7ED)" />
             </div>
 
             {/* Invoice status breakdown — clicking a chip filters the list below. */}

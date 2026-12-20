@@ -17,6 +17,7 @@ import Toast from '../components/ui/Toast';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import analyticsService from '../services/analyticsService';
+import transactionService from '../services/transactionService';
 import { ANALYTICS_PALETTE, buildRangeParams, todayInputValue } from '../utils/analytics';
 
 const currentMonthKey = () => {
@@ -37,6 +38,7 @@ export default function AnalyticsPage() {
   const [applied, setApplied] = useState({ preset: '30d' });
 
   const [overview, setOverview] = useState(null);
+  const [numbers, setNumbers] = useState(null);
   const [range, setRange] = useState(null);
   const [monthly, setMonthly] = useState(null);
   const [daily, setDaily] = useState(null);
@@ -70,10 +72,12 @@ export default function AnalyticsPage() {
       analyticsService.getDaily(rangeParams),
       analyticsService.getCustomers(rangeParams),
       analyticsService.getCollections(rangeParams),
+      transactionService.getNumbers(),
     ])
-      .then(([ov, mo, da, cu, co]) => {
+      .then(([ov, mo, da, cu, co, num]) => {
         if (cancelled) return;
         setOverview(ov.data.overview || null);
+        setNumbers(num.data.numbers || null);
         setRange(ov.data.range || null);
         setMonthly(mo.data);
         setDaily(da.data);
@@ -269,6 +273,7 @@ export default function AnalyticsPage() {
           loading={loading}
           error={error}
           rangeLabel={range?.label}
+          numbers={numbers}
         />
 
         {/* Charts */}

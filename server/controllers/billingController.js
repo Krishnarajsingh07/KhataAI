@@ -397,25 +397,7 @@ const collectPayment = async (req, res) => {
       notes: `Collected against Bill ${bill.invoiceNumber}`,
     }], { session });
 
-    // 2. Reduce credit transaction (or create a reversed credit) to reconcile ledger
-    //    Strategy: reduce the original credit transaction by the amount collected.
-    //    This keeps the ledger correct without creating phantom entries.
-    if (bill.creditTransactionId) {
-      const creditTx = await Transaction.findById(bill.creditTransactionId).session(session);
-      if (creditTx) {
-        const newCreditAmt = round2(creditTx.amount - amount);
-        if (newCreditAmt <= 0) {
-          // Credit fully cleared — delete the original credit entry
-          await creditTx.deleteOne({ session });
-          bill.creditTransactionId = null;
-        } else {
-          creditTx.amount = newCreditAmt;
-          await creditTx.save({ session });
-        }
-      }
-    }
-
-    // 3. Update bill amounts
+    // 2. Update bill amounts
     const newPaid    = round2(bill.paidAmount + amount);
     const newPending = round2(bill.grandTotal - newPaid);
     bill.paidAmount   = newPaid;

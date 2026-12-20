@@ -10,6 +10,7 @@ const {
   getTransactionById,
   updateTransaction,
   deleteTransaction,
+  getNumbers,
 } = require('../controllers/transactionController');
 
 // All transaction routes require a valid JWT
@@ -20,6 +21,7 @@ router.use(requireBusinessScope);
 
 // Specific paths must precede /:id
 router.get('/summary', getTransactionSummary);
+router.get('/numbers', getNumbers);
 router.get('/customer/:customerId', getCustomerTransactions);
 
 router.route('/')

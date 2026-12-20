@@ -1,5 +1,6 @@
 import { Bell, CheckCheck, ExternalLink } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../i18n/language-context';
 import notificationService from '../../services/notificationService';
@@ -111,80 +112,87 @@ export default function NotificationBell() {
         )}
       </button>
 
+      {/* Dropdown portaled to document.body so it paints above all page content */}
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#EDEBE8] shadow-2xl z-50 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-[#F5F5F3]">
-            <div>
-              <h4 className="text-[14px] font-bold text-[#1A1A1A]">{t('notifications.bellTitle')}</h4>
-              <p className="text-[11.5px] text-[#78716C]">
-                {unreadCount > 0 ? t('notifications.unreadShort', { count: unreadCount }) : t('notifications.allCaughtUp')}
-              </p>
+        createPortal(
+          <div
+            className="fixed right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#EDEBE8] shadow-2xl overflow-hidden"
+            style={{ zIndex: 9999 }}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#F5F5F3]">
+              <div>
+                <h4 className="text-[14px] font-bold text-[#1A1A1A]">{t('notifications.bellTitle')}</h4>
+                <p className="text-[11.5px] text-[#78716C]">
+                  {unreadCount > 0 ? t('notifications.unreadShort', { count: unreadCount }) : t('notifications.allCaughtUp')}
+                </p>
+              </div>
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#047857] hover:underline"
+                >
+                  <CheckCheck size={13} />
+                  {t('notifications.markAllReadShort')}
+                </button>
+              )}
             </div>
-            {unreadCount > 0 && (
+
+            <div className="max-h-80 overflow-y-auto divide-y divide-[#F5F5F3]">
+              {loading ? (
+                <p className="py-8 text-center text-[12.5px] text-[#78716C]">{t('notifications.loading')}</p>
+              ) : notifications.length === 0 ? (
+                <p className="py-8 text-center text-[12.5px] text-[#78716C]">{t('notifications.emptyBell')}</p>
+              ) : (
+                notifications.map((n) => (
+                  <button
+                    key={n._id}
+                    type="button"
+                    onClick={() => handleMarkRead(n)}
+                    className={`w-full text-left px-4 py-3 hover:bg-[#FAFAF9] transition flex items-start gap-2.5 ${
+                      n.isRead ? 'bg-white' : 'bg-[#ECFDF5]/40'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
+                        n.isRead ? 'bg-transparent' : 'bg-[#047857]'
+                      }`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12.5px] font-bold text-[#1A1A1A] truncate">{n.title}</p>
+                      <p className="text-[12px] text-[#57534E] line-clamp-2 mt-0.5">{n.description}</p>
+                      <p className="text-[10.5px] text-[#A8A29E] mt-1">{formatISTDateTime(n.createdAt)}</p>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="px-4 py-2.5 border-t border-[#F5F5F3] bg-[#FAFAF9] flex items-center justify-between text-[12px]">
               <button
                 type="button"
-                onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#047857] hover:underline"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/reminders');
+                }}
+                className="font-semibold text-[#57534E] hover:text-[#1A1A1A]"
               >
-                <CheckCheck size={13} />
-                {t('notifications.markAllReadShort')}
+                {t('notifications.viewReminders')}
               </button>
-            )}
-          </div>
-
-          <div className="max-h-80 overflow-y-auto divide-y divide-[#F5F5F3]">
-            {loading ? (
-              <p className="py-8 text-center text-[12.5px] text-[#78716C]">{t('notifications.loading')}</p>
-            ) : notifications.length === 0 ? (
-              <p className="py-8 text-center text-[12.5px] text-[#78716C]">{t('notifications.emptyBell')}</p>
-            ) : (
-              notifications.map((n) => (
-                <button
-                  key={n._id}
-                  type="button"
-                  onClick={() => handleMarkRead(n)}
-                  className={`w-full text-left px-4 py-3 hover:bg-[#FAFAF9] transition flex items-start gap-2.5 ${
-                    n.isRead ? 'bg-white' : 'bg-[#ECFDF5]/40'
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                      n.isRead ? 'bg-transparent' : 'bg-[#047857]'
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] font-bold text-[#1A1A1A] truncate">{n.title}</p>
-                    <p className="text-[12px] text-[#57534E] line-clamp-2 mt-0.5">{n.description}</p>
-                    <p className="text-[10.5px] text-[#A8A29E] mt-1">{formatISTDateTime(n.createdAt)}</p>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-
-          <div className="px-4 py-2.5 border-t border-[#F5F5F3] bg-[#FAFAF9] flex items-center justify-between text-[12px]">
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                navigate('/reminders');
-              }}
-              className="font-semibold text-[#57534E] hover:text-[#1A1A1A]"
-            >
-              {t('notifications.viewReminders')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                navigate('/notifications');
-              }}
-              className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
-            >
-              {t('notifications.allNotifications')} <ExternalLink size={11} />
-            </button>
-          </div>
-        </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/notifications');
+                }}
+                className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
+              >
+                {t('notifications.allNotifications')} <ExternalLink size={11} />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )
       )}
     </div>
   );

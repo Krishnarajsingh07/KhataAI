@@ -5,6 +5,7 @@
  */
 import { Check, ChevronDown, Loader2, Plus, Settings2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useBusiness } from '../../context/business-context';
 
@@ -101,94 +102,101 @@ export default function BusinessSwitcher() {
         />
       </button>
 
-      {/* Dropdown */}
+      {/* Dropdown portaled to document.body so it paints above all page content */}
       {open && (
-        <div
-          className="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white z-50 overflow-hidden"
-          style={{ border: '1px solid #E7E5E4', boxShadow: '0 8px 32px rgba(0,0,0,0.12)' }}
-        >
-          {/* Header */}
-          <div className="px-4 py-3 border-b" style={{ borderColor: '#F5F5F3', background: '#FAFAF8' }}>
-            <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#A8A29E' }}>
-              My Businesses
-            </p>
-          </div>
+        createPortal(
+          <div
+            className="fixed right-0 top-full mt-2 w-72 rounded-2xl bg-white overflow-hidden"
+            style={{
+              border: '1px solid #E7E5E4',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
+              zIndex: 9999,
+            }}
+          >
+            {/* Header */}
+            <div className="px-4 py-3 border-b" style={{ borderColor: '#F5F5F3', background: '#FAFAF8' }}>
+              <p className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#A8A29E' }}>
+                My Businesses
+              </p>
+            </div>
 
-          {/* Business list */}
-          <ul className="max-h-64 overflow-y-auto py-1.5">
-            {businesses.filter((b) => b.isActive).map((biz) => {
-              const isActive = activeBusiness._id === biz._id;
-              const bizIcon  = CATEGORY_ICONS[biz.category] || '💼';
-              return (
-                <li key={biz._id}>
-                  <button
-                    type="button"
-                    onClick={() => { switchBusiness(biz); setOpen(false); }}
-                    disabled={isActive || switching}
-                    className="flex items-center gap-3 w-full px-4 py-2.5 text-left transition disabled:cursor-default"
-                    style={{ background: isActive ? '#ECFDF5' : 'transparent' }}
-                    onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = '#F9FAFB'; }}
-                    onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
-                  >
-                    <span className="text-[20px] leading-none flex-shrink-0 select-none">{bizIcon}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13.5px] font-semibold truncate"
-                        style={{ color: isActive ? '#065F46' : '#1A1A1A' }}>
-                        {biz.name}
-                      </p>
-                      <p className="text-[11.5px] truncate" style={{ color: '#A8A29E' }}>
-                        {CATEGORY_LABELS[biz.category] || biz.category}
-                      </p>
-                    </div>
-                    {isActive && (
-                      <Check size={16} className="flex-shrink-0" style={{ color: '#047857' }} />
-                    )}
-                  </button>
+            {/* Business list */}
+            <ul className="max-h-64 overflow-y-auto py-1.5">
+              {businesses.filter((b) => b.isActive).map((biz) => {
+                const isActive = activeBusiness._id === biz._id;
+                const bizIcon  = CATEGORY_ICONS[biz.category] || '💼';
+                return (
+                  <li key={biz._id}>
+                    <button
+                      type="button"
+                      onClick={() => { switchBusiness(biz); setOpen(false); }}
+                      disabled={isActive || switching}
+                      className="flex items-center gap-3 w-full px-4 py-2.5 text-left transition disabled:cursor-default"
+                      style={{ background: isActive ? '#ECFDF5' : 'transparent' }}
+                      onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = '#F9FAFB'; }}
+                      onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      <span className="text-[20px] leading-none flex-shrink-0 select-none">{bizIcon}</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13.5px] font-semibold truncate"
+                          style={{ color: isActive ? '#065F46' : '#1A1A1A' }}>
+                          {biz.name}
+                        </p>
+                        <p className="text-[11.5px] truncate" style={{ color: '#A8A29E' }}>
+                          {CATEGORY_LABELS[biz.category] || biz.category}
+                        </p>
+                      </div>
+                      {isActive && (
+                        <Check size={16} className="flex-shrink-0" style={{ color: '#047857' }} />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+
+              {businesses.filter((b) => !b.isActive).length > 0 && (
+                <li className="px-4 py-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: '#D6D3D1' }}>
+                    Inactive
+                  </p>
                 </li>
-              );
-            })}
+              )}
+            </ul>
 
-            {businesses.filter((b) => !b.isActive).length > 0 && (
-              <li className="px-4 py-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: '#D6D3D1' }}>
-                  Inactive
-                </p>
-              </li>
-            )}
-          </ul>
-
-          {/* Footer actions */}
-          <div className="border-t" style={{ borderColor: '#F5F5F3' }}>
-            <button
-              type="button"
-              onClick={() => { setOpen(false); navigate('/businesses/new'); }}
-              className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-[13px] font-semibold transition"
-              style={{ color: '#047857' }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-            >
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                style={{ background: '#ECFDF5' }}>
-                <Plus size={14} style={{ color: '#047857' }} />
-              </div>
-              Add New Business
-            </button>
-            <button
-              type="button"
-              onClick={() => { setOpen(false); navigate('/businesses'); }}
-              className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-[13px] font-semibold transition border-t"
-              style={{ color: '#57534E', borderColor: '#F5F5F3' }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#F9FAFB'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-            >
-              <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                style={{ background: '#F5F5F3' }}>
-                <Settings2 size={14} style={{ color: '#78716C' }} />
-              </div>
-              Manage Businesses
-            </button>
-          </div>
-        </div>
+            {/* Footer actions */}
+            <div className="border-t" style={{ borderColor: '#F5F5F3' }}>
+              <button
+                type="button"
+                onClick={() => { setOpen(false); navigate('/businesses/new'); }}
+                className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-[13px] font-semibold transition"
+                style={{ color: '#047857' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              >
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ background: '#ECFDF5' }}>
+                  <Plus size={14} style={{ color: '#047857' }} />
+                </div>
+                Add New Business
+              </button>
+              <button
+                type="button"
+                onClick={() => { setOpen(false); navigate('/businesses'); }}
+                className="flex items-center gap-2.5 w-full px-4 py-3 text-left text-[13px] font-semibold transition border-t"
+                style={{ color: '#57534E', borderColor: '#F5F5F3' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#F9FAFB'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+              >
+                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ background: '#F5F5F3' }}>
+                  <Settings2 size={14} style={{ color: '#78716C' }} />
+                </div>
+                Manage Businesses
+              </button>
+            </div>
+          </div>,
+          document.body
+        )
       )}
     </div>
   );

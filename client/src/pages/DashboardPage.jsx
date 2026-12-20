@@ -9,6 +9,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  IndianRupee,
   MessageCircle,
   Phone,
   Plus,
@@ -65,6 +66,12 @@ const EMPTY_REMINDER_COUNTS = {
   overdue: 0,
   completed: 0,
   cancelled: 0,
+};
+
+const EMPTY_NUMBERS = {
+  totalToReceive: 0,
+  advanceHeld: 0,
+  netPosition: 0,
 };
 
 /*
@@ -619,6 +626,7 @@ export default function DashboardPage() {
   const [customers, setCustomers] = useState([]);
   const [customerCount, setCustomerCount] = useState(0);
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  const [numbers, setNumbers] = useState(EMPTY_NUMBERS);
   const [recentTransactions, setRecentTransactions] = useState([]);
   const [reminderCounts, setReminderCounts] = useState(EMPTY_REMINDER_COUNTS);
   const [greetingData, setGreetingData] = useState(null);
@@ -638,13 +646,15 @@ export default function DashboardPage() {
     Promise.all([
       getDeduped('/customers'),
       getDeduped('/transactions/summary'),
+      getDeduped('/transactions/numbers'),
       getDeduped('/reminders/dashboard-summary', { params: { syncGreeting: 'true' } }),
     ])
-      .then(([custRes, sumRes, remRes]) => {
+      .then(([custRes, sumRes, numRes, remRes]) => {
         if (cancelled) return;
         setCustomerCount(custRes.data.count ?? 0);
         setCustomers(custRes.data.customers || []);
         setSummary(sumRes.data.summary || EMPTY_SUMMARY);
+        setNumbers(numRes.data.numbers || EMPTY_NUMBERS);
         setRecentTransactions(sumRes.data.recentTransactions || []);
         setReminderCounts(remRes.data.counts || EMPTY_REMINDER_COUNTS);
         setGreetingData(remRes.data.greeting || null);
@@ -852,6 +862,30 @@ export default function DashboardPage() {
             value={loading || error ? '—' : formatINR(summary.totalCredit)}
             tint={CARD_TINTS.violet}
             onClick={() => navigate('/transactions?type=credit')}
+            actionHint={t('dashboard.viewAll')}
+          />
+          <SummaryCard
+            icon={IndianRupee}
+            label={t('dashboard.kpiTotalToReceive')}
+            value={loading || error ? '—' : formatINR(numbers.totalToReceive)}
+            tint={CARD_TINTS.coral}
+            onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
+            actionHint={t('dashboard.viewAll')}
+          />
+          <SummaryCard
+            icon={BookOpen}
+            label={t('dashboard.kpiAdvanceHeld')}
+            value={loading || error ? '—' : formatINR(numbers.advanceHeld)}
+            tint={CARD_TINTS.mint}
+            onClick={() => navigate('/customers?filter=advance&sort=balance_asc')}
+            actionHint={t('dashboard.viewAll')}
+          />
+          <SummaryCard
+            icon={TrendingUp}
+            label={t('dashboard.kpiNetPosition')}
+            value={loading || error ? '—' : formatINR(numbers.netPosition)}
+            tint={numbers.netPosition >= 0 ? CARD_TINTS.emerald : CARD_TINTS.rose}
+            onClick={() => navigate('/analytics')}
             actionHint={t('dashboard.viewAll')}
           />
         </div>

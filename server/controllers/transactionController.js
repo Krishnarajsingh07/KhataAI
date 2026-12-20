@@ -613,6 +613,64 @@ const deleteTransaction = async (req, res) => {
   }
 };
 
+const getNumbers = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+
+    const ownerMatch = { owner: req.user._id, ...businessFilter(req) };
+
+    const rows = await Transaction.aggregate([
+      { $match: ownerMatch },
+      {
+        $group: {
+          _id: '$customer',
+          totalCredit: {
+            $sum: { $cond: [{ $eq: ['$type', 'credit'] }, '$amount', 0] },
+          },
+          totalPayments: {
+            $sum: { $cond: [{ $eq: ['$type', 'payment'] }, '$amount', 0] },
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          outstandingBalance: { $round: [{ $subtract: ['$totalCredit', '$totalPayments'] }, 2] },
+        },
+      },
+    ]);
+
+    let totalToReceive = 0;
+    let advanceHeld = 0;
+
+    for (const row of rows) {
+      const bal = row.outstandingBalance || 0;
+      if (bal > 0) {
+        totalToReceive = round2(totalToReceive + bal);
+      } else if (bal < 0) {
+        advanceHeld = round2(advanceHeld + Math.abs(bal));
+      }
+    }
+
+    totalToReceive = round2(totalToReceive);
+    advanceHeld = round2(advanceHeld);
+    const netPosition = round2(totalToReceive - advanceHeld);
+
+    return res.status(200).json({
+      success: true,
+      numbers: {
+        totalToReceive,
+        advanceHeld,
+        netPosition,
+        customerCount: rows.length,
+      },
+    });
+  } catch (err) {
+    console.error('getNumbers error:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
 module.exports = {
   createTransaction,
   getTransactions,
@@ -622,4 +680,5 @@ module.exports = {
   updateTransaction,
   deleteTransaction,
   buildDateCondition,
+  getNumbers,
 };

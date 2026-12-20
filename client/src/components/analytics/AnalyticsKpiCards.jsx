@@ -2,7 +2,9 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BadgeIndianRupee,
+  Minus,
   Percent,
+  Plus,
   TrendingUp,
   Users,
 } from 'lucide-react';
@@ -47,7 +49,7 @@ function KpiCard({ icon: Icon, label, value, sublabel, accent, loading }) {
   );
 }
 
-export default function AnalyticsKpiCards({ overview, loading, error, rangeLabel }) {
+export default function AnalyticsKpiCards({ overview, loading, error, rangeLabel, numbers }) {
   const { t } = useTranslation();
 
   if (error) {
@@ -68,10 +70,10 @@ export default function AnalyticsKpiCards({ overview, loading, error, rangeLabel
   const paymentTxn = out.paymentTransactions != null ? ` ${t('analytics.txnSuffix', { count: out.paymentTransactions })}` : '';
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <KpiCard
         icon={ArrowUpRight}
-        label={t('analytics.kpiTotalCredit')}
+        label={t('analytics.kpiTotalCreditPeriod')}
         value={formatINR(o.totalCredit)}
         sublabel={`${t('analytics.kpiCreditSublabel')}${creditTxn}`}
         accent={ANALYTICS_PALETTE.deepEmerald}
@@ -79,7 +81,7 @@ export default function AnalyticsKpiCards({ overview, loading, error, rangeLabel
       />
       <KpiCard
         icon={ArrowDownLeft}
-        label={t('analytics.kpiTotalPayments')}
+        label={t('analytics.kpiTotalPaymentsPeriod')}
         value={formatINR(o.totalPayments)}
         sublabel={`${t('analytics.kpiPaymentSublabel')}${paymentTxn}`}
         accent="#0F766E"
@@ -103,7 +105,7 @@ export default function AnalyticsKpiCards({ overview, loading, error, rangeLabel
       />
       <KpiCard
         icon={TrendingUp}
-        label={t('analytics.kpiAvgCredit')}
+        label={t('analytics.kpiAvgCreditPeriod')}
         value={formatINR(o.averageCreditPerCustomer)}
         sublabel={t('analytics.kpiPeriodCreditPerCustomer')}
         accent="#4338CA"
@@ -111,10 +113,34 @@ export default function AnalyticsKpiCards({ overview, loading, error, rangeLabel
       />
       <KpiCard
         icon={Percent}
-        label={t('analytics.kpiCollectionRate')}
+        label={t('analytics.kpiCollectionRatePeriod')}
         value={formatPercent(o.collectionRate)}
         sublabel={t('analytics.kpiPaymentsOverCredit')}
         accent={ANALYTICS_PALETTE.champagneGold}
+        loading={loading}
+      />
+      <KpiCard
+        icon={Plus}
+        label={t('analytics.kpiTotalToReceive')}
+        value={formatINR(numbers?.totalToReceive ?? 0)}
+        sublabel={t('analytics.kpiTotalToReceiveSublabel')}
+        accent="#16A34A"
+        loading={loading}
+      />
+      <KpiCard
+        icon={Minus}
+        label={t('analytics.kpiAdvanceHeld')}
+        value={formatINR(numbers?.advanceHeld ?? 0)}
+        sublabel={t('analytics.kpiAdvanceHeldSublabel')}
+        accent="#DC2626"
+        loading={loading}
+      />
+      <KpiCard
+        icon={BadgeIndianRupee}
+        label={t('analytics.kpiNetPosition')}
+        value={formatINR(numbers?.netPosition ?? 0)}
+        sublabel={t('analytics.kpiNetPositionSublabel')}
+        accent="#7C3AED"
         loading={loading}
       />
     </div>

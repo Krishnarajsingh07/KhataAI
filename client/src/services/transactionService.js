@@ -8,6 +8,7 @@ const cleanParams = (params = {}) =>
 const transactionService = {
   getAll: (params = {}) => api.get('/transactions', { params: cleanParams(params) }),
   getSummary: () => api.get('/transactions/summary'),
+  getNumbers: () => api.get('/transactions/numbers'),
   getByCustomer: (customerId, params = {}) =>
     api.get(`/transactions/customer/${customerId}`, { params: cleanParams(params) }),
   getById: (id) => api.get(`/transactions/${id}`),
