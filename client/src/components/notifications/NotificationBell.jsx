@@ -1,20 +1,21 @@
 /**
- * NotificationBell — simple header fallback.
- * onClick toggles a portal panel with "No notifications yet" when empty.
+ * NotificationBell — header fallback.
+ * onClick toggles a portal panel with notifications.
+ * Includes loading, empty, error states and a "Mark all as read" button.
  * Closes on outside click using a mousedown handler.
  */
-import { Bell } from 'lucide-react';
+import { Bell, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
-import { getDeduped } from '../../services/api';
+import api from '../../services/api';
 
 export default function NotificationBell() {
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [markingAll, setMarkingAll] = useState(false);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
 
@@ -31,21 +32,29 @@ export default function NotificationBell() {
 
   // Load unread count on mount
   useEffect(() => {
-    getDeduped('/notifications', { params: { limit: 1 } })
+    api.get('/notifications', { params: { limit: 1 } })
       .then((res) => {
         setUnreadCount(res.data.unreadCount || 0);
+        setError(null);
       })
-      .catch(() => {});
+      .catch((err) => {
+        setError('Unable to load notifications. Please try again later.');
+        console.error('[NotificationBell] load count error:', err.message);
+      });
   }, []);
 
   const loadNotifications = () => {
     setLoading(true);
-    getDeduped('/notifications', { params: { limit: 8 } })
+    setError(null);
+    api.get('/notifications', { params: { limit: 8 } })
       .then((res) => {
         setNotifications(res.data.notifications || []);
         setUnreadCount(res.data.unreadCount || 0);
       })
-      .catch(() => {})
+      .catch((err) => {
+        setError('Unable to load notifications. Please try again later.');
+        console.error('[NotificationBell] load list error:', err.message);
+      })
       .finally(() => setLoading(false));
   };
 
@@ -53,6 +62,22 @@ export default function NotificationBell() {
     const next = !open;
     setOpen(next);
     if (next) loadNotifications();
+  };
+
+  const handleMarkAllRead = () => {
+    setMarkingAll(true);
+    api.patch('/notifications/read-all')
+      .then((res) => {
+        setUnreadCount(0);
+        setError(null);
+        // Refresh the list so read state shows
+        loadNotifications();
+      })
+      .catch((err) => {
+        setError('Could not mark all as read. Please try again.');
+        console.error('[NotificationBell] mark all read error:', err.message);
+      })
+      .finally(() => setMarkingAll(false));
   };
 
   // Position menu under trigger
@@ -93,35 +118,68 @@ export default function NotificationBell() {
             className="fixed right-0 mt-2 w-80 bg-white rounded-2xl border border-[#EDEBE8] shadow-2xl overflow-hidden"
             style={menuStyle}
           >
+            {/* Header with mark-all-read button */}
             <div className="px-4 py-3 border-b border-[#F5F5F3] flex items-center justify-between">
               <div>
                 <h4 className="text-[14px] font-bold text-[#1A1A1A]">Notifications</h4>
                 <p className="text-[11.5px] text-[#78716C]">
-                  {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                  {error ? 'Error loading notifications' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
                 </p>
               </div>
-            </div>
-
-            <div className="max-h-[300px] overflow-y-auto divide-y divide-[#F5F5F3]">
-              {loading ? (
-                <p className="py-8 text-center text-[12.5px] text-[#78716C]">Loading...</p>
-              ) : notifications.length === 0 ? (
-                <p className="py-8 text-center text-[12.5px] text-[#78716C]">No notifications yet</p>
-              ) : (
-                notifications.map((n) => (
-                  <button
-                    key={n._id}
-                    type="button"
-                    className="w-full text-left px-4 py-3 transition flex items-start gap-2.5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12.5px] font-bold text-[#1A1A1A] truncate">{n.title}</p>
-                      <p className="text-[12px] text-[#57534E] line-clamp-2 mt-0.5">{n.description || ''}</p>
-                    </div>
-                  </button>
-                ))
+              {unreadCount > 0 && !error && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  disabled={markingAll}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold text-[#047857] hover:bg-[#ECFDF5] transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {markingAll ? (
+                    <RefreshCw size={12} className="animate-spin" />
+                  ) : (
+                    <RefreshCw size={12} />
+                  )}
+                  <span>Mark all as read</span>
+                </button>
               )}
             </div>
+
+            {/* Error state */}
+            {error && (
+              <div className="px-4 py-8 text-center">
+                <p className="text-[12.5px] text-[#DC2626]">{error}</p>
+                <button
+                  type="button"
+                  onClick={loadNotifications}
+                  className="mt-3 text-[12px] font-semibold text-[#047857] hover:underline transition"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {/* List state */}
+            {!error && (
+              <div className="max-h-[300px] overflow-y-auto divide-y divide-[#F5F5F3]">
+                {loading ? (
+                  <p className="py-8 text-center text-[12.5px] text-[#78716C]">Loading...</p>
+                ) : notifications.length === 0 ? (
+                  <p className="py-8 text-center text-[12.5px] text-[#78716C]">No notifications yet</p>
+                ) : (
+                  notifications.map((n) => (
+                    <button
+                      key={n._id}
+                      type="button"
+                      className="w-full text-left px-4 py-3 transition flex items-start gap-2.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[12.5px] font-bold text-[#1A1A1A] truncate">{n.title}</p>
+                        <p className="text-[12px] text-[#57534E] line-clamp-2 mt-0.5">{n.description || ''}</p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>,
           document.body
         )
