@@ -129,6 +129,10 @@ export default function BusinessSwitcher() {
                           style={{ color: isActive ? '#065F46' : '#1A1A1A' }}>
                           {biz.name}
                         </p>
+                        <p className="text-[10px] text-[#78716C] leading-tight mt-0.5">
+                          {biz.customerCount} customer{biz.customerCount !== 1 ? 's' : ''}
+                          · {new Date(biz.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+                        </p>
                         {isActive && (
                           <span className="text-[10px] uppercase tracking-wider text-[#065F46] font-bold mt-0.5">
                             Active
