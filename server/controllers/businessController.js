@@ -68,7 +68,20 @@ const getBusinesses = async (req, res) => {
     const businesses = await Business.find({ owner: req.user._id, deletedAt: null })
       .sort({ isDefault: -1, createdAt: 1 });
 
-    return res.status(200).json({ success: true, count: businesses.length, businesses });
+    // Attach customer count per business so the switcher can show
+    // "X customers · Month Year" under each name.
+    const businessesWithCounts = await Promise.all(businesses.map(async (biz) => {
+      const customerCount = await Customer.countDocuments({
+        owner: req.user._id,
+        business: biz._id,
+      });
+      return {
+        ...biz.toObject ? biz.toObject() : biz,
+        customerCount,
+      };
+    }));
+
+    return res.status(200).json({ success: true, count: businesses.length, businesses: businessesWithCounts });
   } catch (err) {
     console.error('getBusinesses:', err.message);
     return res.status(500).json({ success: false, message: 'Internal server error.' });
