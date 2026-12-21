@@ -32,14 +32,21 @@ api.interceptors.request.use((config) => {
 // Attach JWT token + active business to every request if available.
 // The `x-business-id` header lets the backend scope each request to the
 // currently selected business, so shop and tractor data can never mix.
-api.interceptors.request.use((config) => {
+api.interceptors.request.use(async (config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  // CRITICAL: Only attach businessId if it belongs to the current user.
+  // We cannot verify ownership here (no API call), so we only attach
+  // it if it looks like a valid MongoDB ObjectId format. The backend
+  // 403 handler will clear invalid/foreign business IDs.
   const businessId = localStorage.getItem('activeBizId');
-  if (businessId) {
+  if (businessId && /^[0-9a-fA-F]{24}$/.test(businessId)) {
     config.headers['x-business-id'] = businessId;
+  } else {
+    // Clear invalid business ID from localStorage
+    localStorage.removeItem('activeBizId');
   }
   return config;
 });
