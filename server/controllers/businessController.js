@@ -71,13 +71,16 @@ const getBusinesses = async (req, res) => {
     // Attach customer count per business so the switcher can show
     // "X customers · Month Year" under each name.
     const businessesWithCounts = await Promise.all(businesses.map(async (biz) => {
-      const customerCount = await Customer.countDocuments({
-        owner: req.user._id,
-        business: biz._id,
-      });
+      const [customerCount, transactionCount, billCount] = await Promise.all([
+        Customer.countDocuments({ owner: req.user._id, business: biz._id }),
+        Transaction.countDocuments({ owner: req.user._id, business: biz._id, deletedAt: null }),
+        Bill.countDocuments({ owner: req.user._id, business: biz._id, deletedAt: null }),
+      ]);
       return {
         ...biz.toObject ? biz.toObject() : biz,
         customerCount,
+        transactionCount,
+        billCount,
       };
     }));
 
