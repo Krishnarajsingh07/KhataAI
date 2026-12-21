@@ -82,21 +82,9 @@ export default function BusinessSwitcher() {
         }}
       >
         {icon}
-        <span className="text-[13px] font-semibold truncate whitespace-nowrap" style={{ color: '#1A1A1A', maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>
+        <span className="text-[13px] font-semibold truncate whitespace-nowrap" style={{ color: '#1A1A1A', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>
           {activeBusiness?.name || '—'}
         </span>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate('/businesses/new');
-          }}
-          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[12px] font-semibold text-[#047857] hover:bg-[#ECFDF5] transition whitespace-nowrap"
-          style={{ marginLeft: -4 }}
-        >
-          <Plus size={12} />
-          <span style={{ marginLeft: 2 }}>Add</span>
-        </button>
         <ChevronDown
           size={14}
           className="flex-shrink-0 transition-transform"
@@ -151,7 +139,7 @@ export default function BusinessSwitcher() {
                   className="flex items-center gap-2 w-full px-4 py-3 text-left text-[13px] font-semibold text-[#047857] hover:bg-[#ECFDF5] transition"
                 >
                   <Plus size={13} style={{ color: '#047857' }} />
-                  <span>+ Add Business</span>
+                  <span>Add Business</span>
                 </button>
               </li>
             </ul>
