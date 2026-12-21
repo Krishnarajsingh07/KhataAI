@@ -82,7 +82,7 @@ export default function BusinessSwitcher() {
         }}
       >
         {icon}
-        <span className="text-[13px] font-semibold truncate" style={{ color: '#1A1A1A', maxWidth: 130 }}>
+        <span className="text-[13px] font-semibold truncate whitespace-nowrap" style={{ color: '#1A1A1A', maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>
           {activeBusiness?.name || '—'}
         </span>
         <button
@@ -91,7 +91,7 @@ export default function BusinessSwitcher() {
             e.stopPropagation();
             navigate('/businesses/new');
           }}
-          className="px-2 py-1.5 rounded-lg text-[12px] font-semibold text-[#047857] hover:bg-[#ECFDF5] transition"
+          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[12px] font-semibold text-[#047857] hover:bg-[#ECFDF5] transition whitespace-nowrap"
           style={{ marginLeft: -4 }}
         >
           <Plus size={12} />
