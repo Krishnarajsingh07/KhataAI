@@ -181,7 +181,7 @@ function SummaryCard({ icon: Icon, label, value, tint, onClick, actionHint }) {
           )}
         </div>
         <p className="d3-metric text-[25px] sm:text-[28px] mt-3.5 truncate" style={{ color: INK }}>
-          {value}
+          {value != null ? value : <span className="d3-skel h-8 w-20 inline-block" />}
         </p>
         <p className="text-[12.5px] font-medium mt-1.5" style={{ color: '#5B6178' }}>
           {label}
