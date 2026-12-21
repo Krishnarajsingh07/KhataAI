@@ -83,12 +83,35 @@ const businessSchema = new mongoose.Schema(
     isActive:    { type: Boolean, default: true },
     // The first business created by a user becomes their default
     isDefault:   { type: Boolean, default: false },
+    // Soft-delete support
+    deletedAt:   { type: Date, default: null },
+    deletedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    // Idempotency key for createBusiness — prevents duplicate creations
+    // when the user double-submits the form.
+    requestId:   { type: String, default: null, index: true },
   },
   { timestamps: true }
 );
 
+// Index for fast lookup by owner
+businessSchema.index({ owner: 1 }, { unique: true });
+
+// Unique name per owner (case-insensitive), blocks reuse for active businesses only
+businessSchema.index(
+  { owner: 1, name: 1 },
+  { 
+    unique: true, 
+    collation: { locale: 'en', strength: 2 },  // case-insensitive
+    partialFilterExpression: { isActive: true }  // only active businesses block reuse
+  }
+);
+
 businessSchema.index({ owner: 1, createdAt: -1 });
 businessSchema.index({ owner: 1, isDefault: 1 });
+
+// Idempotency: one create per (owner, requestId). Prevents duplicate
+// business creation from double-submits / retries.
+businessSchema.index({ owner: 1, requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $exists: true, $ne: null } } });
 
 // Keep `businessType` derived from `category` on every save so the two can
 // never drift (e.g. legacy records created before this field existed, or a

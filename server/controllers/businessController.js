@@ -93,7 +93,7 @@ const createBusiness = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const { name, category, ownerName, phone, address, gstNumber, description, seedTemplate = true } = req.body || {};
+    const { name, category, ownerName, phone, address, gstNumber, description, seedTemplate = true, requestId } = req.body || {};
 
     if (!name || typeof name !== 'string' || !name.trim())
       return res.status(400).json({ success: false, message: 'Business name is required.' });
@@ -113,6 +113,19 @@ const createBusiness = async (req, res) => {
       });
     }
 
+    // Idempotency: if a requestId was provided and a business was already created
+    // with it, return that existing business instead of creating a duplicate.
+    if (requestId) {
+      const idempotent = await Business.findOne({ owner: req.user._id, requestId });
+      if (idempotent) {
+        return res.status(200).json({
+          success: true,
+          message: 'Business already created (idempotent replay).',
+          business: idempotent,
+        });
+      }
+    }
+
     // First business for this user becomes the default
     const existingCount = await Business.countDocuments({ owner: req.user._id });
     const isDefault = existingCount === 0;
@@ -129,6 +142,7 @@ const createBusiness = async (req, res) => {
       description: typeof description === 'string' ? description.trim() : '',
       isActive:    true,
       isDefault,
+      ...(requestId ? { requestId } : {}),
     });
 
     // Seed the business-type-specific default item catalogue for this business.
@@ -162,13 +176,22 @@ const createBusiness = async (req, res) => {
       icon: CATEGORY_ICONS[category] || '💼',
     });
   } catch (err) {
-    // E11000 = duplicate key (unique index on owner+name). Fallback safety net
-    // in case a concurrent request slips past the pre-check above.
-    if (err.code === 11000 && err.keyPattern && err.keyPattern.name === 1) {
-      return res.status(409).json({
-        success: false,
-        message: 'You already have a business with this name. Please choose a different name.',
-      });
+    // E11000 = duplicate key. Two cases:
+    // 1. unique index on owner+name → 409 (duplicate business name)
+    // 2. unique index on owner+requestId → 409 (double-submit / retry)
+    if (err.code === 11000 && err.keyPattern) {
+      if (err.keyPattern.name === 1) {
+        return res.status(409).json({
+          success: false,
+          message: 'You already have a business with this name. Please choose a different name.',
+        });
+      }
+      if (err.keyPattern.requestId === 1) {
+        return res.status(409).json({
+          success: false,
+          message: 'A business with this request is already being created. Please wait.',
+        });
+      }
     }
     if (err.name === 'ValidationError')
       return res.status(400).json({ success: false, message: Object.values(err.errors).map((e) => e.message).join('. ') });

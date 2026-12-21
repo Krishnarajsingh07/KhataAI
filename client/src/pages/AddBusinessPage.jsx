@@ -59,6 +59,7 @@ export default function AddBusinessPage() {
   const [loading,     setLoading]     = useState(false);
   const [serverError, setServerError] = useState('');
   const [created,     setCreated]     = useState(null); // holds created business after success
+  const [requestId]   = useState(() => crypto.randomUUID());
 
   const change = (field, value) => {
     setForm((p) => ({ ...p, [field]: value }));
@@ -89,6 +90,7 @@ export default function AddBusinessPage() {
         address:     form.address.trim(),
         gstNumber:   form.gstNumber.trim(),
         seedTemplate: true,
+        requestId,
       });
       setCreated(res.data.business);
     } catch (err) {
