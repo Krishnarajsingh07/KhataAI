@@ -122,37 +122,41 @@ export default function BusinessSwitcher() {
 
             {/* Business list */}
             <ul className="max-h-64 overflow-y-auto py-1.5">
-              {businesses.filter((b) => b.isActive).map((biz) => {
-                const isActive = activeBusiness._id === biz._id;
-                const bizIcon  = CATEGORY_ICONS[biz.category] || '💼';
-                return (
-                  <li key={biz._id}>
-                    <button
-                      type="button"
-                      onClick={() => { switchBusiness(biz); setOpen(false); }}
-                      disabled={isActive || switching}
-                      className="flex items-center gap-3 w-full px-4 py-2.5 text-left transition disabled:cursor-default"
-                      style={{ background: isActive ? '#ECFDF5' : 'transparent' }}
-                      onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = '#F9FAFB'; }}
-                      onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
-                    >
-                      <span className="text-[20px] leading-none flex-shrink-0 select-none">{bizIcon}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13.5px] font-semibold truncate"
-                          style={{ color: isActive ? '#065F46' : '#1A1A1A' }}>
-                          {biz.name}
-                        </p>
-                        <p className="text-[11.5px] truncate" style={{ color: '#A8A29E' }}>
-                          {CATEGORY_LABELS[biz.category] || biz.category}
-                        </p>
-                      </div>
-                      {isActive && (
-                        <Check size={16} className="flex-shrink-0" style={{ color: '#047857' }} />
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
+              {businesses.length === 0 ? (
+                 <li className="px-4 py-4 text-[13px] text-center text-[#78716C]">Loading...</li>
+              ) : (
+                businesses.filter((b) => b.isActive).map((biz) => {
+                  const isActive = activeBusiness._id === biz._id;
+                  const bizIcon  = CATEGORY_ICONS[biz.category] || '💼';
+                  return (
+                    <li key={biz._id}>
+                      <button
+                        type="button"
+                        onClick={() => { switchBusiness(biz); setOpen(false); }}
+                        disabled={isActive || switching}
+                        className="flex items-center gap-3 w-full px-4 py-2.5 text-left transition disabled:cursor-default"
+                        style={{ background: isActive ? '#ECFDF5' : 'transparent' }}
+                        onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = '#F9FAFB'; }}
+                        onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
+                      >
+                        <span className="text-[20px] leading-none flex-shrink-0 select-none">{bizIcon}</span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[13.5px] font-semibold truncate"
+                            style={{ color: isActive ? '#065F46' : '#1A1A1A' }}>
+                            {biz.name}
+                          </p>
+                          <p className="text-[11.5px] truncate" style={{ color: '#A8A29E' }}>
+                            {CATEGORY_LABELS[biz.category] || biz.category}
+                          </p>
+                        </div>
+                        {isActive && (
+                          <Check size={16} className="flex-shrink-0" style={{ color: '#047857' }} />
+                        )}
+                      </button>
+                    </li>
+                  );
+                })
+              )}
 
               {businesses.filter((b) => !b.isActive).length > 0 && (
                 <li className="px-4 py-1.5">
