@@ -41,6 +41,9 @@ const resolveBusiness = async (req, businessId) => {
   if (business.owner.toString() !== req.user._id.toString()) {
     return { error: { status: 403, message: 'Access denied. This business does not belong to you.' } };
   }
+  if (!business.isActive) {
+    return { error: { status: 404, message: 'Business not found.' } };
+  }
   return { business };
 };
 

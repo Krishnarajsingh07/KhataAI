@@ -3,7 +3,8 @@ const express = require('express');
 const protect  = require('../middleware/protect');
 const {
   getBusinesses, createBusiness, getBusinessById,
-  updateBusiness, setDefault, validateAccess, getMeta,
+  updateBusiness, setDefault, deleteBusiness, restoreBusiness,
+  validateAccess, getMeta, getDeletedBusinesses,
 } = require('../controllers/businessController');
 
 const router = express.Router();
@@ -15,10 +16,13 @@ router.get('/meta', getMeta);
 router.use(protect);
 
 router.get('/',                    getBusinesses);
+router.get('/deleted',             getDeletedBusinesses);
 router.post('/',                   createBusiness);
 router.get('/validate/:id',        validateAccess);
 router.get('/:id',                 getBusinessById);
 router.put('/:id',                 updateBusiness);
 router.patch('/:id/set-default',   setDefault);
+router.delete('/:id',              deleteBusiness);
+router.patch('/:id/restore',       restoreBusiness);
 
 module.exports = router;

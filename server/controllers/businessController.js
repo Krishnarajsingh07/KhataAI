@@ -57,6 +57,10 @@ const assertBusinessOwner = async (businessId, userId, res) => {
     res.status(403).json({ success: false, message: 'Access denied.' });
     return null;
   }
+  if (!biz.isActive) {
+    res.status(404).json({ success: false, message: 'Business not found.' });
+    return null;
+  }
   return biz;
 };
 
@@ -270,6 +274,31 @@ const setDefault = async (req, res) => {
     console.error('setDefault:', err.message);
     return res.status(500).json({ success: false, message: 'Internal server error.' });
   }
+});
+
+// ─── GET /api/businesses/deleted ──────────────────────────────────────────
+// List the owner's deleted businesses (only from the last 30 days).
+const getDeletedBusinesses = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+    const deleted = await Business.find({
+      owner: req.user._id,
+      deletedAt: { $gt: thirtyDaysAgo },
+    })
+      .sort({ deletedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: deleted.length,
+      deleted,
+    });
+  } catch (err) {
+    console.error('getDeletedBusinesses error:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
 };
 
 // ─── DELETE /api/businesses/:id ────────────────────────────────────────────
@@ -361,6 +390,21 @@ const restoreBusiness = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Business deletion is older than 30 days and cannot be restored.',
+      });
+    }
+
+    // Name clash check: an active business with the same name (case-insensitive) blocks restore
+    const clash = await Business.findOne({
+      owner: req.user._id,
+      _id: { $ne: biz._id },
+      isActive: true,
+      name: { $regex: new RegExp(`^${biz.name}$`, 'i') },
+    });
+    if (clash) {
+      return res.status(409).json({
+        success: false,
+        message: `You already have an active business named "${biz.name}". Choose a different name before restoring.`,
+        business: biz,
       });
     }
 
@@ -459,4 +503,4 @@ const getMeta = async (req, res) => {
   });
 };
 
-module.exports = { getBusinesses, createBusiness, getBusinessById, updateBusiness, setDefault, deleteBusiness, restoreBusiness, validateAccess, getMeta };
+module.exports = { getBusinesses, createBusiness, getBusinessById, updateBusiness, setDefault, deleteBusiness, restoreBusiness, validateAccess, getMeta, getDeletedBusinesses };
