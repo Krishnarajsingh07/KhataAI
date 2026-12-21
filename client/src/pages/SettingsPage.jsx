@@ -3,6 +3,7 @@ import { useAuth } from '../context/auth-context';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api from '../services/api';
+import { validateUpiId } from '../utils/upi';
 
 // ─── Shared micro-components (no external UI library) ─────────────────────
 // Inline hex values replaced with CSS custom properties so Settings page
@@ -157,6 +158,7 @@ export default function SettingsPage() {
     email: user?.email || '',
     phone: user?.phone || '',
     profilePhoto: user?.profilePhoto || '',
+    upiId: user?.upiId || '',
   };
 
   const initialBusiness = {
@@ -195,6 +197,7 @@ export default function SettingsPage() {
     sendReceipts: user?.whatsapp?.sendReceipts ?? false,
   });
   const [backup, setBackup] = useState({ lastBackup: null, exportType: 'customers' });
+const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
   // ── Load settings on mount ──
   useEffect(() => {
@@ -210,6 +213,7 @@ export default function SettingsPage() {
           email: s.profile?.email || '',
           phone: s.profile?.phone || '',
           profilePhoto: s.profile?.profilePhoto || '',
+          upiId: s.profile?.upiId || '',
         };
         const loadedBusiness = {
           businessName: s.business?.businessName || '',
@@ -251,6 +255,11 @@ export default function SettingsPage() {
       }
     };
     loadSettings();
+    // Load recently deleted businesses
+    fetch('/api/businesses/deleted')
+      .then((r) => r.json())
+      .then((d) => { if (d.success) setDeletedBusinesses(d.deleted || []); })
+      .catch(() => {});
     return () => { cancelled = true; };
   }, []);
 
@@ -342,6 +351,20 @@ export default function SettingsPage() {
           />
         </div>
         <div>
+          <FieldLabel htmlFor="p-upi">{t('upiId') || 'UPI ID'}</FieldLabel>
+          <TextInput
+            id="p-upi"
+            type="text"
+            placeholder="ramesh@upi"
+            value={profile.upiId}
+            onChange={(e) => updateProfile('upiId', e.target.value)}
+            error={profile.upiId && !validateUpiId(profile.upiId)}
+          />
+          {profile.upiId && !validateUpiId(profile.upiId) && (
+             <p className="mt-1 text-[11.5px] text-[#DC2626]">Invalid UPI ID</p>
+          )}
+        </div>
+        <div>
           <FieldLabel>{t('changePhoto') || 'Profile Photo'}</FieldLabel>
           <input
             type="file"
@@ -365,98 +388,135 @@ export default function SettingsPage() {
   );
 
   const renderBusiness = () => (
-    <SectionCard>
-      <SectionTitle>{t('business') || 'Business'}</SectionTitle>
-      <SectionDesc>{t('businessDesc') || 'Your business details and preferences'}</SectionDesc>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        <div>
-          <FieldLabel htmlFor="b-name">{t('businessName') || 'Business Name'}</FieldLabel>
-          <TextInput
-            id="b-name"
-            placeholder="Kumar General Store"
-            value={business.businessName}
-            onChange={(e) => updateBusiness('businessName', e.target.value)}
-          />
+    <>
+      <SectionCard>
+        <SectionTitle>{t('business') || 'Business'}</SectionTitle>
+        <SectionDesc>{t('businessDesc') || 'Your business details and preferences'}</SectionDesc>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <FieldLabel htmlFor="b-name">{t('businessName') || 'Business Name'}</FieldLabel>
+            <TextInput
+              id="b-name"
+              placeholder="Kumar General Store"
+              value={business.businessName}
+              onChange={(e) => updateBusiness('businessName', e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="b-owner">{t('businessOwnerName') || 'Owner Name'}</FieldLabel>
+            <TextInput
+              id="b-owner"
+              placeholder="Ramesh Kumar"
+              value={business.ownerName}
+              onChange={(e) => updateBusiness('ownerName', e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="b-phone">{t('businessPhone') || 'Business Phone'}</FieldLabel>
+            <TextInput
+              id="b-phone"
+              type="tel"
+              placeholder="98765 43210"
+              value={business.businessPhone}
+              onChange={(e) => updateBusiness('businessPhone', e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="b-email">{t('businessEmail') || 'Business Email'}</FieldLabel>
+            <TextInput
+              id="b-email"
+              type="email"
+              placeholder="store@example.com"
+              value={business.businessEmail}
+              onChange={(e) => updateBusiness('businessEmail', e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="b-addr">{t('businessAddress') || 'Address'}</FieldLabel>
+            <TextInput
+              id="b-addr"
+              placeholder="Shop No. 5, Main Market"
+              value={business.businessAddress}
+              onChange={(e) => updateBusiness('businessAddress', e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="b-gst">{t('gstNumber') || 'GST Number'}</FieldLabel>
+            <TextInput
+              id="b-gst"
+              placeholder="22AAAAA0000A1Z5"
+              value={business.gstNumber}
+              onChange={(e) => updateBusiness('gstNumber', e.target.value)}
+            />
+          </div>
+          <div>
+            <FieldLabel htmlFor="b-currency">{t('currency') || 'Currency'}</FieldLabel>
+            <SelectInput
+              id="b-currency"
+              value={business.currency}
+              onChange={(e) => updateBusiness('currency', e.target.value)}
+            >
+              <option value="INR">Indian Rupee (₹)</option>
+              <option value="USD">US Dollar ($)</option>
+              <option value="EUR">Euro (€)</option>
+            </SelectInput>
+          </div>
+          <div>
+            <FieldLabel htmlFor="b-tz">{t('timezone') || 'Timezone'}</FieldLabel>
+            <SelectInput
+              id="b-tz"
+              value={business.timezone}
+              onChange={(e) => updateBusiness('timezone', e.target.value)}
+            >
+              <option value="Asia/Kolkata">India (IST, UTC+5:30)</option>
+              <option value="UTC">UTC</option>
+              <option value="US/Eastern">US Eastern</option>
+            </SelectInput>
+          </div>
         </div>
-        <div>
-          <FieldLabel htmlFor="b-owner">{t('businessOwnerName') || 'Owner Name'}</FieldLabel>
-          <TextInput
-            id="b-owner"
-            placeholder="Ramesh Kumar"
-            value={business.ownerName}
-            onChange={(e) => updateBusiness('ownerName', e.target.value)}
-          />
+        <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+          <OutlineBtn onClick={() => setBusiness(savedBusiness)}>{t('cancel') || 'Cancel'}</OutlineBtn>
+          <PrimaryBtn onClick={() => saveSettings('business')} disabled={isSaving}>
+            {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+          </PrimaryBtn>
         </div>
-        <div>
-          <FieldLabel htmlFor="b-phone">{t('businessPhone') || 'Business Phone'}</FieldLabel>
-          <TextInput
-            id="b-phone"
-            type="tel"
-            placeholder="98765 43210"
-            value={business.businessPhone}
-            onChange={(e) => updateBusiness('businessPhone', e.target.value)}
-          />
-        </div>
-        <div>
-          <FieldLabel htmlFor="b-email">{t('businessEmail') || 'Business Email'}</FieldLabel>
-          <TextInput
-            id="b-email"
-            type="email"
-            placeholder="store@example.com"
-            value={business.businessEmail}
-            onChange={(e) => updateBusiness('businessEmail', e.target.value)}
-          />
-        </div>
-        <div>
-          <FieldLabel htmlFor="b-addr">{t('businessAddress') || 'Address'}</FieldLabel>
-          <TextInput
-            id="b-addr"
-            placeholder="Shop No. 5, Main Market"
-            value={business.businessAddress}
-            onChange={(e) => updateBusiness('businessAddress', e.target.value)}
-          />
-        </div>
-        <div>
-          <FieldLabel htmlFor="b-gst">{t('gstNumber') || 'GST Number'}</FieldLabel>
-          <TextInput
-            id="b-gst"
-            placeholder="22AAAAA0000A1Z5"
-            value={business.gstNumber}
-            onChange={(e) => updateBusiness('gstNumber', e.target.value)}
-          />
-        </div>
-        <div>
-          <FieldLabel htmlFor="b-currency">{t('currency') || 'Currency'}</FieldLabel>
-          <SelectInput
-            id="b-currency"
-            value={business.currency}
-            onChange={(e) => updateBusiness('currency', e.target.value)}
-          >
-            <option value="INR">Indian Rupee (₹)</option>
-            <option value="USD">US Dollar ($)</option>
-            <option value="EUR">Euro (€)</option>
-          </SelectInput>
-        </div>
-        <div>
-          <FieldLabel htmlFor="b-tz">{t('timezone') || 'Timezone'}</FieldLabel>
-          <SelectInput
-            id="b-tz"
-            value={business.timezone}
-            onChange={(e) => updateBusiness('timezone', e.target.value)}
-          >
-            <option value="Asia/Kolkata">India (IST, UTC+5:30)</option>
-            <option value="UTC">UTC</option>
-            <option value="US/Eastern">US Eastern</option>
-          </SelectInput>
-        </div>
-      </div>
-      <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
-        <OutlineBtn onClick={() => setBusiness(savedBusiness)}>{t('cancel') || 'Cancel'}</OutlineBtn>
-        <PrimaryBtn onClick={() => saveSettings('business')} disabled={isSaving}>
-          {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
-        </PrimaryBtn>
-      </div>
-    </SectionCard>
+      </SectionCard>
+
+      {/* Recently Deleted */}
+      <SectionCard>
+        <SectionTitle>Recently Deleted</SectionTitle>
+        <SectionDesc>Businesses deleted in the last 30 days can be restored.</SectionDesc>
+        {deletedBusinesses.length === 0 ? (
+          <p className="text-[13px] text-[#6B7280] py-4 text-center">No recently deleted businesses.</p>
+        ) : (
+          <div className="space-y-2">
+            {deletedBusinesses.map((biz) => {
+              const daysLeft = Math.max(0, 30 - Math.ceil((Date.now() - new Date(biz.deletedAt).getTime()) / (86400 * 1000)));
+              return (
+                <div
+                  key={biz._id}
+                  className="flex items-center justify-between px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#FEF2F2]"
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13.5px] font-semibold text-[#1F2937]">{biz.name}</p>
+                    <p className="text-[12px] text-[#6B7280]">
+                      Deleted {daysLeft} day{daysLeft !== 1 ? 's' : ''} ago · {daysLeft} day{daysLeft !== 1 ? 's' : ''} left to restore
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRestore(biz)}
+                    className="px-4 py-2 rounded-xl text-[12.5px] font-semibold text-[#047857] hover:bg-[#ECFDF5] transition border border-[#A7F3D0]"
+                  >
+                    Restore
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </SectionCard>
+    </>
   );
 
   const renderLanguage = () => (
@@ -717,6 +777,27 @@ export default function SettingsPage() {
     security:      renderSecurity,
     whatsapp:      renderWhatsApp,
     data:          renderDataBackup,
+  };
+
+  const handleRestore = async (biz) => {
+    try {
+      const res = await fetch(`/api/businesses/${biz._id}/restore`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setDeletedBusinesses((prev) => prev.filter((b) => b._id !== biz._id));
+        setSuccess('Business restored successfully.');
+        setTimeout(() => setSuccess(null), 3000);
+      } else {
+        setError(data.message || 'Restore failed.');
+        setTimeout(() => setError(null), 4000);
+      }
+    } catch {
+      setError('Network error. Please try again.');
+      setTimeout(() => setError(null), 4000);
+    }
   };
 
   return (
