@@ -187,19 +187,34 @@ export default function BusinessSwitcher() {
     setDeleteBiz(biz);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
+    if (!deleteBiz) return;
     setDeleteLoading(true);
-    // TODO: wire to backend DELETE /api/businesses/:id
-    console.log('[BusinessSwitcher] DELETE business:', deleteBiz, 'confirmName:', confirmName);
-    setTimeout(() => {
+    try {
+      const res = await fetch(`/api/businesses/${deleteBiz._id}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
       setDeleteLoading(false);
       setDeleteBiz(null);
       setConfirmName('');
-      setToast({
-        message: 'Delete is not connected yet',
-        type: 'warning',
-      });
-    }, 800);
+
+      if (res.ok) {
+        // Switch to first active business and refresh all lists
+        await refresh();
+        setToast({
+          message: 'Business deleted. Data is saved and can be restored within 30 days.',
+          type: 'success',
+        });
+      } else {
+        setToast({ message: data.message || 'Delete failed.', type: 'error' });
+      }
+    } catch (err) {
+      setDeleteLoading(false);
+      setToast({ message: 'Network error. Please try again.', type: 'error' });
+      console.error('[BusinessSwitcher] delete error:', err.message);
+    }
   };
 
   const canConfirmDelete =
