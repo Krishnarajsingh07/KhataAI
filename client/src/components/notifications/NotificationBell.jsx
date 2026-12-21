@@ -15,6 +15,7 @@ export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const containerRef = useRef(null);
+  const panelRef = useRef(null);
 
   // Load the unread count once on mount so the badge is populated without
   // waiting for the user to open the bell.  Uses getDeduped so a simultaneous
@@ -46,9 +47,9 @@ export default function NotificationBell() {
 
   useEffect(() => {
     const handleOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false);
-      }
+      const insideTrigger = containerRef.current && containerRef.current.contains(e.target);
+      const insidePanel   = panelRef.current && panelRef.current.contains(e.target);
+      if (!insideTrigger && !insidePanel) setOpen(false);
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
@@ -115,7 +116,7 @@ export default function NotificationBell() {
       {/* Dropdown portaled to document.body so it paints above all page content */}
       {open && (
         createPortal(
-          <div
+          <div ref={panelRef}
             className="fixed right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#EDEBE8] shadow-2xl overflow-hidden"
             style={{ zIndex: 9999 }}
           >

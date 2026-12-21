@@ -37,11 +37,18 @@ export default function BusinessSwitcher() {
   const { businesses, activeBusiness, switching, switchBusiness, loading } = useBusiness();
   const [open, setOpen] = useState(false);
   const ref  = useRef(null);
+  const panelRef = useRef(null);
   const navigate = useNavigate();
 
-  // Close on outside click / Escape
+  // Close on outside click / Escape. The panel is portaled to document.body so
+  // it lives outside ref.current; check both refs so clicking the panel does
+  // not immediately close it.
   useEffect(() => {
-    const onMouse = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onMouse = (e) => {
+      const insideTrigger = ref.current && ref.current.contains(e.target);
+      const insidePanel   = panelRef.current && panelRef.current.contains(e.target);
+      if (!insideTrigger && !insidePanel) setOpen(false);
+    };
     const onKey   = (e) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', onMouse);
     document.addEventListener('keydown',   onKey);
@@ -105,7 +112,7 @@ export default function BusinessSwitcher() {
       {/* Dropdown portaled to document.body so it paints above all page content */}
       {open && (
         createPortal(
-          <div
+          <div ref={panelRef}
             className="fixed right-0 top-full mt-2 w-72 rounded-2xl bg-white overflow-hidden"
             style={{
               border: '1px solid #E7E5E4',
@@ -123,9 +130,9 @@ export default function BusinessSwitcher() {
             {/* Business list */}
             <ul className="max-h-64 overflow-y-auto py-1.5">
               {businesses.length === 0 ? (
-                 <li className="px-4 py-4 text-[13px] text-center text-[#78716C]">Loading...</li>
+                 <li className="px-4 py-4 text-[13px] text-center text-[#78716C]">No businesses</li>
               ) : (
-                businesses.filter((b) => b.isActive).map((biz) => {
+                businesses.map((biz) => {
                   const isActive = activeBusiness._id === biz._id;
                   const bizIcon  = CATEGORY_ICONS[biz.category] || '💼';
                   return (
@@ -140,7 +147,7 @@ export default function BusinessSwitcher() {
                         onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
                       >
                         <span className="text-[20px] leading-none flex-shrink-0 select-none">{bizIcon}</span>
-                        <div className="flex-1 min-w-0">
+                        <div ref={panelRef} className="flex-1 min-w-0">
                           <p className="text-[13.5px] font-semibold truncate"
                             style={{ color: isActive ? '#065F46' : '#1A1A1A' }}>
                             {biz.name}
@@ -168,7 +175,7 @@ export default function BusinessSwitcher() {
             </ul>
 
             {/* Footer actions */}
-            <div className="border-t" style={{ borderColor: '#F5F5F3' }}>
+            <div ref={panelRef} className="border-t" style={{ borderColor: '#F5F5F3' }}>
               <button
                 type="button"
                 onClick={() => { setOpen(false); navigate('/businesses/new'); }}
@@ -177,7 +184,7 @@ export default function BusinessSwitcher() {
                 onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
               >
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                <div ref={panelRef} className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
                   style={{ background: '#ECFDF5' }}>
                   <Plus size={14} style={{ color: '#047857' }} />
                 </div>
@@ -191,7 +198,7 @@ export default function BusinessSwitcher() {
                 onMouseEnter={(e) => { e.currentTarget.style.background = '#F9FAFB'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
               >
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
+                <div ref={panelRef} className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
                   style={{ background: '#F5F5F3' }}>
                   <Settings2 size={14} style={{ color: '#78716C' }} />
                 </div>
