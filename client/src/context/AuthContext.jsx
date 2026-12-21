@@ -17,14 +17,18 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) return;
+    
+    // Clear ALL state when starting fresh on mount
+    setUser(null);
+    setActiveBusinessId('');
+    setBusinesses([]);
+    
     authService
       .getMe()
       .then((res) => {
         setUser(res.data.user);
         // Clear stale business ID; we'll fetch the correct one below
         localStorage.removeItem('activeBizId');
-        setActiveBusinessId('');
-        setBusinesses([]);
         // Fetch user's businesses after getting user info
         fetchBusinesses();
       })
