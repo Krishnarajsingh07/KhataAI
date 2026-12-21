@@ -92,7 +92,13 @@ export default function AddBusinessPage() {
       });
       setCreated(res.data.business);
     } catch (err) {
-      setServerError(err.response?.data?.message || 'Failed to create business.');
+      const status = err.response?.status;
+      const msg = err.response?.data?.message || 'Failed to create business.';
+      if (status === 409) {
+        setErrors((p) => ({ ...p, name: msg }));
+      } else {
+        setServerError(msg);
+      }
     } finally {
       setLoading(false);
     }
