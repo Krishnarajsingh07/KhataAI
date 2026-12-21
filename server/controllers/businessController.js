@@ -4,6 +4,11 @@ const Business  = require('../models/Business');
 const Service   = require('../models/Service');
 const Equipment = require('../models/Equipment');
 const { BUSINESS_CATEGORIES, CATEGORY_ICONS } = require('../models/Business');
+const Customer  = require('../models/Customer');
+const Transaction = require('../models/Transaction');
+const Bill      = require('../models/Bill');
+const Reminder  = require('../models/Reminder');
+const AuditLog  = require('../models/AuditLog');
 const {
   BUSINESS_TYPES,
   MODULES_BY_TYPE,
@@ -22,6 +27,20 @@ const checkDB = (res) => {
     return false;
   }
   return true;
+};
+
+// Normalize business name: trim and collapse multiple spaces
+const normalizeBusinessName = (name) => name.trim().replace(/\s+/g, ' ');
+
+// Helper: check if a name already exists for this owner (case-insensitive)
+const checkExistingBusinessName = async (ownerId, name, excludeId = null) => {
+  const filter = {
+    owner: ownerId,
+    name: { $regex: new RegExp(`^${name}$`, 'i') },  // case-insensitive match
+  };
+  if (excludeId) filter._id = { $ne: excludeId };
+  const existing = await Business.findOne(filter);
+  return existing;
 };
 
 const assertBusinessOwner = async (businessId, userId, res) => {
@@ -46,7 +65,7 @@ const getBusinesses = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
-    const businesses = await Business.find({ owner: req.user._id })
+    const businesses = await Business.find({ owner: req.user._id, deletedAt: null })
       .sort({ isDefault: -1, createdAt: 1 });
 
     return res.status(200).json({ success: true, count: businesses.length, businesses });
@@ -68,13 +87,26 @@ const createBusiness = async (req, res) => {
     if (!category || !BUSINESS_CATEGORIES.includes(category))
       return res.status(400).json({ success: false, message: `Category must be one of: ${BUSINESS_CATEGORIES.join(', ')}.` });
 
+    // Normalize the name: trim and collapse multiple spaces into one
+    const normalizedName = normalizeBusinessName(name);
+
+    // Guard against a duplicate name (case-insensitive) before attempting create.
+    // This gives a clean 409 instead of a raw E11000 MongoDB error.
+    const existing = await checkExistingBusinessName(req.user._id, normalizedName);
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: 'You already have a business with this name. Please choose a different name.',
+      });
+    }
+
     // First business for this user becomes the default
     const existingCount = await Business.countDocuments({ owner: req.user._id });
     const isDefault = existingCount === 0;
 
     const business = await Business.create({
       owner:       req.user._id,
-      name:        name.trim(),
+      name:        normalizedName,
       category,
       businessType: deriveBusinessType(category),
       ownerName:   typeof ownerName === 'string' ? ownerName.trim() : '',
@@ -117,6 +149,14 @@ const createBusiness = async (req, res) => {
       icon: CATEGORY_ICONS[category] || '💼',
     });
   } catch (err) {
+    // E11000 = duplicate key (unique index on owner+name). Fallback safety net
+    // in case a concurrent request slips past the pre-check above.
+    if (err.code === 11000 && err.keyPattern && err.keyPattern.name === 1) {
+      return res.status(409).json({
+        success: false,
+        message: 'You already have a business with this name. Please choose a different name.',
+      });
+    }
     if (err.name === 'ValidationError')
       return res.status(400).json({ success: false, message: Object.values(err.errors).map((e) => e.message).join('. ') });
     console.error('createBusiness:', err.message);
@@ -193,6 +233,127 @@ const setDefault = async (req, res) => {
   }
 };
 
+// ─── DELETE /api/businesses/:id ────────────────────────────────────────────
+// Soft-delete a business: sets isActive=false and deletedAt=now.
+// - Only the owner can delete.
+// - Cannot delete the user's only active business.
+// - If this business is the default, promotes another active business to default.
+const deleteBusiness = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+
+    const biz = await assertBusinessOwner(req.params.id, req.user._id, res);
+    if (!biz) return;
+
+    // Cannot delete the user's only active business
+    const activeCount = await Business.countDocuments({
+      owner: req.user._id,
+      isActive: true,
+    });
+    if (activeCount <= 1 && biz.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot delete your only active business. Add another business first.',
+      });
+    }
+
+    // If this is the default, promote another active business to default
+    if (biz.isDefault) {
+      const another = await Business.findOne({
+        owner: req.user._id,
+        _id: { $ne: biz._id },
+        isActive: true,
+      });
+      if (another) {
+        another.isDefault = true;
+        await another.save();
+      }
+    }
+
+    biz.isActive = false;
+    biz.deletedAt = new Date();
+    biz.deletedBy = req.user._id;
+    await biz.save();
+
+    // Audit record
+    try {
+      await AuditLog.create({
+        actor: req.user._id,
+        action: 'business.soft-delete',
+        targetType: 'Business',
+        targetId: biz._id,
+        targetName: biz.name,
+        meta: { deletedBy: req.user._id, deletedAt: biz.deletedAt },
+      });
+    } catch (auditErr) {
+      console.error('audit log error:', auditErr.message);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Business soft-deleted. It can be restored within 30 days.',
+      business: biz,
+    });
+  } catch (err) {
+    console.error('deleteBusiness:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
+// ─── PATCH /api/businesses/:id/restore ─────────────────────────────────────
+// Restore a soft-deleted business within 30 days of deletion.
+const restoreBusiness = async (req, res) => {
+  try {
+    if (!checkDB(res)) return;
+
+    const biz = await Business.findById(req.params.id);
+    if (!biz) {
+      return res.status(404).json({ success: false, message: 'Business not found.' });
+    }
+    if (biz.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    if (!biz.deletedAt) {
+      return res.status(400).json({ success: false, message: 'Business is not deleted.' });
+    }
+
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    if (biz.deletedAt < thirtyDaysAgo) {
+      return res.status(400).json({
+        success: false,
+        message: 'Business deletion is older than 30 days and cannot be restored.',
+      });
+    }
+
+    biz.isActive = true;
+    biz.deletedAt = null;
+    biz.deletedBy = null;
+    await biz.save();
+
+    try {
+      await AuditLog.create({
+        actor: req.user._id,
+        action: 'business.restore',
+        targetType: 'Business',
+        targetId: biz._id,
+        targetName: biz.name,
+        meta: { restoredBy: req.user._id },
+      });
+    } catch (auditErr) {
+      console.error('audit log error:', auditErr.message);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Business restored.',
+      business: biz,
+    });
+  } catch (err) {
+    console.error('restoreBusiness:', err.message);
+    return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+};
+
 // ─── GET /api/businesses/validate/:id ────────────────────────────────────
 // Frontend calls this to verify that a stored businessId still belongs to the user
 const validateAccess = async (req, res) => {
@@ -259,4 +420,4 @@ const getMeta = async (req, res) => {
   });
 };
 
-module.exports = { getBusinesses, createBusiness, getBusinessById, updateBusiness, setDefault, validateAccess, getMeta };
+module.exports = { getBusinesses, createBusiness, getBusinessById, updateBusiness, setDefault, deleteBusiness, restoreBusiness, validateAccess, getMeta };
