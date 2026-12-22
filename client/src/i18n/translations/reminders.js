@@ -175,6 +175,7 @@ export default {
     sending: 'Sending…',
     sendSuccess: 'Reminder sent.',
     sendFailed: 'Reminder was not sent.',
+    markReceived: 'Mark as Received',
     languageLabel: 'Language',
   },
   hi: {
@@ -303,6 +304,7 @@ export default {
     whatsappUnavailable: 'व्हाट्सएप अनुपलब्ध',
     phoneNumberNotAvailableTitle: 'फ़ोन नंबर उपलब्ध नहीं',
     markCompleted: 'पूर्ण चिह्नित करें',
+    markReceived: 'प्राप्त के रूप में चिह्नित करें',
     closeDetailsAria: 'विवरण बंद करें',
     overdueByOne: '{count} दिन से बकाया',
     overdueByMany: '{count} दिनों से बकाया',
@@ -530,6 +532,7 @@ export default {
     sending: 'Bhej rahe hain…',
     sendSuccess: 'Reminder bheja gaya.',
     sendFailed: 'Reminder nahi bheja gaya.',
+    markReceived: 'Received Mark Karein',
     languageLabel: 'Language',
   },
   mr: {
@@ -707,6 +710,7 @@ export default {
     sending: 'पाठवत आहे…',
     sendSuccess: 'स्मरणपत्र पाठवले.',
     sendFailed: 'स्मरणपत्र पाठवले नाही.',
+    markReceived: 'प्राप्त म्हणून चिन्हांकित करा',
     languageLabel: 'भाषा',
   },
   gu: {
@@ -835,6 +839,7 @@ export default {
     whatsappUnavailable: 'વોટ્સએપ અનુપલબ્ધ',
     phoneNumberNotAvailableTitle: 'ફોન નંબર ઉપલબ્ધ નથી',
     markCompleted: 'પૂર્ણ ચિહ્નિત કરો',
+    markReceived: 'પ્રાપ્ત તરીકે ચિહ્નિત કરો',
     closeDetailsAria: 'વિગતો બંધ કરો',
     overdueByOne: '{count} દિવસથી બાકી',
     overdueByMany: '{count} દિવસોથી બાકી',
