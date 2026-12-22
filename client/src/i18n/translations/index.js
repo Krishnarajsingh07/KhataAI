@@ -15,6 +15,7 @@ import documents from './documents';
 import ocr from './ocr';
 import assistant from './assistant';
 import voice from './voice';
+import settings from './settings';
 
 const NAMESPACES = {
   common,
@@ -34,6 +35,7 @@ const NAMESPACES = {
   ocr,
   assistant,
   voice,
+  settings,
 };
 
 export const LANG_CODES = ['en', 'hi', 'hinglish', 'mr', 'gu'];
