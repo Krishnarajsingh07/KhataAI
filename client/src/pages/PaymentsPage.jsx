@@ -33,6 +33,7 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import transactionService from '../services/transactionService';
 import { formatINR } from '../utils/transactions';
+import { buildUpiDeepLink, buildWhatsAppShareUrl, validateUpiId } from '../utils/upi';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -107,6 +108,29 @@ function SummaryCard({ icon: Icon, label, value, sub, iconBg, iconColor, accent 
 function UpiSetupCard({ user }) {
   const [upiId, setUpiId] = useState(user?.upiId || '');
   const [editing, setEditing] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const upiIsValid = validateUpiId(upiId);
+  const qrUrl = upiIsValid ? buildQrCodeUrl(upiId, 260) : null;
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaveError('');
+    if (!upiIsValid) {
+      setSaveError('Enter a valid UPI ID (e.g. name@upi)');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.put('/settings/profile', { upiId: upiId.trim() });
+      setEditing(false);
+    } catch (err) {
+      setSaveError(err.response?.data?.message || 'Failed to save UPI ID');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div
@@ -132,53 +156,86 @@ function UpiSetupCard({ user }) {
       <div className="mb-4">
         <p className="text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>UPI ID</p>
         {editing ? (
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={upiId}
-              onChange={(e) => setUpiId(e.target.value)}
-              placeholder="yourname@upi"
-              className="flex-1 px-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
-              style={{ borderColor: '#E7E5E4', color: '#1A1A1A' }}
-              onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
-              onBlur={(e) => { e.target.style.borderColor = '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
-            />
-            <button
-              type="button"
-              onClick={() => { setEditing(false); }}
-              className="px-4 py-2 rounded-xl text-white font-semibold text-[13px] transition"
-              style={{ background: '#047857' }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#065F46'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = '#047857'; }}
-            >
-              Save
-            </button>
-          </div>
+          <form onSubmit={handleSave} className="space-y-2">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="yourname@upi"
+                className="flex-1 px-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
+                style={{
+                  borderColor: upiId && !upiIsValid ? '#FCA5A5' : '#E7E5E4',
+                  color: '#1A1A1A',
+                  background: upiId && !upiIsValid ? '#FEF2F2' : 'white',
+                }}
+                onFocus={(e) => {
+                  e.target.style.borderColor = '#047857';
+                  e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)';
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = upiId && !upiIsValid ? '#FCA5A5' : '#E7E5E4';
+                  e.target.style.boxShadow = 'none';
+                }}
+              />
+              <button
+                type="submit"
+                disabled={!upiIsValid || saving}
+                className="px-4 py-2 rounded-xl text-white font-semibold text-[13px] transition disabled:opacity-60 disabled:cursor-not-allowed"
+                style={{ background: upiIsValid ? '#047857' : '#A8A29E' }}
+              >
+                {saving ? 'Saving…' : 'Save'}
+              </button>
+            </div>
+            {saveError && (
+              <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{saveError}</p>
+            )}
+            {upiId && !upiIsValid && (
+              <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>
+                Invalid UPI ID — use format like name@upi
+              </p>
+            )}
+          </form>
         ) : (
-          <p className="text-[15px] font-semibold" style={{ color: upiId ? '#1A1A1A' : '#A8A29E' }}>
-            {upiId || 'Not configured — click Edit to add your UPI ID'}
-          </p>
+          <>
+            <p className="text-[15px] font-semibold" style={{ color: upiId ? '#1A1A1A' : '#A8A29E' }}>
+              {upiId || 'Not configured — click Edit to add your UPI ID'}
+            </p>
+            {upiIsValid && (
+              <p className="text-[11px] mt-1 text-[#047857] font-medium">UPI ID is valid</p>
+            )}
+          </>
         )}
       </div>
 
-      {/* QR placeholder */}
+      {/* QR code */}
       <div
         className="flex flex-col items-center justify-center py-8 rounded-xl"
         style={{ background: '#FAFAF8', border: '1px dashed #E7E5E4' }}
       >
-        <QrCode size={36} style={{ color: '#D6D3D1' }} strokeWidth={1.5} className="mb-3" />
-        <p className="text-[13px] font-semibold mb-1" style={{ color: '#57534E' }}>UPI QR Code</p>
-        <p className="text-[12px] text-center max-w-xs" style={{ color: '#A8A29E' }}>
-          {upiId
-            ? `QR generation for ${upiId} — requires UPI deep link integration`
-            : 'Add your UPI ID to generate a payment QR code'}
-        </p>
-        <span
-          className="mt-3 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full"
-          style={{ background: '#FEF9EE', color: '#D4A574', border: '1px solid rgba(212,175,112,0.3)' }}
-        >
-          Coming Soon
-        </span>
+        {upiIsValid ? (
+          <>
+            <img
+              alt="UPI QR"
+              src={qrUrl}
+              className="w-32 h-32 mb-3"
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            />
+            <p className="text-[13px] font-semibold mb-1" style={{ color: '#57534E' }}>
+              Scan to pay {upiId}
+            </p>
+          </>
+        ) : (
+          <>
+            <QrCode size={36} style={{ color: '#D6D3D1' }} strokeWidth={1.5} className="mb-3" />
+            <p className="text-[13px] font-semibold mb-1" style={{ color: '#57534E' }}>UPI QR Code</p>
+            <p className="text-[12px] text-center max-w-xs" style={{ color: '#A8A29E' }}>
+              {upiId
+                ? `Add a valid UPI ID to generate a payment QR code`
+                : 'Add your UPI ID to generate a payment QR code'}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );
@@ -573,70 +630,99 @@ export default function PaymentsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {pendingCustomers.slice(0, 10).map((c, i) => (
-                    <tr
-                      key={c._id}
-                      style={{ borderBottom: i < Math.min(pendingCustomers.length, 10) - 1 ? '1px solid #F9F8F7' : 'none' }}
-                      className="transition-colors"
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#FAFAF8'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
-                    >
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0"
-                            style={{ background: 'linear-gradient(135deg, #C2410C, #EA580C)' }}
-                          >
-                            {c.name?.charAt(0)?.toUpperCase()}
+                  {pendingCustomers.slice(0, 10).map((c, i) => {
+                    const custPhone = c.phone || '';
+                    const hasValidPhone = /^[6-9]\d{9}$/.test(String(custPhone).replace(/\s/g, '').replace(/^(\+91|91)/, ''));
+                    const userUpi = user?.upiId || '';
+                    const upiLink = validateUpiId(userUpi)
+                      ? buildUpiDeepLink({ upiId: userUpi, name: user?.business?.businessName || user?.name || c.name })
+                      : null;
+                    const waUrl = hasValidPhone
+                      ? buildWhatsAppShareUrl(
+                          custPhone,
+                          `Hello ${c.name}, this is a friendly payment reminder from ${user?.business?.businessName || 'KhataAI'}.${upiLink ? ` Pay via UPI: ${upiLink}` : ''} Thank you!`
+                        )
+                      : null;
+
+                    return (
+                      <tr
+                        key={c._id}
+                        style={{ borderBottom: i < Math.min(pendingCustomers.length, 10) - 1 ? '1px solid #F9F8F7' : 'none' }}
+                        className="transition-colors"
+                        onMouseEnter={(e) => { e.currentTarget.style.background = '#FAFAF8'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold text-white flex-shrink-0"
+                              style={{ background: 'linear-gradient(135deg, #C2410C, #EA580C)' }}
+                            >
+                              {c.name?.charAt(0)?.toUpperCase()}
+                            </div>
+                            <span className="text-[13.5px] font-semibold" style={{ color: '#1A1A1A' }}>{c.name}</span>
                           </div>
-                          <span className="text-[13.5px] font-semibold" style={{ color: '#1A1A1A' }}>{c.name}</span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className="text-[13px] flex items-center gap-1.5" style={{ color: '#57534E' }}>
-                          <Phone size={12} style={{ color: '#A8A29E' }} />
-                          +91 {c.phone}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/customers/${c._id}`)}
-                          className="text-[12.5px] font-semibold transition"
-                          style={{ color: '#C2410C' }}
-                          onMouseEnter={(e) => { e.target.style.textDecoration = 'underline'; }}
-                          onMouseLeave={(e) => { e.target.style.textDecoration = 'none'; }}
-                        >
-                          View Ledger →
-                        </button>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-2 flex-wrap">
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span className="text-[13px] flex items-center gap-1.5" style={{ color: '#57534E' }}>
+                            <Phone size={12} style={{ color: '#A8A29E' }} />
+                            +91 {c.phone}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5">
                           <button
                             type="button"
-                            onClick={() => openPayModal(c)}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold text-white transition"
-                            style={{ background: '#047857' }}
-                            onMouseEnter={(e) => { e.currentTarget.style.background = '#065F46'; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.background = '#047857'; }}
+                            onClick={() => navigate(`/customers/${c._id}`)}
+                            className="text-[12.5px] font-semibold transition"
+                            style={{ color: '#C2410C' }}
+                            onMouseEnter={(e) => { e.target.style.textDecoration = 'underline'; }}
+                            onMouseLeave={(e) => { e.target.style.textDecoration = 'none'; }}
                           >
-                            <CreditCard size={12} />
-                            Collect
+                            View Ledger →
                           </button>
-                          <button
-                            type="button"
-                            disabled
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold cursor-not-allowed opacity-50"
-                            style={{ background: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA' }}
-                            title="WhatsApp reminder — requires WhatsApp Business API"
-                          >
-                            <MessageSquare size={12} />
-                            WhatsApp
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <button
+                              type="button"
+                              onClick={() => openPayModal(c)}
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold text-white transition"
+                              style={{ background: '#047857' }}
+                              onMouseEnter={(e) => { e.currentTarget.style.background = '#065F46'; }}
+                              onMouseLeave={(e) => { e.currentTarget.style.background = '#047857'; }}
+                            >
+                              <CreditCard size={12} />
+                              Collect
+                            </button>
+                            {waUrl ? (
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold transition"
+                                style={{ background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }}
+                                title="Send WhatsApp payment reminder with UPI link"
+                              >
+                                <MessageSquare size={12} />
+                                WhatsApp
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold cursor-not-allowed opacity-50"
+                                style={{ background: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA' }}
+                                title="Customer phone number required"
+                              >
+                                <MessageSquare size={12} />
+                                WhatsApp
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

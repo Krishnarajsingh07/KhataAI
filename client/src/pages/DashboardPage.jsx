@@ -131,7 +131,9 @@ function formatShortDate(dateStr) {
 
 // ─── Summary Card (tilting 3D surface) ─────────────────────────────────────
 
-function SummaryCard({ icon: Icon, label, value, tint, onClick, actionHint }) {
+function SummaryCard({ icon: Icon, label, value, tint, onClick, actionHint, tooltip }) {
+  const [showTooltip, setShowTooltip] = useState(false);
+ 
   const interactiveProps = onClick
     ? {
         role: 'button',
@@ -160,6 +162,8 @@ function SummaryCard({ icon: Icon, label, value, tint, onClick, actionHint }) {
         '--chip-glow': tint.glow,
       }}
       {...interactiveProps}
+      onMouseEnter={tooltip ? () => setShowTooltip(true) : undefined}
+      onMouseLeave={tooltip ? () => setShowTooltip(false) : undefined}
     >
       <div className="relative z-10">
         <div className="flex items-start justify-between gap-2">
@@ -187,6 +191,18 @@ function SummaryCard({ icon: Icon, label, value, tint, onClick, actionHint }) {
           {label}
         </p>
       </div>
+      {tooltip && showTooltip && (
+        <div
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 text-[11.5px] font-medium text-white rounded-lg shadow-lg whitespace-nowrap z-20"
+          style={{ background: 'rgba(30,27,51,0.95)', boxShadow: '0 8px 24px -8px rgba(30,27,51,0.4)' }}
+        >
+          {tooltip}
+          <div
+            className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0"
+            style={{ borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderTop: '6px solid rgba(30,27,51,0.95)' }}
+          />
+        </div>
+      )}
     </Tilt3D>
   );
 }
@@ -887,6 +903,7 @@ export default function DashboardPage() {
             tint={numbers.netPosition >= 0 ? CARD_TINTS.emerald : CARD_TINTS.rose}
             onClick={() => navigate('/analytics')}
             actionHint={t('dashboard.viewAll')}
+            tooltip={t('dashboard.kpiNetPositionTooltip')}
           />
         </div>
 

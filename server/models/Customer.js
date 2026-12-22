@@ -79,6 +79,8 @@ const customerSchema = new mongoose.Schema(
       maxlength: [1000, 'Notes cannot exceed 1000 characters'],
       default: '',
     },
+    deletedAt:   { type: Date, default: null },
+    deletedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );

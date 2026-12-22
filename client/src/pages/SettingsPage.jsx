@@ -198,7 +198,7 @@ export default function SettingsPage() {
     sendReceipts: user?.whatsapp?.sendReceipts ?? false,
   });
   const [backup, setBackup] = useState({ lastBackup: null, exportType: 'customers' });
-const [deletedBusinesses, setDeletedBusinesses] = useState([]);
+  const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
   // ── Load settings on mount ──
   useEffect(() => {
@@ -304,24 +304,24 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
   // ── Tab definitions ──
   const TABS = [
-    { key: 'profile',       label: t('myProfile') || 'Profile' },
-    { key: 'business',      label: t('business') || 'Business' },
-    { key: 'language',      label: t('languageAppearance') || 'Language' },
-    { key: 'notifications', label: t('notifications') || 'Notifications' },
-    { key: 'security',      label: t('security') || 'Security' },
-    { key: 'whatsapp',      label: t('whatsapp') || 'WhatsApp' },
-    { key: 'data',          label: t('dataBackup') || 'Data & Backup' },
+    { key: 'profile',       label: t('settings.myProfile') || 'Profile' },
+    { key: 'business',      label: t('settings.business') || 'Business' },
+    { key: 'language',      label: t('settings.languageAppearance') || 'Language' },
+    { key: 'notifications', label: t('settings.notifications') || 'Notifications' },
+    { key: 'security',      label: t('settings.security') || 'Security' },
+    { key: 'whatsapp',      label: t('settings.whatsapp') || 'WhatsApp' },
+    { key: 'data',          label: t('settings.dataBackup') || 'Data & Backup' },
   ];
 
   // ── Tab content renderers ──
 
   const renderProfile = () => (
     <SectionCard>
-      <SectionTitle>{t('myProfile') || 'My Profile'}</SectionTitle>
-      <SectionDesc>{t('profileDesc') || 'Update your personal account information'}</SectionDesc>
+      <SectionTitle>{t('settings.myProfile') || 'My Profile'}</SectionTitle>
+      <SectionDesc>{t('settings.profileDesc') || 'Update your personal account information'}</SectionDesc>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div>
-          <FieldLabel htmlFor="p-name">{t('fullName') || 'Full Name'}</FieldLabel>
+          <FieldLabel htmlFor="p-name">{t('settings.fullName') || 'Full Name'}</FieldLabel>
           <TextInput
             id="p-name"
             type="text"
@@ -331,7 +331,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
           />
         </div>
         <div>
-          <FieldLabel htmlFor="p-email">{t('emailAddress') || 'Email Address'}</FieldLabel>
+          <FieldLabel htmlFor="p-email">{t('settings.emailAddress') || 'Email Address'}</FieldLabel>
           <TextInput
             id="p-email"
             type="email"
@@ -341,7 +341,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
           />
         </div>
         <div>
-          <FieldLabel htmlFor="p-phone">{t('mobileNumber') || 'Mobile Number'}</FieldLabel>
+          <FieldLabel htmlFor="p-phone">{t('settings.mobileNumber') || 'Mobile Number'}</FieldLabel>
           <TextInput
             id="p-phone"
             type="tel"
@@ -352,7 +352,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
           />
         </div>
         <div>
-          <FieldLabel htmlFor="p-upi">{t('upiId') || 'UPI ID'}</FieldLabel>
+          <FieldLabel htmlFor="p-upi">{t('settings.upiId') || 'UPI ID'}</FieldLabel>
           <TextInput
             id="p-upi"
             type="text"
@@ -366,7 +366,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
           )}
         </div>
         <div>
-          <FieldLabel>{t('changePhoto') || 'Profile Photo'}</FieldLabel>
+          <FieldLabel>{t('settings.changePhoto') || 'Profile Photo'}</FieldLabel>
           <input
             type="file"
             accept="image/*"
@@ -380,9 +380,9 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
         </div>
       </div>
       <div className="flex justify-end gap-3 pt-2 border-t" style={{ borderColor: '#F3F4F6' }}>
-        <OutlineBtn onClick={() => setProfile(savedProfile)}>{t('cancel') || 'Cancel'}</OutlineBtn>
+        <OutlineBtn onClick={() => setProfile(savedProfile)}>{t('common.cancel') || 'Cancel'}</OutlineBtn>
         <PrimaryBtn onClick={() => saveSettings('profile')} disabled={isSaving}>
-          {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+          {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
         </PrimaryBtn>
       </div>
     </SectionCard>
@@ -391,11 +391,11 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
   const renderBusiness = () => (
     <>
       <SectionCard>
-        <SectionTitle>{t('business') || 'Business'}</SectionTitle>
-        <SectionDesc>{t('businessDesc') || 'Your business details and preferences'}</SectionDesc>
+        <SectionTitle>{t('settings.business') || 'Business'}</SectionTitle>
+        <SectionDesc>{t('settings.businessDesc') || 'Your business details and preferences'}</SectionDesc>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <FieldLabel htmlFor="b-name">{t('businessName') || 'Business Name'}</FieldLabel>
+            <FieldLabel htmlFor="b-name">{t('settings.businessName') || 'Business Name'}</FieldLabel>
             <TextInput
               id="b-name"
               placeholder="Kumar General Store"
@@ -404,7 +404,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="b-owner">{t('businessOwnerName') || 'Owner Name'}</FieldLabel>
+            <FieldLabel htmlFor="b-owner">{t('settings.businessOwnerName') || 'Owner Name'}</FieldLabel>
             <TextInput
               id="b-owner"
               placeholder="Ramesh Kumar"
@@ -413,7 +413,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="b-phone">{t('businessPhone') || 'Business Phone'}</FieldLabel>
+            <FieldLabel htmlFor="b-phone">{t('settings.businessPhone') || 'Business Phone'}</FieldLabel>
             <TextInput
               id="b-phone"
               type="tel"
@@ -423,7 +423,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="b-email">{t('businessEmail') || 'Business Email'}</FieldLabel>
+            <FieldLabel htmlFor="b-email">{t('settings.businessEmail') || 'Business Email'}</FieldLabel>
             <TextInput
               id="b-email"
               type="email"
@@ -433,7 +433,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="b-addr">{t('businessAddress') || 'Address'}</FieldLabel>
+            <FieldLabel htmlFor="b-addr">{t('settings.businessAddress') || 'Address'}</FieldLabel>
             <TextInput
               id="b-addr"
               placeholder="Shop No. 5, Main Market"
@@ -442,7 +442,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="b-gst">{t('gstNumber') || 'GST Number'}</FieldLabel>
+            <FieldLabel htmlFor="b-gst">{t('settings.gstNumber') || 'GST Number'}</FieldLabel>
             <TextInput
               id="b-gst"
               placeholder="22AAAAA0000A1Z5"
@@ -451,7 +451,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="b-currency">{t('currency') || 'Currency'}</FieldLabel>
+            <FieldLabel htmlFor="b-currency">{t('settings.currency') || 'Currency'}</FieldLabel>
             <SelectInput
               id="b-currency"
               value={business.currency}
@@ -463,7 +463,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             </SelectInput>
           </div>
           <div>
-            <FieldLabel htmlFor="b-tz">{t('timezone') || 'Timezone'}</FieldLabel>
+            <FieldLabel htmlFor="b-tz">{t('settings.timeZone') || 'Timezone'}</FieldLabel>
             <SelectInput
               id="b-tz"
               value={business.timezone}
@@ -476,16 +476,16 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
-          <OutlineBtn onClick={() => setBusiness(savedBusiness)}>{t('cancel') || 'Cancel'}</OutlineBtn>
+          <OutlineBtn onClick={() => setBusiness(savedBusiness)}>{t('common.cancel') || 'Cancel'}</OutlineBtn>
           <PrimaryBtn onClick={() => saveSettings('business')} disabled={isSaving}>
-            {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+            {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
           </PrimaryBtn>
         </div>
       </SectionCard>
 
       {/* Recently Deleted */}
       <SectionCard>
-        <SectionTitle>Recently Deleted</SectionTitle>
+        <SectionTitle>{t('settings.business') || 'Business'} — Recently Deleted</SectionTitle>
         <SectionDesc>Businesses deleted in the last 30 days can be restored.</SectionDesc>
         {deletedBusinesses.length === 0 ? (
           <p className="text-[13px] text-[#6B7280] py-4 text-center">No recently deleted businesses.</p>
@@ -522,39 +522,39 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
   const renderLanguage = () => (
     <SectionCard>
-      <SectionTitle>{t('languageAppearance') || 'Language & Appearance'}</SectionTitle>
-      <SectionDesc>{t('languageDesc') || 'Choose your preferred language and display theme'}</SectionDesc>
+      <SectionTitle>{t('settings.languageAppearance') || 'Language & Appearance'}</SectionTitle>
+      <SectionDesc>{t('settings.languageDesc') || 'Choose your preferred language and display theme'}</SectionDesc>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div>
-          <FieldLabel htmlFor="l-lang">{t('language') || 'Language'}</FieldLabel>
+          <FieldLabel htmlFor="l-lang">{t('settings.language') || 'Language'}</FieldLabel>
           <SelectInput
             id="l-lang"
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
           >
-            <option value="en">{t('en') || 'English'}</option>
-            <option value="hi">{t('hi') || 'हिंदी (Hindi)'}</option>
-            <option value="hinglish">{t('hinglish') || 'Hinglish'}</option>
-            <option value="mr">{t('mr') || 'मराठी (Marathi)'}</option>
-            <option value="gu">{t('gu') || 'ગુજરાતી (Gujarati)'}</option>
+            <option value="en">{t('common.en') || 'English'}</option>
+            <option value="hi">{t('common.hi') || 'हिन्दी (Hindi)'}</option>
+            <option value="hinglish">{t('common.hinglish') || 'Hinglish'}</option>
+            <option value="mr">{t('common.mr') || 'मराठी (Marathi)'}</option>
+            <option value="gu">{t('common.gu') || 'ગુજરાતી (Gujarati)'}</option>
           </SelectInput>
         </div>
         <div>
-          <FieldLabel htmlFor="l-theme">{t('theme') || 'Theme'}</FieldLabel>
+          <FieldLabel htmlFor="l-theme">{t('settings.theme') || 'Theme'}</FieldLabel>
           <SelectInput
             id="l-theme"
             value={theme}
             onChange={(e) => setTheme(e.target.value)}
           >
-            <option value="light">{t('light') || 'Light'}</option>
-            <option value="dark">{t('dark') || 'Dark'}</option>
-            <option value="system">{t('system') || 'System Default'}</option>
+            <option value="light">{t('settings.themeLight') || 'Light'}</option>
+            <option value="dark">{t('settings.themeDark') || 'Dark'}</option>
+            <option value="system">{t('settings.themeSystem') || 'System Default'}</option>
           </SelectInput>
         </div>
       </div>
       <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
         <PrimaryBtn onClick={() => saveSettings('preferences')} disabled={isSaving}>
-          {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+          {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
         </PrimaryBtn>
       </div>
     </SectionCard>
@@ -562,19 +562,19 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
   const renderNotifications = () => {
     const items = [
-      { key: 'paymentReminders',       label: t('paymentReminders') || 'Payment Reminders' },
-      { key: 'overdueAlerts',          label: t('overdueAlerts') || 'Overdue Alerts' },
-      { key: 'dailySummaries',         label: t('dailySummaries') || 'Daily Summaries' },
-      { key: 'transactionNotifications', label: t('transactionNotifications') || 'Transaction Notifications' },
-      { key: 'lowStockAlerts',         label: t('lowStockAlerts') || 'Low Stock Alerts' },
-      { key: 'morningGreetings',       label: t('morningGreetings') || 'Morning Greetings' },
-      { key: 'noonGreetings',          label: t('noonGreetings') || 'Afternoon Greetings' },
-      { key: 'eveningGreetings',       label: t('eveningGreetings') || 'Evening Greetings' },
+      { key: 'paymentReminders',       label: t('settings.paymentReminders') || 'Payment Reminders' },
+      { key: 'overdueAlerts',          label: t('settings.overdueAlerts') || 'Overdue Alerts' },
+      { key: 'dailySummaries',         label: t('settings.dailySummaries') || 'Daily Summaries' },
+      { key: 'transactionNotifications', label: t('settings.transactionNotifications') || 'Transaction Notifications' },
+      { key: 'lowStockAlerts',         label: t('settings.lowStockAlerts') || 'Low Stock Alerts' },
+      { key: 'morningGreetings',       label: t('settings.morningGreetings') || 'Morning Greetings' },
+      { key: 'noonGreetings',          label: t('settings.noonGreetings') || 'Afternoon Greetings' },
+      { key: 'eveningGreetings',       label: t('settings.eveningGreetings') || 'Evening Greetings' },
     ];
     return (
       <SectionCard>
-        <SectionTitle>{t('notifications') || 'Notifications'}</SectionTitle>
-        <SectionDesc>{t('notifyDesc') || 'Control which notifications you receive'}</SectionDesc>
+        <SectionTitle>{t('settings.notifications') || 'Notifications'}</SectionTitle>
+        <SectionDesc>{t('settings.notifyDesc') || 'Control which notifications you receive'}</SectionDesc>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           {items.map(({ key, label }) => (
             <Toggle
@@ -587,7 +587,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
         </div>
         <div className="flex justify-end pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
           <PrimaryBtn onClick={() => saveSettings('preferences')} disabled={isSaving}>
-            {isSaving ? 'Saving…' : t('saveChanges') || 'Save Changes'}
+            {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
           </PrimaryBtn>
         </div>
       </SectionCard>
@@ -598,11 +598,11 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
     const passwordsMatch = passwords.newPass.length > 0 && passwords.newPass === passwords.confirm;
     return (
       <SectionCard>
-        <SectionTitle>{t('security') || 'Security'}</SectionTitle>
-        <SectionDesc>{t('securityDesc') || 'Change your account password'}</SectionDesc>
+        <SectionTitle>{t('settings.security') || 'Security'}</SectionTitle>
+        <SectionDesc>{t('settings.securityDesc') || 'Change your account password'}</SectionDesc>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div>
-            <FieldLabel htmlFor="s-cur">{t('currentPassword') || 'Current Password'}</FieldLabel>
+            <FieldLabel htmlFor="s-cur">{t('settings.currentPassword') || 'Current Password'}</FieldLabel>
             <TextInput
               id="s-cur"
               type="password"
@@ -612,7 +612,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="s-new">{t('newPassword') || 'New Password'}</FieldLabel>
+            <FieldLabel htmlFor="s-new">{t('settings.newPassword') || 'New Password'}</FieldLabel>
             <TextInput
               id="s-new"
               type="password"
@@ -622,7 +622,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="s-conf">{t('confirmPassword') || 'Confirm Password'}</FieldLabel>
+            <FieldLabel htmlFor="s-conf">{t('settings.confirmPassword') || 'Confirm Password'}</FieldLabel>
             <TextInput
               id="s-conf"
               type="password"
@@ -639,13 +639,13 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
         )}
         <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
           <OutlineBtn onClick={() => setPasswords({ current: '', newPass: '', confirm: '' })}>
-            {t('cancel') || 'Cancel'}
+            {t('common.cancel') || 'Cancel'}
           </OutlineBtn>
           <PrimaryBtn
             onClick={() => saveSettings('password')}
             disabled={isSaving || !passwordsMatch || !passwords.current}
           >
-            {isSaving ? 'Saving…' : t('changePassword') || 'Change Password'}
+            {isSaving ? 'Saving…' : t('settings.changePassword') || 'Change Password'}
           </PrimaryBtn>
         </div>
       </SectionCard>
@@ -654,8 +654,8 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
   const renderWhatsApp = () => (
     <SectionCard>
-      <SectionTitle>{t('whatsapp') || 'WhatsApp Business'}</SectionTitle>
-      <SectionDesc>{t('whatsappDesc') || 'Connect your WhatsApp Business account for automated reminders'}</SectionDesc>
+      <SectionTitle>{t('settings.whatsapp') || 'WhatsApp Business'}</SectionTitle>
+      <SectionDesc>{t('settings.whatsappDesc') || 'Connect your WhatsApp Business account for automated reminders'}</SectionDesc>
 
       {whatsapp.connected ? (
         <div className="mb-6 space-y-3">
@@ -665,17 +665,17 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
           >
             <div className="w-2 h-2 rounded-full" style={{ background: '#059669' }} />
             <span className="text-[13.5px] font-semibold" style={{ color: '#065F46' }}>
-              {t('whatsappConnected') || 'WhatsApp Connected'}
+              {t('settings.whatsappConnected') || 'WhatsApp Connected'}
             </span>
           </div>
           <p className="text-[13px]" style={{ color: '#6B7280' }}>
-            {t('businessAccountId') || 'Business Account ID'}:{' '}
+            {t('settings.businessAccountId') || 'Business Account ID'}:{' '}
             <span className="font-mono font-semibold" style={{ color: '#1F2937' }}>
               {whatsapp.businessAccountId || '—'}
             </span>
           </p>
           <OutlineBtn onClick={() => updateWhatsapp('connected', false)}>
-            {t('logoutAllDevices') || 'Disconnect WhatsApp'}
+            {t('settings.logoutAllDevices') || 'Disconnect WhatsApp'}
           </OutlineBtn>
         </div>
       ) : (
@@ -687,7 +687,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             WhatsApp Business API credentials are required. Configure them in your backend environment.
           </div>
           <div>
-            <FieldLabel htmlFor="wa-pid">{t('phoneNumberId') || 'Phone Number ID'}</FieldLabel>
+            <FieldLabel htmlFor="wa-pid">{t('settings.phoneNumberId') || 'Phone Number ID'}</FieldLabel>
             <TextInput
               id="wa-pid"
               placeholder="Enter Phone Number ID"
@@ -696,7 +696,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             />
           </div>
           <div>
-            <FieldLabel htmlFor="wa-baid">{t('businessAccountId') || 'Business Account ID'}</FieldLabel>
+            <FieldLabel htmlFor="wa-baid">{t('settings.businessAccountId') || 'Business Account ID'}</FieldLabel>
             <TextInput
               id="wa-baid"
               placeholder="Enter Business Account ID"
@@ -708,17 +708,17 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
             <Toggle
               checked={whatsapp.autoPaymentReminders}
               onChange={(val) => updateWhatsapp('autoPaymentReminders', val)}
-              label={t('autoReminders') || 'Auto Payment Reminders'}
+              label={t('settings.autoReminders') || 'Auto Payment Reminders'}
             />
             <Toggle
               checked={whatsapp.sendReceipts}
               onChange={(val) => updateWhatsapp('sendReceipts', val)}
-              label={t('sendReceipts') || 'Send Payment Receipts'}
+              label={t('settings.sendReceipts') || 'Send Payment Receipts'}
             />
           </div>
           <div className="flex justify-end pt-2">
             <PrimaryBtn onClick={() => saveSettings('whatsapp')} disabled={isSaving}>
-              {isSaving ? 'Saving…' : t('connect') || 'Connect WhatsApp'}
+              {isSaving ? 'Saving…' : t('settings.connect') || 'Connect WhatsApp'}
             </PrimaryBtn>
           </div>
         </div>
@@ -728,14 +728,14 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
   const renderDataBackup = () => (
     <SectionCard>
-      <SectionTitle>{t('dataBackup') || 'Data & Backup'}</SectionTitle>
-      <SectionDesc>{t('dataDesc') || 'Export your data and manage backups'}</SectionDesc>
+      <SectionTitle>{t('settings.dataBackup') || 'Data & Backup'}</SectionTitle>
+      <SectionDesc>{t('settings.dataDesc') || 'Export your data and manage backups'}</SectionDesc>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
         {[
-          { type: 'customers',     label: t('exportCustomers') || 'Export Customers' },
-          { type: 'transactions',  label: t('exportTransactions') || 'Export Transactions' },
-          { type: 'financial',     label: t('exportFinancial') || 'Export Financial' },
+          { type: 'customers',     label: t('settings.exportCustomers') || 'Export Customers' },
+          { type: 'transactions',  label: t('settings.exportTransactions') || 'Export Transactions' },
+          { type: 'financial',     label: t('settings.exportFinancial') || 'Export Financial' },
         ].map(({ type, label }) => (
           <button
             key={type}
@@ -755,16 +755,16 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
       <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
         <div>
           <p className="text-[13.5px] font-semibold" style={{ color: '#1F2937' }}>
-            {t('lastBackup') || 'Last Backup'}
+            {t('settings.lastBackup') || 'Last Backup'}
           </p>
           <p className="text-[12.5px]" style={{ color: '#6B7280' }}>
             {backup.lastBackup
               ? new Date(backup.lastBackup).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
-              : t('noBackup') || 'No backup recorded yet'}
+              : t('settings.noBackup') || 'No backup recorded yet'}
           </p>
         </div>
         <PrimaryBtn onClick={() => alert('Export functionality requires backend integration')}>
-          {t('export') || 'Export Now'}
+          {t('common.export') || 'Export Now'}
         </PrimaryBtn>
       </div>
     </SectionCard>
@@ -808,7 +808,7 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
         {/* Page header */}
         <div className="mb-6">
           <h1 className="text-[22px] font-bold" style={{ color: '#1F2937', letterSpacing: '-0.02em' }}>
-            {t('settings') || 'Settings'}
+            {t('settings.settings') || 'Settings'}
           </h1>
           <p className="text-[13px] mt-0.5" style={{ color: '#6B7280' }}>
             Manage your account, business profile and preferences
@@ -863,4 +863,3 @@ const [deletedBusinesses, setDeletedBusinesses] = useState([]);
     </DashboardLayout>
   );
 }
-

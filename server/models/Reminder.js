@@ -103,6 +103,8 @@ const reminderSchema = new mongoose.Schema(
       maxlength: [200, 'Reason cannot exceed 200 characters'],
       default: '',
     },
+    deletedAt:   { type: Date, default: null },
+    deletedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );

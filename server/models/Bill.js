@@ -119,6 +119,8 @@ const billSchema = new mongoose.Schema(
     // IDs of auto-created ledger transactions
     creditTransactionId:  { type: mongoose.Schema.Types.ObjectId, ref: 'Transaction', default: null },
     paymentTransactionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Transaction' }],
+    deletedAt:   { type: Date, default: null },
+    deletedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true }
 );
