@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 const mongoose = require('mongoose');
 const Business  = require('../models/Business');
 const Service   = require('../models/Service');
@@ -231,7 +231,16 @@ const updateBusiness = async (req, res) => {
 
     if (name !== undefined) {
       if (!name.trim()) return res.status(400).json({ success: false, message: 'Business name cannot be empty.' });
-      biz.name = name.trim();
+      const trimmedName = name.trim();
+      // Check for duplicate name (case-insensitive) among ACTIVE businesses of this owner
+      const existing = await checkExistingBusinessName(req.user._id, trimmedName, biz._id);
+      if (existing) {
+        return res.status(409).json({
+          success: false,
+          message: 'You already have a business with this name. Please choose a different name.',
+        });
+      }
+      biz.name = trimmedName;
     }
     if (category !== undefined) {
       if (!BUSINESS_CATEGORIES.includes(category))

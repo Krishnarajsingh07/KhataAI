@@ -52,16 +52,17 @@ function BusinessRow({ biz, isActive, switching, switchBusiness, canDelete, onCl
         {isActive && <span className="flex-shrink-0" style={{ color: '#047857' }}>✓</span>}
       </button>
 
-      {/* 3-dot menu — shown on hover (desktop) / tap (mobile) */}
+      {/* 3-dot menu — always visible */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           setRowMenuOpen((v) => !v);
         }}
-        className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+        className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg flex items-center justify-center transition-opacity"
+        style={{ opacity: 1, color: '#A8A29E' }}
       >
-        <MoreVertical size={14} style={{ color: '#A8A29E' }} />
+        <MoreVertical size={14} />
       </button>
 
       {rowMenuOpen && (
@@ -189,32 +190,10 @@ export default function BusinessSwitcher() {
 
   const handleDelete = async () => {
     if (!deleteBiz) return;
-    setDeleteLoading(true);
-    try {
-      const res = await fetch(`/api/businesses/${deleteBiz._id}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const data = await res.json();
-      setDeleteLoading(false);
-      setDeleteBiz(null);
-      setConfirmName('');
-
-      if (res.ok) {
-        // Switch to first active business and refresh all lists
-        await refresh();
-        setToast({
-          message: 'Business deleted. Data is saved and can be restored within 30 days.',
-          type: 'success',
-        });
-      } else {
-        setToast({ message: data.message || 'Delete failed.', type: 'error' });
-      }
-    } catch (err) {
-      setDeleteLoading(false);
-      setToast({ message: 'Network error. Please try again.', type: 'error' });
-      console.error('[BusinessSwitcher] delete error:', err.message);
-    }
+    // UI-only: show toast that delete is not connected yet
+    setDeleteBiz(null);
+    setConfirmName('');
+    setToast({ message: 'Delete is not connected yet.', type: 'warning' });
   };
 
   const canConfirmDelete =
