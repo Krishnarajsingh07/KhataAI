@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/auth-context';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
-import api from '../services/api';
+import api, { renameBusiness, deleteBusiness, restoreBusiness, fetchDeletedBusinesses } from '../services/api';
+import { useBusiness } from '../context/business-context';
 import { validateUpiId } from '../utils/upi';
 
 // ─── Shared micro-components (no external UI library) ─────────────────────

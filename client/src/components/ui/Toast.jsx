@@ -51,6 +51,7 @@ export default function Toast({
   type = 'success',
   onClose,
   duration = 4000,
+  action = null,
 }) {
   useEffect(() => {
     const t = setTimeout(onClose, duration);
@@ -103,6 +104,15 @@ export default function Toast({
         <span className="flex-1 text-[13.5px] font-medium leading-snug">
           {message}
         </span>
+        {action && (
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); action.onClick(); onClose(); }}
+            className="flex-shrink-0 text-[13px] font-bold text-[#047857] hover:underline px-2"
+          >
+            {action.label}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}

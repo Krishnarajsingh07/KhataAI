@@ -3,7 +3,7 @@
  * Portal dropdown lists all businesses. Each row has a 3-dot menu with
  * "Rename" and "Delete business". Delete opens a confirmation modal that
  * requires typing the exact business name before the red Delete button
- * becomes enabled. For now Delete only logs to console and shows a toast.
+ * becomes enabled. Both actions are fully wired to the backend.
  */
 import {
   ChevronDown,
@@ -13,12 +13,14 @@ import {
   Trash2,
   Edit,
   AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useBusiness } from '../../context/business-context';
 import Toast from '../ui/Toast';
+import api, { renameBusiness, deleteBusiness, restoreBusiness } from '../../services/api';
 
 /** One business row inside the switcher menu. Has its own 3-dot menu state. */
 function BusinessRow({ biz, isActive, switching, switchBusiness, canDelete, onClose, onRename, onDelete }) {
@@ -125,6 +127,7 @@ export default function BusinessSwitcher() {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [renameBiz, setRenameBiz] = useState(null);   // biz being renamed
   const [renameValue, setRenameValue] = useState('');
+  const [renameLoading, setRenameLoading] = useState(false);
   const [toast, setToast] = useState(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
@@ -182,30 +185,13 @@ export default function BusinessSwitcher() {
     menuStyle.left = `${Math.max(0, rect.left)}px`;
   }
 
-  // ── Delete confirmation helpers ──────────────────────────────────
-  const openDelete = (biz) => {
-    setConfirmName('');
-    setDeleteBiz(biz);
-  };
-
-  const handleDelete = async () => {
-    if (!deleteBiz) return;
-    // UI-only: show toast that delete is not connected yet
-    setDeleteBiz(null);
-    setConfirmName('');
-    setToast({ message: 'Delete is not connected yet.', type: 'warning' });
-  };
-
-  const canConfirmDelete =
-    deleteBiz && confirmName.trim() === deleteBiz.name;
-
   // ── Rename helpers ───────────────────────────────────────────────
-  const openRename = (biz) => {
+  const openRename = useCallback((biz) => {
     setRenameValue(biz.name || '');
     setRenameBiz(biz);
-  };
+  }, []);
 
-  const handleRenameSave = async () => {
+  const handleRenameSave = useCallback(async () => {
     if (!renameBiz) return;
     const trimmed = renameValue.trim();
     if (!trimmed || trimmed === renameBiz.name) {
@@ -213,27 +199,85 @@ export default function BusinessSwitcher() {
       setRenameValue('');
       return;
     }
+    setRenameLoading(true);
     try {
-      const res = await fetch(`/api/businesses/${renameBiz._id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: trimmed }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+      const data = await renameBusiness(renameBiz._id, trimmed);
+      if (!data.success) {
         setToast({ message: data.message || 'Rename failed.', type: 'error' });
         return;
       }
       setToast({ message: 'Business renamed.', type: 'success' });
       await refresh();
     } catch (err) {
-      setToast({ message: 'Rename failed. Please try again.', type: 'error' });
+      const msg = err.response?.data?.message || err.message || 'Rename failed. Please try again.';
+      setToast({ message: msg, type: 'error' });
       console.error('[BusinessSwitcher] rename error:', err.message);
     } finally {
+      setRenameLoading(false);
       setRenameBiz(null);
       setRenameValue('');
     }
-  };
+  }, [renameBiz, renameValue, refresh]);
+
+  // ── Delete confirmation helpers ──────────────────────────────────
+  const openDelete = useCallback((biz) => {
+    setConfirmName('');
+    setDeleteBiz(biz);
+  }, []);
+
+  const handleDelete = useCallback(async () => {
+    if (!deleteBiz) return;
+    if (confirmName.trim().toLowerCase() !== deleteBiz.name.toLowerCase()) return;
+    setDeleteLoading(true);
+    try {
+      const data = await deleteBusiness(deleteBiz._id, confirmName);
+      if (!data.success) {
+        setToast({ message: data.message || 'Delete failed.', type: 'error' });
+        return;
+      }
+      // Switch to another active business if the deleted one was active
+      const wasActive = activeBusiness?._id === deleteBiz._id;
+      await refresh();
+      if (wasActive) {
+        // refresh already called loadBusinesses which picks the default/first
+        setToast({
+          message: 'Business deleted. Data is saved and can be restored within 30 days.',
+          type: 'success',
+          action: {
+            label: 'Undo',
+            onClick: async () => {
+              try {
+                const restoreData = await restoreBusiness(deleteBiz._id);
+                if (restoreData.success) {
+                  setToast({ message: 'Business restored.', type: 'success' });
+                  await refresh();
+                } else {
+                  setToast({ message: restoreData.message || 'Restore failed.', type: 'error' });
+                }
+              } catch (err) {
+                setToast({ message: err.response?.data?.message || 'Restore failed.', type: 'error' });
+              }
+            }
+          }
+        });
+      } else {
+        setToast({
+          message: 'Business deleted. Data is saved and can be restored within 30 days.',
+          type: 'success',
+        });
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Network error. Please try again.';
+      setToast({ message: msg, type: 'error' });
+      console.error('[BusinessSwitcher] delete error:', err.message);
+    } finally {
+      setDeleteLoading(false);
+      setDeleteBiz(null);
+      setConfirmName('');
+    }
+  }, [deleteBiz, confirmName, activeBusiness, refresh]);
+
+  const canConfirmDelete = deleteBiz && confirmName.trim().toLowerCase() === deleteBiz.name.toLowerCase();
 
   return (
     <div className="relative">
@@ -243,7 +287,8 @@ export default function BusinessSwitcher() {
           message={toast.message}
           type={toast.type}
           onClose={() => setToast(null)}
-          duration={3500}
+          duration={toast.type === 'success' && toast.action ? 8000 : 3500}
+          action={toast.action}
         />
       )}
 
@@ -326,6 +371,8 @@ export default function BusinessSwitcher() {
                 onChange={(e) => setRenameValue(e.target.value)}
                 autoFocus
                 className="w-full px-4 py-3 text-[14px] rounded-xl border border-[#E7E5E4] outline-none focus:border-[#047857] mb-4"
+                placeholder="Business name (max 80 chars)"
+                maxLength={80}
               />
               <div className="flex gap-2">
                 <button
@@ -338,11 +385,11 @@ export default function BusinessSwitcher() {
                 <button
                   type="button"
                   onClick={handleRenameSave}
-                  disabled={!renameValue.trim() || renameValue.trim() === renameBiz.name}
+                  disabled={!renameValue.trim() || renameValue.trim() === renameBiz.name || renameLoading}
                   className="flex-1 py-3 rounded-xl text-[13px] font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
                 >
-                  Save
+                  {renameLoading ? 'Saving…' : 'Save'}
                 </button>
               </div>
             </div>
@@ -392,7 +439,7 @@ export default function BusinessSwitcher() {
 
               <div className="mt-4">
                 <label className="block text-[12px] font-semibold text-[#57534E] mb-1.5">
-                  Type the business name to confirm
+                  Type the business name to confirm (case-insensitive)
                 </label>
                 <input
                   type="text"

@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const mongoose = require('mongoose');
 const Business  = require('../models/Business');
 const Service   = require('../models/Service');
@@ -283,7 +283,7 @@ const setDefault = async (req, res) => {
     console.error('setDefault:', err.message);
     return res.status(500).json({ success: false, message: 'Internal server error.' });
   }
-});
+};
 
 // ─── GET /api/businesses/deleted ──────────────────────────────────────────
 // List the owner's deleted businesses (only from the last 30 days).
@@ -319,8 +319,16 @@ const deleteBusiness = async (req, res) => {
   try {
     if (!checkDB(res)) return;
 
+    const { confirmName } = req.body || {};
     const biz = await assertBusinessOwner(req.params.id, req.user._id, res);
     if (!biz) return;
+
+    if (!confirmName || confirmName.trim().toLowerCase() !== biz.name.toLowerCase()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Confirmation name does not match the business name.',
+      });
+    }
 
     // Cannot delete the user's only active business
     const activeCount = await Business.countDocuments({
@@ -340,7 +348,7 @@ const deleteBusiness = async (req, res) => {
         owner: req.user._id,
         _id: { $ne: biz._id },
         isActive: true,
-      });
+      }).sort({ createdAt: 1 });
       if (another) {
         another.isDefault = true;
         await another.save();
@@ -348,6 +356,7 @@ const deleteBusiness = async (req, res) => {
     }
 
     biz.isActive = false;
+    biz.isDefault = false;
     biz.deletedAt = new Date();
     biz.deletedBy = req.user._id;
     await biz.save();
@@ -384,6 +393,9 @@ const restoreBusiness = async (req, res) => {
     if (!checkDB(res)) return;
 
     const biz = await Business.findById(req.params.id);
+    if (biz && biz.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
     if (!biz) {
       return res.status(404).json({ success: false, message: 'Business not found.' });
     }

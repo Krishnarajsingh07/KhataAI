@@ -69,6 +69,29 @@ api.interceptors.response.use(
 
 export default api;
 
+// ── Business API helpers ──────────────────────────────────────────────
+export async function renameBusiness(id, name) {
+  const res = await api.put(`/businesses/${id}`, { name });
+  return res.data;
+}
+
+export async function deleteBusiness(id, confirmName) {
+  const res = await api.delete(`/businesses/${id}`, { data: { confirmName } });
+  return res.data;
+}
+
+export async function restoreBusiness(id) {
+  const res = await api.patch(`/businesses/${id}/restore`);
+  return res.data;
+}
+
+export async function fetchDeletedBusinesses() {
+  const res = await api.get('/businesses/deleted');
+  return res.data;
+}
+
+// ── In-flight GET deduplication ───────────────────────────────────────
+
 // ── In-flight GET deduplication ──────────────────────────────────────────────
 // When the same GET URL+params is requested while a previous identical request
 // is still in-flight (e.g. React StrictMode double-invoke, or the same endpoint
