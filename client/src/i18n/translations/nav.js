@@ -15,6 +15,9 @@ export default {
     productSales: 'Product Sales',
     equipment: 'Equipment Usage',
     inventory: 'Inventory',
+    sectionMain: 'Main',
+    sectionShop: 'Shop',
+    sectionTractor: 'Tractor',
   },
   hi: {
     dashboard: 'डैशबोर्ड',
@@ -32,6 +35,9 @@ export default {
     productSales: 'उत्पाद बिक्री',
     equipment: 'उपकरण उपयोग',
     inventory: 'इन्वेंटरी',
+    sectionMain: 'मुख्य',
+    sectionShop: 'दुकान',
+    sectionTractor: 'ट्रैक्टर',
   },
   hinglish: {
     dashboard: 'Dashboard',
@@ -49,6 +55,9 @@ export default {
     productSales: 'Product Sales',
     equipment: 'Equipment Usage',
     inventory: 'Inventory',
+    sectionMain: 'Main',
+    sectionShop: 'Shop',
+    sectionTractor: 'Tractor',
   },
   mr: {
     dashboard: 'डॅशबोर्ड',
@@ -66,6 +75,9 @@ export default {
     productSales: 'उत्पादन विक्री',
     equipment: 'उपकरण वापर',
     inventory: 'इन्व्हेंटरी',
+    sectionMain: 'मुख्य',
+    sectionShop: 'दुकान',
+    sectionTractor: 'ट्रॅक्टर',
   },
   gu: {
     dashboard: 'ડેશબોર્ડ',
@@ -83,5 +95,8 @@ export default {
     productSales: 'ઉત્પાદન વેચાણ',
     equipment: 'સાધન વપરાશ',
     inventory: 'ઇન્વેન્ટરી',
+    sectionMain: 'મુખ્ય',
+    sectionShop: 'દુકાન',
+    sectionTractor: 'ટ્રેક્ટર',
   },
 };

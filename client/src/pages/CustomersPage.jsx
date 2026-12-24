@@ -32,7 +32,6 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import transactionService from '../services/transactionService';
 import { useBusiness } from '../context/business-context';
-import { SkeletonRow } from '../components/ui/Skeleton';
 import { formatINR, getBalanceBadge } from '../utils/transactions';
 
 const VALID_FILTERS = new Set([
@@ -99,26 +98,46 @@ function getPageNumbers(currentPage, totalPages) {
 }
 
 function StatCard({ icon: Icon, label, value, accent, active, onClick }) {
-  const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag
+    <button
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`text-left bg-white rounded-2xl border px-4 py-3.5 shadow-xs flex items-center gap-3.5 transition ${
-        onClick ? 'cursor-pointer hover:border-[#047857]/50' : ''
-      } ${active ? 'border-[#047857] bg-[#ECFDF5]/40' : 'border-[#EDEBE8]'}`}
+      className={`card text-left px-4 py-3.5 ${onClick ? 'cursor-pointer hover:border-[var(--color-border-strong)] transition' : ''} ${active ? 'border-[var(--primary)] bg-[var(--primary-soft)]' : ''}`}
+      style={{ borderWidth: '1px' }}
     >
-      <div
-        className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-        style={{ background: `${accent}14`, color: accent }}
-      >
-        <Icon size={18} />
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${accent}14`, color: accent }}>
+          <Icon size={18} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-[20px] font-bold leading-tight text-[var(--color-text-primary)] truncate">{value}</p>
+          <p className="text-[12px] text-[var(--color-text-muted)] truncate">{label}</p>
+        </div>
       </div>
-      <div className="min-w-0">
-        <p className="text-[20px] font-bold leading-tight text-[#1A1A1A] truncate">{value}</p>
-        <p className="text-[12px] text-[#78716C] truncate">{label}</p>
+    </button>
+  );
+}
+
+function LoadingRows({ count = 3 }) {
+  return (
+    <div className="p-5 space-y-3" aria-hidden="true">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="skeleton skeleton-table-row" />
+      ))}
+    </div>
+  );
+}
+
+function EmptyState({ icon: Icon, title, body, action, className = '' }) {
+  return (
+    <div className={`empty-state ${className}`}>
+      <div className="empty-state-icon" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+        <Icon size={32} />
       </div>
-    </Tag>
+      <h4 className="empty-state-title">{title}</h4>
+      <p className="empty-state-text">{body}</p>
+      {action && <div className="empty-state-action">{action}</div>}
+    </div>
   );
 }
 
@@ -299,10 +318,10 @@ export default function CustomersPage() {
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">
+            <h1 className="text-[24px] font-bold text-[var(--color-text-primary)] tracking-tight">
               {t('nav.customers')}
             </h1>
-            <p className="text-[13.5px] text-[#57534E] mt-0.5">
+            <p className="text-[13.5px] text-[var(--color-text-muted)] mt-0.5">
               {stats.totalAll > 0
                 ? t(stats.totalAll === 1 ? 'customers.registeredOne' : 'customers.registeredMany', {
                     count: stats.totalAll,
@@ -316,11 +335,9 @@ export default function CustomersPage() {
               setEditCustomer(null);
               setShowModal(true);
             }}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-white font-semibold text-[14px] rounded-xl shadow-sm transition hover:brightness-105 cursor-pointer self-start sm:self-auto"
-            style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+            className="btn btn-primary self-start sm:self-auto"
           >
-            <Plus size={16} />
-            {t('customers.addCustomer')}
+            <Plus size={16} /> {t('customers.addCustomer')}
           </button>
         </div>
 
@@ -330,7 +347,7 @@ export default function CustomersPage() {
             icon={Users}
             label={t('customers.statTotal')}
             value={loading ? '—' : stats.totalAll}
-            accent="#047857"
+            accent="var(--success)"
             active={filter === 'all'}
             onClick={() => {
               updateQueryParams({ filter: 'all', page: 1 });
@@ -341,7 +358,7 @@ export default function CustomersPage() {
             icon={IndianRupee}
             label={t('customers.statTotalToReceive')}
             value={loading ? '—' : formatINR(numbers.totalToReceive ?? stats.totalOutstandingAmount ?? 0)}
-            accent="#C2410C"
+            accent="var(--warning)"
             active={filter === 'pending_payments'}
             onClick={() => {
               updateQueryParams({ filter: 'pending_payments', sort: 'balance_desc', page: 1 });
@@ -352,7 +369,7 @@ export default function CustomersPage() {
             icon={BookOpen}
             label={t('customers.statAdvanceHeld')}
             value={loading ? '—' : formatINR(numbers.advanceHeld ?? 0)}
-            accent="#047857"
+            accent="var(--success)"
             active={filter === 'advance'}
             onClick={() => {
               updateQueryParams({ filter: 'advance', sort: 'balance_asc', page: 1 });
@@ -363,18 +380,18 @@ export default function CustomersPage() {
             icon={AlertCircle}
             label={t('customers.statNetPosition')}
             value={loading ? '—' : formatINR(numbers.netPosition ?? 0)}
-            accent="#4338CA"
+            accent="var(--info)"
             active={false}
             onClick={() => navigate('/analytics')}
           />
         </div>
 
         {/* Search, Filter & Sort Bar */}
-        <div className="bg-white rounded-2xl border border-[#EDEBE8] p-4 shadow-xs space-y-3">
+        <div className="card p-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             {/* Search */}
             <div className="md:col-span-5 relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E]" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
               <input
                 type="text"
                 aria-label={t('customers.searchAria')}
@@ -384,7 +401,7 @@ export default function CustomersPage() {
                   setSearchInput(e.target.value);
                   setFetching(true);
                 }}
-                className="w-full pl-10 pr-9 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] placeholder:text-[#A8A29E] outline-none transition focus:bg-white focus:border-[#047857] focus:ring-3 focus:ring-[#047857]/10"
+                className="input pl-10 pr-9"
               />
               {searchInput && (
                 <button
@@ -395,7 +412,7 @@ export default function CustomersPage() {
                     updateQueryParams({ search: '', page: 1 });
                     setFetching(true);
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8A29E] hover:text-[#57534E]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
                 >
                   <X size={15} />
                 </button>
@@ -404,7 +421,7 @@ export default function CustomersPage() {
 
             {/* Balance & Details Filter */}
             <div className="md:col-span-3 relative">
-              <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               <select
                 aria-label={t('customers.filterAria')}
                 value={filter}
@@ -412,7 +429,7 @@ export default function CustomersPage() {
                   updateQueryParams({ filter: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full min-w-[140px] pl-9 pr-8 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+                className="select pl-9 pr-8 min-w-[140px]"
               >
                 <option value="all">{t('customers.filterAll')}</option>
                 <option value="pending_payments">{t('customers.filterPendingPayments')}</option>
@@ -430,7 +447,7 @@ export default function CustomersPage() {
 
             {/* Date Added Filter */}
             <div className="md:col-span-2 relative">
-              <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               <select
                 aria-label={t('customers.dateFilterAria')}
                 value={dateRange}
@@ -438,7 +455,7 @@ export default function CustomersPage() {
                   updateQueryParams({ dateRange: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full min-w-[140px] pl-9 pr-8 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+                className="select pl-9 pr-8 min-w-[140px]"
               >
                 <option value="all">{t('customers.dateAll')}</option>
                 <option value="today">{t('customers.dateToday')}</option>
@@ -449,7 +466,7 @@ export default function CustomersPage() {
 
             {/* Sort */}
             <div className="md:col-span-2 relative">
-              <ArrowUpDown size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <ArrowUpDown size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               <select
                 aria-label={t('customers.sortAria')}
                 value={sort}
@@ -457,7 +474,7 @@ export default function CustomersPage() {
                   updateQueryParams({ sort: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full min-w-[140px] pl-9 pr-8 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none transition focus:bg-white focus:border-[#047857]"
+                className="select pl-9 pr-8 min-w-[140px]"
               >
                 <option value="newest">{t('customers.sortNewest')}</option>
                 <option value="oldest">{t('customers.sortOldest')}</option>
@@ -470,15 +487,15 @@ export default function CustomersPage() {
           </div>
 
           {hasActiveFilters && (
-            <div className="flex items-center justify-between pt-1 text-[12.5px] text-[#78716C]">
+            <div className="flex items-center justify-between pt-1 text-[12.5px] text-[var(--color-text-muted)]">
               <span>
-                {t('customers.showing')} <strong className="text-[#1A1A1A]">{total}</strong>{' '}
+                {t('customers.showing')} <strong className="text-[var(--color-text-primary)]">{total}</strong>{' '}
                 {t(total === 1 ? 'customers.matchingResultOne' : 'customers.matchingResultMany')}
               </span>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1.5 font-semibold text-[#047857] hover:underline"
+                className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)] hover:underline"
               >
                 <RotateCcw size={13} />
                 {t('customers.resetFilters')}
@@ -487,44 +504,41 @@ export default function CustomersPage() {
           )}
         </div>
 
-        {/* Main Content — skeleton while loading, error card on failure, list when ready */}
+        {/* Main Content */}
         {loading ? (
-          <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 divide-y divide-[#F5F5F3]" aria-label={t('customers.loading')} aria-busy="true">
-            {[0, 1, 2, 3, 4].map((i) => <SkeletonRow key={i} />)}
+          <div className="card divide-y" style={{ borderColor: 'var(--color-border)' }} aria-label={t('customers.loading')} aria-busy="true">
+            {[0, 1, 2, 3, 4].map((i) => <div key={i} className="skeleton skeleton-table-row" />)}
           </div>
         ) : fetchError ? (
-          <div className="bg-white rounded-2xl border border-red-200 py-14 px-6 text-center">
-            <p className="text-[15px] font-semibold text-[#1A1A1A] mb-1">{t('customers.loadErrorTitle')}</p>
-            <p className="text-[13px] text-[#78716C] mb-5">{fetchError}</p>
+          <div className="card py-14 px-6 text-center" style={{ borderColor: 'var(--danger-border)' }}>
+            <p className="text-[15px] font-semibold text-[var(--color-text-primary)] mb-1">{t('customers.loadErrorTitle')}</p>
+            <p className="text-[13px] text-[var(--color-text-secondary)] mb-5">{fetchError}</p>
             <button
               type="button"
               onClick={triggerReload}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold text-white"
-              style={{ background: '#047857' }}
+              className="btn btn-primary"
             >
-              <RotateCcw size={14} />
-              {t('customers.tryAgain')}
+              <RotateCcw size={14} /> {t('customers.tryAgain')}
             </button>
           </div>
         ) : customers.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-[#EDEBE8] py-14 px-6 text-center shadow-xs">
-            <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] flex items-center justify-center mx-auto mb-4">
-              <BookOpen size={26} className="text-[#047857]" strokeWidth={1.75} />
+          <div className="card py-14 px-6 text-center shadow-card">
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--success-soft)', color: 'var(--success)' }}>
+              <BookOpen size={26} strokeWidth={1.75} />
             </div>
-            <h3 className="text-[18px] font-bold text-[#1A1A1A] mb-1.5">
+            <h3 className="text-[18px] font-bold text-[var(--color-text-primary)] mb-1.5">
               {hasActiveFilters ? t('customers.noMatchTitle') : t('customers.noCustomersTitle')}
             </h3>
-            <p className="text-[13.5px] text-[#78716C] max-w-sm mx-auto mb-6 leading-relaxed">
+            <p className="text-[13.5px] text-[var(--color-text-muted)] max-w-sm mx-auto mb-6 leading-relaxed">
               {hasActiveFilters ? t('customers.noMatchBody') : t('customers.noCustomersBody')}
             </p>
             {hasActiveFilters ? (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13.5px] font-semibold border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3] transition"
+                className="btn btn-outline"
               >
-                <RotateCcw size={14} />
-                {t('customers.clearFilters')}
+                <RotateCcw size={14} /> {t('customers.clearFilters')}
               </button>
             ) : (
               <button
@@ -533,28 +547,24 @@ export default function CustomersPage() {
                   setEditCustomer(null);
                   setShowModal(true);
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-white font-semibold text-[14px] rounded-xl transition hover:brightness-105"
-                style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+                className="btn btn-primary"
               >
-                <Plus size={15} />
-                {t('customers.addFirst')}
+                <Plus size={15} /> {t('customers.addFirst')}
               </button>
             )}
           </div>
         ) : (
           <div className={`space-y-4 transition-opacity ${fetching ? 'opacity-65' : 'opacity-100'}`}>
             {/* Desktop Table */}
-            <div className="hidden md:block bg-white rounded-2xl border border-[#EDEBE8] shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
+            <div className="hidden md:block card shadow-card overflow-hidden">
+              <div className="table-container">
+                <table className="table">
                   <thead>
-                    <tr className="border-b border-[#F5F5F3] bg-[#FAFAF9]">
+                    <tr>
                       {['colCustomer', 'colPhone', 'colBalance', 'colCreated', 'colActions'].map((headerKey, idx) => (
                         <th
                           key={headerKey}
-                          className={`px-5 py-3.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#78716C] ${
-                            idx === 4 ? 'text-right' : 'text-left'
-                          }`}
+                          className={`text-right ${idx < 4 ? 'text-left' : ''}`}
                         >
                           {t(`customers.${headerKey}`)}
                         </th>
@@ -565,115 +575,114 @@ export default function CustomersPage() {
                     {customers.map((c, i) => {
                       const balanceBadge = getBalanceBadge(c.outstandingBalance);
                       return (
-                      <tr
-                        key={c._id}
-                        onClick={() => navigate(`/customers/${c._id}`)}
-                        className={`cursor-pointer transition-colors hover:bg-[#F9F9F8] ${
-                          i < customers.length - 1 ? 'border-b border-[#F5F5F3]' : ''
-                        }`}
-                      >
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white flex-shrink-0"
-                              style={{ background: 'linear-gradient(135deg, #047857, #059669)' }}
-                            >
-                              {c.name?.charAt(0)?.toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-[14px] font-semibold text-[#1A1A1A] truncate max-w-[200px]">
-                                {c.name}
-                              </p>
-                              {(c.address || c.notes) && (
-                                <p className="text-[11.5px] text-[#78716C] truncate max-w-[200px]">
-                                  {c.address || c.notes}
+                        <tr
+                          key={c._id}
+                          onClick={() => navigate(`/customers/${c._id}`)}
+                          className="cursor-pointer"
+                        >
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white flex-shrink-0"
+                                style={{ background: 'linear-gradient(135deg, var(--success), var(--success-hover))' }}
+                              >
+                                {c.name?.charAt(0)?.toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-[14px] font-semibold text-[var(--color-text-primary)] truncate max-w-[200px]">
+                                  {c.name}
                                 </p>
-                              )}
+                                {(c.address || c.notes) && (
+                                  <p className="text-[11.5px] text-[var(--color-text-muted)] truncate max-w-[200px]">
+                                    {c.address || c.notes}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap">
-                          {c.phone ? (
-                            <span className="text-[13.5px] text-[#57534E] inline-flex items-center gap-1.5">
-                              <Phone size={13} className="text-[#047857]" />
-                              +91 {c.phone}
+                          </td>
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            {c.phone ? (
+                              <span className="text-[13.5px] text-[var(--color-text-secondary)] inline-flex items-center gap-1.5">
+                                <Phone size={13} className="text-[var(--success)]" />
+                                +91 {c.phone}
+                              </span>
+                            ) : (
+                              <span className="text-[13px] text-[var(--color-text-muted)]">—</span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            <span
+                              className="badge"
+                              style={{
+                                background: balanceBadge.bg,
+                                color: balanceBadge.color,
+                                borderColor: balanceBadge.border,
+                              }}
+                            >
+                              {balanceBadge.label}
                             </span>
-                          ) : (
-                            <span className="text-[13px] text-[#C4C0BB]">—</span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap">
-                          <span
-                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-bold border"
-                            style={{
-                              background: balanceBadge.bg,
-                              color: balanceBadge.color,
-                              borderColor: balanceBadge.border,
-                            }}
-                          >
-                            {balanceBadge.label}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap">
-                          <span className="text-[12.5px] text-[#78716C]">{formatDate(c.createdAt)}</span>
-                        </td>
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            {c.outstandingBalance > 0 && (
+                          </td>
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            <span className="text-[12.5px] text-[var(--color-text-muted)]">{formatDate(c.createdAt)}</span>
+                          </td>
+                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              {c.outstandingBalance > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPaymentTarget(c);
+                                  }}
+                                  title={t('transactions.receivePayment')}
+                                  aria-label={`${t('transactions.receivePayment')} — ${c.name}`}
+                                  className="btn btn-success btn-sm"
+                                >
+                                  <ArrowDownLeft size={13} /> {t('customers.payNow')}
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setPaymentTarget(c);
+                                  navigate(`/customers/${c._id}`);
                                 }}
-                                title={t('transactions.receivePayment')}
-                                aria-label={`${t('transactions.receivePayment')} — ${c.name}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition"
+                                title={t('customers.viewDetails')}
+                                aria-label={t('customers.viewAria', { name: c.name })}
+                                className="icon-btn icon-btn-sm"
                               >
-                                <ArrowDownLeft size={13} />
-                                {t('customers.payNow')}
+                                <Eye size={15} />
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate(`/customers/${c._id}`);
-                              }}
-                              title={t('customers.viewDetails')}
-                              aria-label={t('customers.viewAria', { name: c.name })}
-                              className="p-2 rounded-lg text-[#57534E] hover:bg-[#F5F5F3] hover:text-[#1A1A1A] transition"
-                            >
-                              <Eye size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditCustomer(c);
-                                setShowModal(true);
-                              }}
-                              title={t('customers.editCustomer')}
-                              aria-label={t('customers.editAria', { name: c.name })}
-                              className="p-2 rounded-lg text-[#047857] bg-[#ECFDF5] hover:bg-[#D1FAE5] transition"
-                            >
-                              <Pencil size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDeleteTarget(c);
-                              }}
-                              title={t('customers.deleteCustomer')}
-                              aria-label={t('customers.deleteAria', { name: c.name })}
-                              className="p-2 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 transition"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditCustomer(c);
+                                  setShowModal(true);
+                                }}
+                                title={t('customers.editCustomer')}
+                                aria-label={t('customers.editAria', { name: c.name })}
+                                className="icon-btn icon-btn-sm"
+                                style={{ background: 'var(--success-soft)', color: 'var(--success)' }}
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteTarget(c);
+                                }}
+                                title={t('customers.deleteCustomer')}
+                                aria-label={t('customers.deleteAria', { name: c.name })}
+                                className="icon-btn icon-btn-sm"
+                                style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
                       );
                     })}
                   </tbody>
@@ -686,109 +695,109 @@ export default function CustomersPage() {
               {customers.map((c) => {
                 const balanceBadge = getBalanceBadge(c.outstandingBalance);
                 return (
-                <div
-                  key={c._id}
-                  onClick={() => navigate(`/customers/${c._id}`)}
-                  className="bg-white rounded-2xl border border-[#EDEBE8] p-4 shadow-xs space-y-3 cursor-pointer active:scale-[0.99] transition"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="w-10 h-10 rounded-full flex items-center justify-center text-[14px] font-bold text-white flex-shrink-0"
-                        style={{ background: 'linear-gradient(135deg, #047857, #059669)' }}
+                  <div
+                    key={c._id}
+                    onClick={() => navigate(`/customers/${c._id}`)}
+                    className="card space-y-3 cursor-pointer active:scale-[0.99] transition"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-10 h-10 rounded-full flex items-center justify-center text-[14px] font-bold text-white flex-shrink-0"
+                          style={{ background: 'linear-gradient(135deg, var(--success), var(--success-hover))' }}
+                        >
+                          {c.name?.charAt(0)?.toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-[15px] font-bold text-[var(--color-text-primary)] truncate">{c.name}</h3>
+                          <p className="text-[13px] text-[var(--color-text-secondary)] flex items-center gap-1 mt-0.5">
+                            <Phone size={12} className={c.phone ? 'text-[var(--success)]' : 'text-[var(--color-text-muted)]'} />
+                            {c.phone ? `+91 ${c.phone}` : t('customers.noPhoneNumber')}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className="badge"
+                        style={{
+                          background: balanceBadge.bg,
+                          color: balanceBadge.color,
+                          borderColor: balanceBadge.border,
+                        }}
                       >
-                        {c.name?.charAt(0)?.toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-[15px] font-bold text-[#1A1A1A] truncate">{c.name}</h3>
-                        <p className="text-[13px] text-[#57534E] flex items-center gap-1 mt-0.5">
-                          <Phone size={12} className={c.phone ? 'text-[#047857]' : 'text-[#A8A29E]'} />
-                          {c.phone ? `+91 ${c.phone}` : t('customers.noPhoneNumber')}
-                        </p>
-                      </div>
+                        {balanceBadge.label}
+                      </span>
                     </div>
-                    <span
-                      className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap"
-                      style={{
-                        background: balanceBadge.bg,
-                        color: balanceBadge.color,
-                        borderColor: balanceBadge.border,
-                      }}
-                    >
-                      {balanceBadge.label}
-                    </span>
-                  </div>
 
-                  {(c.address || c.notes) && (
-                    <div className="text-[12.5px] text-[#57534E] space-y-1 pt-2 border-t border-[#F5F5F3]">
-                      {c.address && (
-                        <p className="flex items-center gap-1.5 truncate">
-                          <MapPin size={12} className="text-[#A8A29E] flex-shrink-0" />
-                          <span className="truncate">{c.address}</span>
-                        </p>
+                    {(c.address || c.notes) && (
+                      <div className="text-[12.5px] text-[var(--color-text-secondary)] space-y-1 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                        {c.address && (
+                          <p className="flex items-center gap-1.5 truncate">
+                            <MapPin size={12} className="text-[var(--color-text-muted)] flex-shrink-0" />
+                            <span className="truncate">{c.address}</span>
+                          </p>
+                        )}
+                        {c.notes && <p className="text-[var(--color-text-muted)] line-clamp-1">{c.notes}</p>}
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                      {c.outstandingBalance > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPaymentTarget(c);
+                          }}
+                          className="btn btn-primary flex-1 justify-center"
+                        >
+                          <ArrowDownLeft size={13} /> {t('customers.payNow')}
+                        </button>
                       )}
-                      {c.notes && <p className="text-[#78716C] line-clamp-1">{c.notes}</p>}
-                    </div>
-                  )}
-
-                  <div className="flex items-center gap-2 pt-2 border-t border-[#F5F5F3]">
-                    {c.outstandingBalance > 0 && (
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setPaymentTarget(c);
+                          navigate(`/customers/${c._id}`);
                         }}
-                        className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-[#047857] text-white flex items-center justify-center gap-1"
+                        className="btn btn-secondary flex-1 justify-center"
                       >
-                        <ArrowDownLeft size={13} /> {t('customers.payNow')}
+                        <Eye size={13} /> {t('customers.view')}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/customers/${c._id}`);
-                      }}
-                      className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4] flex items-center justify-center gap-1.5"
-                    >
-                      <Eye size={13} /> {t('customers.view')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditCustomer(c);
-                        setShowModal(true);
-                      }}
-                      className="flex-1 py-2 rounded-xl text-[12.5px] font-semibold bg-[#ECFDF5] text-[#047857] flex items-center justify-center gap-1.5"
-                    >
-                      <Pencil size={13} /> {t('common.edit')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteTarget(c);
-                      }}
-                      className="py-2 px-3 rounded-xl text-[12.5px] font-semibold bg-red-50 text-red-600 flex items-center justify-center"
-                      aria-label={t('customers.deleteAria', { name: c.name })}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditCustomer(c);
+                          setShowModal(true);
+                        }}
+                        className="btn btn-success flex-1 justify-center"
+                      >
+                        <Pencil size={13} /> {t('common.edit')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget(c);
+                        }}
+                        className="btn btn-danger flex-1 justify-center"
+                        aria-label={t('customers.deleteAria', { name: c.name })}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
-                </div>
                 );
               })}
             </div>
 
             {/* Pagination Bar */}
-            <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-center justify-between sm:justify-start gap-4 text-[12.5px] text-[#78716C]">
+            <div className="card px-4 py-3 shadow-card flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center justify-between sm:justify-start gap-4 text-[12.5px] text-[var(--color-text-muted)]">
                 <span>
-                  {t('customers.showing')} <strong className="text-[#1A1A1A]">{startItem}–{endItem}</strong>{' '}
+                  {t('customers.showing')} <strong className="text-[var(--color-text-primary)]">{startItem}–{endItem}</strong>{' '}
                   {t('customers.of')}{' '}
-                  <strong className="text-[#1A1A1A]">{total}</strong>{' '}
+                  <strong className="text-[var(--color-text-primary)]">{total}</strong>{' '}
                   {t(total === 1 ? 'customers.customerOne' : 'customers.customerMany')}
                 </span>
                 <label className="inline-flex items-center gap-1.5">
@@ -801,106 +810,107 @@ export default function CustomersPage() {
                       updateQueryParams({ page: 1 });
                       setFetching(true);
                     }}
-                    className="px-2 py-1 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] text-[12.5px] outline-none focus:border-[#047857]"
+                    className="select pl-8 pr-8 py-1.5 text-[12.5px] min-w-[60px]"
                   >
-                    {[8, 12, 20, 50].map((size) => (
-                      <option key={size} value={size}>{size}</option>
-                    ))}
+                    <option value={5}>5</option>
+                    <option value={8}>8</option>
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
                   </select>
                 </label>
               </div>
 
-              <div className="flex items-center justify-center sm:justify-end gap-1.5">
+              <nav className="flex items-center gap-1" aria-label="Pagination">
                 <button
                   type="button"
-                  disabled={page <= 1}
-                  onClick={() => {
-                    updateQueryParams({ page: Math.max(1, page - 1) });
-                    setFetching(true);
-                  }}
-                  aria-label={t('customers.prevPageAria')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  onClick={() => updateQueryParams({ page: 1 })}
+                  disabled={page <= 1 || fetching}
+                  className="icon-btn icon-btn-sm"
+                  aria-label={t('customers.firstPage')}
                 >
                   <ChevronLeft size={14} />
-                  {t('customers.prev')}
                 </button>
-
-                {getPageNumbers(page, totalPages).map((item, idx) =>
-                  item === '...' ? (
-                    <span key={`ellipsis-${idx}`} className="px-2 text-[12.5px] text-[#A8A29E]">
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => {
-                        if (item !== page) {
-                          updateQueryParams({ page: item });
-                          setFetching(true);
-                        }
-                      }}
-                      className={`min-w-8 h-8 px-2 rounded-lg text-[12.5px] font-semibold transition ${
-                        item === page
-                          ? 'text-white shadow-xs'
-                          : 'text-[#57534E] hover:bg-[#F5F5F3] border border-transparent'
-                      }`}
-                      style={item === page ? { background: '#047857' } : undefined}
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-
                 <button
                   type="button"
-                  disabled={page >= totalPages}
-                  onClick={() => {
-                    updateQueryParams({ page: Math.min(totalPages, page + 1) });
-                    setFetching(true);
-                  }}
-                  aria-label={t('customers.nextPageAria')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  onClick={() => updateQueryParams({ page: page - 1 })}
+                  disabled={page <= 1 || fetching}
+                  className="icon-btn icon-btn-sm"
+                  aria-label={t('customers.prevPage')}
                 >
-                  {t('customers.next')}
+                  <ChevronLeft size={14} />
+                </button>
+                {getPageNumbers(page, totalPages).map((p) =>
+                  typeof p === 'number' ? (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => updateQueryParams({ page: p })}
+                      disabled={fetching}
+                      className={`pagination-btn ${page === p ? 'active' : ''}`}
+                      aria-label={t('customers.page', { num: p })}
+                      aria-current={page === p ? 'page' : undefined}
+                    >
+                      {p}
+                    </button>
+                  ) : (
+                    <span key={p} className="pagination-btn" style={{ pointerEvents: 'none', opacity: 0.5 }}>
+                      {p}
+                    </span>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => updateQueryParams({ page: page + 1 })}
+                  disabled={page >= totalPages || fetching}
+                  className="icon-btn icon-btn-sm"
+                  aria-label={t('customers.nextPage')}
+                >
                   <ChevronRight size={14} />
                 </button>
-              </div>
+                <button
+                  type="button"
+                  onClick={() => updateQueryParams({ page: totalPages })}
+                  disabled={page >= totalPages || fetching}
+                  className="icon-btn icon-btn-sm"
+                  aria-label={t('customers.lastPage')}
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </nav>
             </div>
           </div>
         )}
+
+        {showModal && (
+          <CustomerFormModal
+            customer={editCustomer}
+            onClose={() => {
+              setShowModal(false);
+              setEditCustomer(null);
+            }}
+            onSaved={handleSaved}
+          />
+        )}
+
+        {paymentTarget && (
+          <ReceivePaymentModal
+            customer={paymentTarget}
+            onClose={() => setPaymentTarget(null)}
+            onSaved={handlePaymentSaved}
+          />
+        )}
+
+        {deleteTarget && (
+          <ConfirmDeleteModal
+            customer={deleteTarget}
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleConfirmDelete}
+            loading={deleteLoading}
+          />
+        )}
+
+        {toast && <Toast {...toast} onClose={() => setToast(null)} />}
       </div>
-
-      {showModal && (
-        <CustomerFormModal
-          customer={editCustomer}
-          onClose={() => {
-            setShowModal(false);
-            setEditCustomer(null);
-          }}
-          onSaved={handleSaved}
-        />
-      )}
-
-      <ConfirmDeleteModal
-        customer={deleteTarget}
-        onConfirm={handleConfirmDelete}
-        onCancel={() => {
-          if (!deleteLoading) setDeleteTarget(null);
-        }}
-        loading={deleteLoading}
-      />
-
-      {paymentTarget && (
-        <ReceivePaymentModal
-          customer={paymentTarget}
-          outstandingBalance={paymentTarget.outstandingBalance}
-          onClose={() => setPaymentTarget(null)}
-          onSaved={handlePaymentSaved}
-        />
-      )}
-
-      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
     </DashboardLayout>
   );
 }

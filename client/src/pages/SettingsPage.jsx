@@ -2,19 +2,16 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/auth-context';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
-import api, { renameBusiness, deleteBusiness, restoreBusiness, fetchDeletedBusinesses } from '../services/api';
+import api, { renameBusiness, deleteBusiness, restoreBusiness, fetchDeletedBusinesses, getDeduped } from '../services/api';
 import { useBusiness } from '../context/business-context';
 import { validateUpiId } from '../utils/upi';
 
-// ─── Shared micro-components (no external UI library) ─────────────────────
-// Inline hex values replaced with CSS custom properties so Settings page
-// stays in sync with the design token system defined in index.css.
-
+// ─── Shared micro-components ─────────────────────────────────────────────
 function SectionCard({ children }) {
   return (
     <div
-      className="bg-white rounded-2xl p-6"
-      style={{ border: '1px solid var(--border)', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
+      className="card"
+      style={{ border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-card)' }}
     >
       {children}
     </div>
@@ -23,17 +20,13 @@ function SectionCard({ children }) {
 
 function SectionTitle({ children }) {
   return (
-    <h3 className="text-[16px] font-bold mb-1" style={{ color: 'var(--text)' }}>
-      {children}
-    </h3>
+    <h3 className="card-title">{children}</h3>
   );
 }
 
 function SectionDesc({ children }) {
   return (
-    <p className="text-[13px] mb-5" style={{ color: 'var(--text-muted)' }}>
-      {children}
-    </p>
+    <p className="card-subtitle">{children}</p>
   );
 }
 
@@ -41,8 +34,7 @@ function FieldLabel({ children, htmlFor }) {
   return (
     <label
       htmlFor={htmlFor}
-      className="block text-[12.5px] font-semibold mb-1.5"
-      style={{ color: 'var(--text)' }}
+      className="form-label"
     >
       {children}
     </label>
@@ -54,20 +46,7 @@ function TextInput({ id, error, ...props }) {
     <input
       id={id}
       {...props}
-      className="w-full px-3.5 py-3 text-[14px] rounded-xl border outline-none transition-all"
-      style={{
-        borderColor: error ? 'var(--danger)' : 'var(--border)',
-        background: error ? 'var(--danger-soft)' : 'white',
-        color: 'var(--text)',
-      }}
-      onFocus={(e) => {
-        e.target.style.borderColor = 'var(--focus)';
-        e.target.style.boxShadow = '0 0 0 3px rgba(13,148,136,0.1)';
-      }}
-      onBlur={(e) => {
-        e.target.style.borderColor = error ? 'var(--danger)' : 'var(--border)';
-        e.target.style.boxShadow = 'none';
-      }}
+      className={`form-input ${error ? 'error' : ''}`}
     />
   );
 }
@@ -77,16 +56,7 @@ function SelectInput({ id, children, ...props }) {
     <select
       id={id}
       {...props}
-      className="w-full px-3.5 py-3 text-[14px] rounded-xl border outline-none transition-all bg-white"
-      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
-      onFocus={(e) => {
-        e.target.style.borderColor = 'var(--focus)';
-        e.target.style.boxShadow = '0 0 0 3px rgba(13,148,136,0.1)';
-      }}
-      onBlur={(e) => {
-        e.target.style.borderColor = 'var(--border)';
-        e.target.style.boxShadow = 'none';
-      }}
+      className="form-input form-select"
     >
       {children}
     </select>
@@ -99,10 +69,7 @@ function PrimaryBtn({ children, disabled, onClick, type = 'button' }) {
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="px-5 py-2.5 text-[13.5px] font-semibold text-white rounded-xl transition disabled:opacity-60 disabled:cursor-not-allowed"
-      style={{ background: 'linear-gradient(135deg, var(--primary-hover), var(--primary))' }}
-      onMouseEnter={(e) => { if (!disabled) e.currentTarget.style.opacity = '0.9'; }}
-      onMouseLeave={(e) => { e.currentTarget.style.opacity = '1'; }}
+      className="btn btn-primary"
     >
       {children}
     </button>
@@ -115,10 +82,7 @@ function OutlineBtn({ children, onClick, disabled }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="px-5 py-2.5 text-[13.5px] font-semibold rounded-xl border transition disabled:opacity-60"
-      style={{ borderColor: 'var(--border)', color: 'var(--text)', background: 'white' }}
-      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg)'; }}
-      onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
+      className="btn btn-secondary"
     >
       {children}
     </button>
@@ -148,6 +112,7 @@ function Toggle({ checked, onChange, label }) {
 export default function SettingsPage() {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const { activeBusiness, version, isTractor } = useBusiness();
 
   const [activeTab, setActiveTab] = useState('profile');
   const [isSaving, setIsSaving] = useState(false);
@@ -162,21 +127,19 @@ export default function SettingsPage() {
     upiId: user?.upiId || '',
   };
 
-  const initialBusiness = {
-    businessName: user?.business?.businessName || '',
-    ownerName: user?.business?.ownerName || '',
-    businessPhone: user?.business?.businessPhone || '',
-    businessEmail: user?.business?.businessEmail || '',
-    businessAddress: user?.business?.businessAddress || '',
-    gstNumber: user?.business?.gstNumber || '',
-    currency: user?.business?.currency || 'INR',
-    timezone: user?.business?.timezone || 'Asia/Kolkata',
-  };
+  // Load business data from the active Business document, not User.business
+  const [business, setBusiness] = useState({
+    businessName: activeBusiness?.name || '',
+    ownerName: '',
+    businessPhone: '',
+    businessEmail: '',
+    businessAddress: '',
+    gstNumber: '',
+    currency: 'INR',
+    timezone: 'Asia/Kolkata',
+  });
+  const [savedBusiness, setSavedBusiness] = useState(null);
 
-  const [profile, setProfile] = useState(initialProfile);
-  const [savedProfile, setSavedProfile] = useState(initialProfile);
-  const [business, setBusiness] = useState(initialBusiness);
-  const [savedBusiness, setSavedBusiness] = useState(initialBusiness);
   const [passwords, setPasswords] = useState({ current: '', newPass: '', confirm: '' });
   const [language, setLanguage] = useState('en');
   const [theme, setTheme] = useState('system');
@@ -200,11 +163,12 @@ export default function SettingsPage() {
   const [backup, setBackup] = useState({ lastBackup: null, exportType: 'customers' });
   const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
-  // ── Load settings on mount ──
+  // ── Load settings on mount and when activeBusiness changes ──
   useEffect(() => {
     let cancelled = false;
     const loadSettings = async () => {
       try {
+        // Load user profile & preferences from /settings/me
         const res = await api.get('/settings/me');
         if (cancelled || !res.data?.success) return;
         const s = res.data.settings;
@@ -216,20 +180,8 @@ export default function SettingsPage() {
           profilePhoto: s.profile?.profilePhoto || '',
           upiId: s.profile?.upiId || '',
         };
-        const loadedBusiness = {
-          businessName: s.business?.businessName || '',
-          ownerName: s.business?.ownerName || '',
-          businessPhone: s.business?.businessPhone || '',
-          businessEmail: s.business?.businessEmail || '',
-          businessAddress: s.business?.businessAddress || '',
-          gstNumber: s.business?.gstNumber || '',
-          currency: s.business?.currency || 'INR',
-          timezone: s.business?.timezone || 'Asia/Kolkata',
-        };
         setProfile(loadedProfile);
         setSavedProfile(loadedProfile);
-        setBusiness(loadedBusiness);
-        setSavedBusiness(loadedBusiness);
         setLanguage(s.preferences?.language || 'en');
         setTheme(s.preferences?.theme || 'system');
         setNotifications((prev) => ({
@@ -256,13 +208,49 @@ export default function SettingsPage() {
       }
     };
     loadSettings();
+    
+    // Load active business data from Business collection
+    if (activeBusiness) {
+      getDeduped(`/businesses/${activeBusiness._id}`)
+        .then((res) => {
+          if (cancelled) return;
+          const biz = res.data?.business || res.data;
+          const loadedBusiness = {
+            businessName: biz.name || '',
+            ownerName: biz.ownerName || '',
+            businessPhone: biz.phone || '',
+            businessEmail: biz.businessEmail || '',
+            businessAddress: biz.address || '',
+            gstNumber: biz.gstNumber || '',
+            currency: biz.currency || 'INR',
+            timezone: biz.timezone || 'Asia/Kolkata',
+          };
+          setBusiness(loadedBusiness);
+          setSavedBusiness(loadedBusiness);
+        })
+        .catch(() => {});
+    } else {
+      setBusiness({
+        businessName: '',
+        ownerName: '',
+        businessPhone: '',
+        businessEmail: '',
+        businessAddress: '',
+        gstNumber: '',
+        currency: 'INR',
+        timezone: 'Asia/Kolkata',
+      });
+      setSavedBusiness(null);
+    }
+
     // Load recently deleted businesses
     fetch('/api/businesses/deleted')
       .then((r) => r.json())
       .then((d) => { if (d.success) setDeletedBusinesses(d.deleted || []); })
       .catch(() => {});
+
     return () => { cancelled = true; };
-  }, []);
+  }, [activeBusiness?.version ?? 0, version]); // reload when active business changes
 
   // ── Save dispatcher ──
   const saveSettings = async (section) => {
@@ -274,8 +262,13 @@ export default function SettingsPage() {
         await api.put('/settings/profile', profile);
         setSavedProfile(profile);
       } else if (section === 'business') {
-        await api.put('/settings/business', business);
+        // Use Business API: PUT /businesses/:activeId (same as switcher's Rename)
+        if (!activeBusiness) throw new Error('No active business');
+        await api.put(`/businesses/${activeBusiness._id}`, { name: business.businessName });
         setSavedBusiness(business);
+        // Refetch businesses so header/switcher update immediately
+        // BusinessContext.refresh() is not exposed, so we dispatch a custom event
+        window.dispatchEvent(new CustomEvent('business:updated', { detail: { businessId: activeBusiness._id } }));
       } else if (section === 'preferences') {
         await api.put('/settings/preferences', { language, theme, notifications });
       } else if (section === 'whatsapp') {
@@ -362,7 +355,7 @@ export default function SettingsPage() {
             error={profile.upiId && !validateUpiId(profile.upiId)}
           />
           {profile.upiId && !validateUpiId(profile.upiId) && (
-             <p className="mt-1 text-[11.5px] text-[#DC2626]">Invalid UPI ID</p>
+             <p className="mt-1 text-[11.5px] text-[var(--danger)]">Invalid UPI ID</p>
           )}
         </div>
         <div>
@@ -375,11 +368,11 @@ export default function SettingsPage() {
               if (file) updateProfile('profilePhoto', URL.createObjectURL(file));
             }}
             className="w-full text-[13px] text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-[13px] file:font-semibold file:text-white cursor-pointer"
-            style={{ '--file-bg': '#064E3B' }}
+            style={{ '--file-bg': 'var(--primary)' }}
           />
         </div>
       </div>
-      <div className="flex justify-end gap-3 pt-2 border-t" style={{ borderColor: '#F3F4F6' }}>
+      <div className="flex justify-end gap-3 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
         <OutlineBtn onClick={() => setProfile(savedProfile)}>{t('common.cancel') || 'Cancel'}</OutlineBtn>
         <PrimaryBtn onClick={() => saveSettings('profile')} disabled={isSaving}>
           {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
@@ -398,7 +391,10 @@ export default function SettingsPage() {
             <FieldLabel htmlFor="b-name">{t('settings.businessName') || 'Business Name'}</FieldLabel>
             <TextInput
               id="b-name"
-              placeholder="Kumar General Store"
+              placeholder={isTractor 
+                ? t('settings.tractorBusinessNamePlaceholder') || 'Sharma Tractor Services'
+                : t('settings.shopBusinessNamePlaceholder') || 'Kumar General Store'
+              }
               value={business.businessName}
               onChange={(e) => updateBusiness('businessName', e.target.value)}
             />
@@ -417,7 +413,10 @@ export default function SettingsPage() {
             <TextInput
               id="b-phone"
               type="tel"
-              placeholder="98765 43210"
+              placeholder={isTractor 
+                ? t('settings.tractorPhonePlaceholder') || '98765 43210'
+                : t('settings.shopPhonePlaceholder') || '98765 43210'
+              }
               value={business.businessPhone}
               onChange={(e) => updateBusiness('businessPhone', e.target.value)}
             />
@@ -427,16 +426,22 @@ export default function SettingsPage() {
             <TextInput
               id="b-email"
               type="email"
-              placeholder="store@example.com"
+              placeholder={isTractor 
+                ? t('settings.tractorEmailPlaceholder') || 'optional: name@example.com'
+                : t('settings.shopEmailPlaceholder') || 'store@example.com'
+              }
               value={business.businessEmail}
               onChange={(e) => updateBusiness('businessEmail', e.target.value)}
             />
           </div>
-          <div>
+          <div className="md:col-span-2">
             <FieldLabel htmlFor="b-addr">{t('settings.businessAddress') || 'Address'}</FieldLabel>
             <TextInput
               id="b-addr"
-              placeholder="Shop No. 5, Main Market"
+              placeholder={isTractor 
+                ? t('settings.tractorAddressPlaceholder') || 'Village, Tehsil, District'
+                : t('settings.shopAddressPlaceholder') || 'Shop No. 5, Main Market'
+              }
               value={business.businessAddress}
               onChange={(e) => updateBusiness('businessAddress', e.target.value)}
             />
@@ -475,7 +480,7 @@ export default function SettingsPage() {
             </SelectInput>
           </div>
         </div>
-        <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+        <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
           <OutlineBtn onClick={() => setBusiness(savedBusiness)}>{t('common.cancel') || 'Cancel'}</OutlineBtn>
           <PrimaryBtn onClick={() => saveSettings('business')} disabled={isSaving}>
             {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
@@ -485,10 +490,10 @@ export default function SettingsPage() {
 
       {/* Recently Deleted */}
       <SectionCard>
-        <SectionTitle>{t('settings.business') || 'Business'} — Recently Deleted</SectionTitle>
-        <SectionDesc>Businesses deleted in the last 30 days can be restored.</SectionDesc>
+        <SectionTitle>{t('settings.business') || 'Business'} — {t('settings.recentlyDeleted') || 'Recently Deleted'}</SectionTitle>
+        <SectionDesc>{t('settings.recentlyDeletedDesc') || 'Businesses deleted in the last 30 days can be restored.'}</SectionDesc>
         {deletedBusinesses.length === 0 ? (
-          <p className="text-[13px] text-[#6B7280] py-4 text-center">No recently deleted businesses.</p>
+          <p className="text-[13px] text-[var(--color-text-muted)] py-4 text-center">{t('settings.noDeletedBusinesses') || 'No recently deleted businesses.'}</p>
         ) : (
           <div className="space-y-2">
             {deletedBusinesses.map((biz) => {
@@ -496,20 +501,20 @@ export default function SettingsPage() {
               return (
                 <div
                   key={biz._id}
-                  className="flex items-center justify-between px-4 py-3 rounded-xl border border-[#E5E7EB] bg-[#FEF2F2]"
+                  className="flex items-center justify-between px-4 py-3 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-soft)]"
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="text-[13.5px] font-semibold text-[#1F2937]">{biz.name}</p>
-                    <p className="text-[12px] text-[#6B7280]">
-                      Deleted {daysLeft} day{daysLeft !== 1 ? 's' : ''} ago · {daysLeft} day{daysLeft !== 1 ? 's' : ''} left to restore
+                    <p className="text-[13.5px] font-semibold text-[var(--color-text-primary)]">{biz.name}</p>
+                    <p className="text-[12px] text-[var(--color-text-muted)]">
+                      {t('settings.deletedAgo', { count: daysLeft })} · {t('settings.daysLeftToRestore', { count: daysLeft })}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleRestore(biz)}
-                    className="px-4 py-2 rounded-xl text-[12.5px] font-semibold text-[#047857] hover:bg-[#ECFDF5] transition border border-[#A7F3D0]"
+                    className="px-4 py-2 rounded-xl text-[12.5px] font-semibold text-[var(--success)] hover:bg-[var(--success-soft)] transition border border-[var(--success-border)]"
                   >
-                    Restore
+                    {t('settings.restore') || 'Restore'}
                   </button>
                 </div>
               );
@@ -552,7 +557,7 @@ export default function SettingsPage() {
           </SelectInput>
         </div>
       </div>
-      <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+      <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
         <PrimaryBtn onClick={() => saveSettings('preferences')} disabled={isSaving}>
           {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
         </PrimaryBtn>
@@ -585,7 +590,7 @@ export default function SettingsPage() {
             />
           ))}
         </div>
-        <div className="flex justify-end pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+        <div className="flex justify-end pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
           <PrimaryBtn onClick={() => saveSettings('preferences')} disabled={isSaving}>
             {isSaving ? 'Saving…' : t('common.saveChanges') || 'Save Changes'}
           </PrimaryBtn>
@@ -633,11 +638,11 @@ export default function SettingsPage() {
           </div>
         </div>
         {passwords.newPass && !passwordsMatch && (
-          <p className="text-[12.5px] mb-4 font-medium" style={{ color: '#DC2626' }}>
-            New passwords do not match
+          <p className="text-[12.5px] mb-4 font-medium text-[var(--danger)]">
+            {t('settings.passwordsMismatch') || 'New passwords do not match'}
           </p>
         )}
-        <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: '#F3F4F6' }}>
+        <div className="flex justify-end gap-3 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
           <OutlineBtn onClick={() => setPasswords({ current: '', newPass: '', confirm: '' })}>
             {t('common.cancel') || 'Cancel'}
           </OutlineBtn>
@@ -661,16 +666,16 @@ export default function SettingsPage() {
         <div className="mb-6 space-y-3">
           <div
             className="flex items-center gap-2 px-4 py-3 rounded-xl"
-            style={{ background: '#ECFDF5', border: '1px solid #A7F3D0' }}
+            style={{ background: 'var(--success-soft)', border: '1px solid var(--success-border)' }}
           >
-            <div className="w-2 h-2 rounded-full" style={{ background: '#059669' }} />
-            <span className="text-[13.5px] font-semibold" style={{ color: '#065F46' }}>
+            <div className="w-2 h-2 rounded-full" style={{ background: 'var(--success)' }} />
+            <span className="text-[13.5px] font-semibold" style={{ color: 'var(--success-text)' }}>
               {t('settings.whatsappConnected') || 'WhatsApp Connected'}
             </span>
           </div>
-          <p className="text-[13px]" style={{ color: '#6B7280' }}>
+          <p className="text-[13px]" style={{ color: 'var(--color-text-muted)' }}>
             {t('settings.businessAccountId') || 'Business Account ID'}:{' '}
-            <span className="font-mono font-semibold" style={{ color: '#1F2937' }}>
+            <span className="font-mono font-semibold" style={{ color: 'var(--color-text-primary)' }}>
               {whatsapp.businessAccountId || '—'}
             </span>
           </p>
@@ -682,9 +687,9 @@ export default function SettingsPage() {
         <div className="space-y-4 mb-6">
           <div
             className="px-4 py-3 rounded-xl text-[13px]"
-            style={{ background: '#FEF9EE', border: '1px solid rgba(212,175,112,0.3)', color: '#92400E' }}
+            style={{ background: 'var(--warning-soft)', border: '1px solid var(--warning-border)', color: 'var(--warning-text)' }}
           >
-            WhatsApp Business API credentials are required. Configure them in your backend environment.
+            {t('settings.whatsappCredentialsRequired') || 'WhatsApp Business API credentials are required. Configure them in your backend environment.'}
           </div>
           <div>
             <FieldLabel htmlFor="wa-pid">{t('settings.phoneNumberId') || 'Phone Number ID'}</FieldLabel>
@@ -742,9 +747,9 @@ export default function SettingsPage() {
             onClick={() => setBackup((b) => ({ ...b, exportType: type }))}
             className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl border transition text-[13.5px] font-semibold"
             style={{
-              borderColor: backup.exportType === type ? '#064E3B' : '#E5E7EB',
-              background: backup.exportType === type ? '#ECFDF5' : 'white',
-              color: backup.exportType === type ? '#064E3B' : '#374151',
+              borderColor: backup.exportType === type ? 'var(--primary)' : 'var(--color-border)',
+              background: backup.exportType === type ? 'var(--primary-soft)' : 'white',
+              color: backup.exportType === type ? 'var(--primary)' : 'var(--color-text-primary)',
             }}
           >
             {label}
@@ -752,12 +757,12 @@ export default function SettingsPage() {
         ))}
       </div>
 
-      <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: '#F9FAFB', border: '1px solid #E5E7EB' }}>
+      <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: 'var(--color-bg)', border: '1px solid var(--color-border)' }}>
         <div>
-          <p className="text-[13.5px] font-semibold" style={{ color: '#1F2937' }}>
+          <p className="text-[13.5px] font-semibold" style={{ color: 'var(--color-text-primary)' }}>
             {t('settings.lastBackup') || 'Last Backup'}
           </p>
-          <p className="text-[12.5px]" style={{ color: '#6B7280' }}>
+          <p className="text-[12.5px]" style={{ color: 'var(--color-text-muted)' }}>
             {backup.lastBackup
               ? new Date(backup.lastBackup).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
               : t('settings.noBackup') || 'No backup recorded yet'}
@@ -789,29 +794,29 @@ export default function SettingsPage() {
       const data = await res.json();
       if (res.ok) {
         setDeletedBusinesses((prev) => prev.filter((b) => b._id !== biz._id));
-        setSuccess('Business restored successfully.');
+        setSuccess(t('settings.businessRestored') || 'Business restored successfully.');
         setTimeout(() => setSuccess(null), 3000);
       } else {
-        setError(data.message || 'Restore failed.');
+        setError(data.message || t('settings.restoreFailed') || 'Restore failed.');
         setTimeout(() => setError(null), 4000);
       }
     } catch {
-      setError('Network error. Please try again.');
+      setError(t('settings.networkError') || 'Network error. Please try again.');
       setTimeout(() => setError(null), 4000);
     }
   };
 
   return (
-    <DashboardLayout breadcrumb="Settings">
+    <DashboardLayout breadcrumb={t('nav.settings') || 'Settings'}>
       <div className="pb-8">
 
         {/* Page header */}
         <div className="mb-6">
-          <h1 className="text-[22px] font-bold" style={{ color: '#1F2937', letterSpacing: '-0.02em' }}>
+          <h1 className="text-[22px] font-bold" style={{ color: 'var(--color-text-primary)', letterSpacing: '-0.02em' }}>
             {t('settings.settings') || 'Settings'}
           </h1>
-          <p className="text-[13px] mt-0.5" style={{ color: '#6B7280' }}>
-            Manage your account, business profile and preferences
+          <p className="text-[13px] mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+            {t('settings.manageAccount') || 'Manage your account, business profile and preferences'}
           </p>
         </div>
 
@@ -819,7 +824,7 @@ export default function SettingsPage() {
         {error && (
           <div
             className="mb-5 px-4 py-3 rounded-xl text-[13px] font-medium"
-            style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626' }}
+            style={{ background: 'var(--danger-soft)', border: '1px solid var(--danger-border)', color: 'var(--danger-text)' }}
           >
             {error}
           </div>
@@ -827,7 +832,7 @@ export default function SettingsPage() {
         {success && (
           <div
             className="mb-5 px-4 py-3 rounded-xl text-[13px] font-medium"
-            style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#065F46' }}
+            style={{ background: 'var(--success-soft)', border: '1px solid var(--success-border)', color: 'var(--success-text)' }}
           >
             {success}
           </div>
@@ -842,11 +847,11 @@ export default function SettingsPage() {
               className="px-4 py-2 rounded-xl text-[13px] font-semibold transition"
               style={
                 activeTab === tab.key
-                  ? { background: '#064E3B', color: 'white' }
-                  : { background: 'white', color: '#374151', border: '1px solid #E5E7EB' }
+                  ? { background: 'var(--primary)', color: 'white' }
+                  : { background: 'white', color: 'var(--color-text-primary)', border: '1px solid var(--color-border)' }
               }
               onMouseEnter={(e) => {
-                if (activeTab !== tab.key) e.currentTarget.style.background = '#F9FAFB';
+                if (activeTab !== tab.key) e.currentTarget.style.background = 'var(--color-bg)';
               }}
               onMouseLeave={(e) => {
                 if (activeTab !== tab.key) e.currentTarget.style.background = 'white';

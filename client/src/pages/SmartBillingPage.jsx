@@ -17,16 +17,18 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BillPreviewModal    from '../components/billing/BillPreviewModal';
-import CancelBillModal     from '../components/billing/CancelBillModal';
-import CollectPaymentModal from '../components/billing/CollectPaymentModal';
-import ServiceFormModal    from '../components/billing/ServiceFormModal';
-import Toast               from '../components/ui/Toast';
-import DashboardLayout     from '../layouts/DashboardLayout';
-import billingService      from '../services/billingService';
-import apiErrorMessage     from '../utils/apiErrorMessage';
-import { unitDisplayLabel } from '../components/billing/serviceUnits';
-import { useBusiness }      from '../context/business-context';
+import BillPreviewModal      from '../components/billing/BillPreviewModal';
+import CancelBillModal       from '../components/billing/CancelBillModal';
+import CollectPaymentModal   from '../components/billing/CollectPaymentModal';
+import ServiceFormModal      from '../components/billing/ServiceFormModal';
+import EquipmentFormModal    from '../components/billing/EquipmentFormModal';
+import Toast                 from '../components/ui/Toast';
+import DashboardLayout       from '../layouts/DashboardLayout';
+import billingService        from '../services/billingService';
+import equipmentService      from '../services/equipmentService';
+import apiErrorMessage       from '../utils/apiErrorMessage';
+import { unitDisplayLabel }  from '../components/billing/serviceUnits';
+import { useBusiness }        from '../context/business-context';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -72,6 +74,7 @@ export default function SmartBillingPage() {
 
   const [summary,  setSummary]  = useState({ totalBills: 0, totalRevenue: 0, totalCollected: 0, totalPending: 0 });
   const [services, setServices] = useState([]);
+  const [equipment, setEquipment] = useState([]);
   const [bills,    setBills]    = useState([]);
   const [loading,  setLoading]  = useState(true);
   // A failed request must never look like "no data" — the real reason is shown.
@@ -86,7 +89,9 @@ export default function SmartBillingPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   const [showServiceModal, setShowServiceModal] = useState(false);
+  const [showEquipmentModal, setShowEquipmentModal] = useState(false);
   const [editService,      setEditService]      = useState(null);
+  const [editEquipment,    setEditEquipment]    = useState(null);
 
   const [previewBill,  setPreviewBill]  = useState(null);
   const [collectBill,  setCollectBill]  = useState(null);
@@ -116,9 +121,14 @@ export default function SmartBillingPage() {
       if (fromDate) billParams.from = fromDate;
       if (toDate)   billParams.to   = toDate;
 
-      const [sumRes, svcRes, billRes] = await Promise.allSettled([
+      // Load catalogue based on business type: Equipment for tractor, Services for shop
+      const cataloguePromise = isTractor
+        ? equipmentService.getAll()
+        : billingService.getServices();
+
+      const [sumRes, catRes, billRes] = await Promise.allSettled([
         billingService.getBillsSummary(),
-        billingService.getServices(),
+        cataloguePromise,
         billingService.getBills(billParams),
       ]);
       if (cancelled) return;
@@ -128,12 +138,18 @@ export default function SmartBillingPage() {
       if (sumRes.status === 'fulfilled') setSummary(sumRes.value.data?.summary || {});
       else failures.push(apiErrorMessage(sumRes.reason, 'Could not load the billing summary.'));
 
-      if (svcRes.status === 'fulfilled') {
-        setServices(svcRes.value.data?.services || []);
+      if (catRes.status === 'fulfilled') {
+        if (isTractor) {
+          setEquipment(catRes.value.data?.equipment || []);
+          setServices([]);
+        } else {
+          setServices(catRes.value.data?.services || []);
+          setEquipment([]);
+        }
         setCatalogueError('');
       } else {
-        setServices([]);
-        setCatalogueError(apiErrorMessage(svcRes.reason, 'Could not load your catalogue.'));
+        if (isTractor) setEquipment([]); else setServices([]);
+        setCatalogueError(apiErrorMessage(catRes.reason, 'Could not load your catalogue.'));
       }
 
       if (billRes.status === 'fulfilled') setBills(billRes.value.data?.bills || []);
@@ -146,7 +162,7 @@ export default function SmartBillingPage() {
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [tick, version, activeBusinessId, debouncedSearch, statusF, fromDate, toDate]);
+  }, [tick, version, activeBusinessId, debouncedSearch, statusF, fromDate, toDate, isTractor]);
 
   const hasFilters = Boolean(search || statusF || fromDate || toDate);
   const clearFilters = () => { setSearch(''); setStatusF(''); setFromDate(''); setToDate(''); };
@@ -168,6 +184,28 @@ export default function SmartBillingPage() {
       setToast({ message: 'Service deleted.', type: 'success' });
     } catch (err) {
       setToast({ message: err.response?.data?.message || 'Failed to delete service.', type: 'error' });
+    } finally {
+      setDeletingSvcId(null);
+    }
+  };
+
+  // ── Equipment handlers ─────────────────────────────────────────────────
+  const handleEquipmentSaved = () => {
+    setShowEquipmentModal(false);
+    setEditEquipment(null);
+    refresh();
+    setToast({ message: editEquipment ? 'Equipment updated.' : 'Equipment added.', type: 'success' });
+  };
+
+  const handleDeleteEquipment = async (id) => {
+    if (!window.confirm('Delete this equipment? Existing bills will not be affected.')) return;
+    setDeletingSvcId(id);
+    try {
+      await equipmentService.remove(id);
+      refresh();
+      setToast({ message: 'Equipment deleted.', type: 'success' });
+    } catch (err) {
+      setToast({ message: err.response?.data?.message || 'Failed to delete equipment.', type: 'error' });
     } finally {
       setDeletingSvcId(null);
     }
@@ -330,7 +368,7 @@ export default function SmartBillingPage() {
         {/* Two-column layout */}
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
 
-          {/* Services panel */}
+          {/* Services/Equipment panel */}
           <div className="xl:col-span-2">
             <div className="bg-white rounded-2xl overflow-hidden" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
               <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: '#F5F5F3' }}>
@@ -338,7 +376,15 @@ export default function SmartBillingPage() {
                   <Settings2 size={17} style={{ color: '#047857' }} />
                   <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>My {catalogueTitle}</h3>
                 </div>
-                <button type="button" onClick={() => { setEditService(null); setShowServiceModal(true); }}
+                <button type="button" onClick={() => { 
+                    if (isTractor) {
+                      setEditEquipment(null); 
+                      setShowEquipmentModal(true);
+                    } else {
+                      setEditService(null); 
+                      setShowServiceModal(true);
+                    }
+                  }}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold text-white rounded-lg transition"
                   style={{ background: '#047857' }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = '#065F46'; }}
@@ -363,12 +409,20 @@ export default function SmartBillingPage() {
                     </div>
                   </div>
                 </div>
-              ) : services.length === 0 ? (
+              ) : (isTractor ? equipment.length === 0 : services.length === 0) ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center px-5">
                   <Settings2 size={28} style={{ color: '#A8A29E' }} strokeWidth={1.5} className="mb-3" />
                   <p className="text-[14px] font-semibold mb-1" style={{ color: '#57534E' }}>No {catalogueTitle.toLowerCase()} yet</p>
                   <p className="text-[12.5px]" style={{ color: '#A8A29E' }}>{isTractor ? 'Add Ploughing, Harvesting, Threshing etc.' : `Add ${catalogueNoun}s to bill faster`}</p>
-                  <button type="button" onClick={() => { setEditService(null); setShowServiceModal(true); }}
+                  <button type="button" onClick={() => { 
+                      if (isTractor) {
+                        setEditEquipment(null); 
+                        setShowEquipmentModal(true);
+                      } else {
+                        setEditService(null); 
+                        setShowServiceModal(true);
+                      }
+                    }}
                     className="mt-4 flex items-center gap-2 px-4 py-2 text-white font-semibold text-[13px] rounded-xl transition"
                     style={{ background: '#047857' }}
                     onMouseEnter={(e) => { e.currentTarget.style.background = '#065F46'; }}
@@ -378,7 +432,41 @@ export default function SmartBillingPage() {
                 </div>
               ) : (
                 <ul>
-                  {services.map((svc, i) => (
+                  {isTractor ? equipment.map((eq, i) => (
+                    <li key={eq._id} className="flex items-center justify-between px-5 py-3.5 transition"
+                      style={{ borderBottom: i < equipment.length - 1 ? '1px solid #F9F8F7' : 'none' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = '#FAFAF8'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+                      <div className="flex-1 min-w-0 mr-3">
+                        <p className="text-[14px] font-semibold truncate" style={{ color: '#1A1A1A' }}>{eq.name}</p>
+                        <p className="text-[12.5px]" style={{ color: '#78716C' }}>
+                          {eq.hourlyRate > 0 && `₹${eq.hourlyRate.toLocaleString('en-IN')} / hr`}
+                          {eq.hourlyRate > 0 && eq.fixedServiceRate > 0 && ' · '}
+                          {eq.fixedServiceRate > 0 && `₹${eq.fixedServiceRate.toLocaleString('en-IN')} / fixed`}
+                          {eq.type && ` · ${eq.type}`}
+                        </p>
+                        {eq.hourlyRate > 0 && eq.fixedServiceRate > 0 && (
+                          <p className="text-[11px]" style={{ color: '#047857' }}>
+                            Rate comes from Equipment
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        <button type="button" onClick={() => { setEditEquipment(eq); setShowEquipmentModal(true); }}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: '#78716C' }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; e.currentTarget.style.color = '#047857'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#78716C'; }}>
+                          <Edit3 size={14} />
+                        </button>
+                        <button type="button" onClick={() => handleDeleteEquipment(eq._id)} disabled={deletingSvcId === eq._id}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition disabled:opacity-50" style={{ color: '#A8A29E' }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#A8A29E'; }}>
+                          {deletingSvcId === eq._id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                        </button>
+                      </div>
+                    </li>
+                  )) : services.map((svc, i) => (
                     <li key={svc._id} className="flex items-center justify-between px-5 py-3.5 transition"
                       style={{ borderBottom: i < services.length - 1 ? '1px solid #F9F8F7' : 'none' }}
                       onMouseEnter={(e) => { e.currentTarget.style.background = '#FAFAF8'; }}
@@ -537,6 +625,12 @@ export default function SmartBillingPage() {
         <ServiceFormModal service={editService}
           onClose={() => { setShowServiceModal(false); setEditService(null); }}
           onSaved={handleServiceSaved} />
+      )}
+
+      {showEquipmentModal && (
+        <EquipmentFormModal equipment={editEquipment}
+          onClose={() => { setShowEquipmentModal(false); setEditEquipment(null); }}
+          onSaved={handleEquipmentSaved} />
       )}
 
       {previewBill && <BillPreviewModal bill={previewBill} onClose={() => setPreviewBill(null)} />}

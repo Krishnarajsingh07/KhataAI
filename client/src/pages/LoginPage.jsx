@@ -559,7 +559,7 @@ function KhataBookOverlay({ onDone }) {
 // ─── Main LoginPage ────────────────────────────────────────────────────────
 
 export default function LoginPage() {
-  const { t } = useTranslation();
+  const { t, lang, setLang } = useTranslation();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -621,6 +621,17 @@ export default function LoginPage() {
 
   return (
     <div className="khata-login min-h-screen w-full lg:flex" style={{ color: INK }}>
+      {/* Language toggle (top right) */}
+      <div className="fixed top-6 right-6 z-40 flex gap-2">
+        <button type="button" onClick={() => setLang('en')} aria-pressed={lang === 'en'}
+          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'en' ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm' : 'border-[#D1D5DB] bg-white text-[#1F2937]'}`}>
+          EN
+        </button>
+        <button type="button" onClick={() => setLang('hi')} aria-pressed={lang === 'hi'}
+          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'hi' ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm' : 'border-[#D1D5DB] bg-white text-[#1F2937]'}`}>
+          हिंदी
+        </button>
+      </div>
       {/* ── LEFT: login panel ── */}
       <div className="khata-login-left flex-1 flex items-center justify-center px-5 py-10 sm:px-8">
         <div className="w-full max-w-[400px]">

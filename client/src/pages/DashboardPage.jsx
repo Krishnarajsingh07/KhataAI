@@ -1,55 +1,54 @@
 import {
-  AlertCircle,
-  ArrowDownLeft,
-  ArrowRight,
-  ArrowUpRight,
-  BarChart3,
-  BellRing,
-  BookOpen,
+  ArrowDown,
+  ArrowUp,
+  BarChart2,
   Calendar,
-  CheckCircle2,
+  ChevronDown,
   Clock,
+  Eye,
   IndianRupee,
+  Loader2,
   MessageCircle,
   Phone,
   Plus,
-  Receipt,
+  Search,
+  TrendingDown,
   TrendingUp,
   Users,
+  X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import ReminderFormModal from '../components/reminders/ReminderFormModal';
-import TransactionFormModal from '../components/transactions/TransactionFormModal';
-import Toast from '../components/ui/Toast';
-import Tilt3D from '../components/ui/Tilt3D';
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  Cell,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Legend,
+  ReferenceLine,
+} from 'recharts';
 import { useAuth } from '../context/auth-context';
 import { useBusiness } from '../context/business-context';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Toast from '../components/ui/Toast';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import customerService from '../services/customerService';
 import reminderService from '../services/reminderService';
 import transactionService from '../services/transactionService';
 import { getDeduped } from '../services/api';
-import {
-  REMINDER_CHANNEL_MAP,
-  REMINDER_STATUS_META,
-  buildSafeWhatsAppUrl,
-  formatISTDateTime,
-} from '../utils/reminders';
-import {
-  PAYMENT_METHOD_MAP,
-  TRANSACTION_TYPE_MAP,
-  formatINR,
-  getBalanceBadge,
-} from '../utils/transactions';
+import { REMINDER_CHANNEL_MAP, REMINDER_STATUS_META, buildSafeWhatsAppUrl, formatISTDateTime } from '../utils/reminders';
+import { PAYMENT_METHOD_MAP, TRANSACTION_TYPE_MAP, TRANSACTION_TYPE_OPTIONS, formatINR, getBalanceBadge } from '../utils/transactions';
 import { validatePhone } from '../utils/validators';
-
-const INK  = 'var(--token-ink)';
-const TEAL = 'var(--token-teal)';
-
-// Shared pill sizing; the 3D look + press depth come from `.d3-btn`.
-const PILL = 'd3-btn px-3.5 py-2 text-[12px]';
 
 const EMPTY_SUMMARY = {
   totalCustomers: 0,
@@ -74,21 +73,7 @@ const EMPTY_NUMBERS = {
   netPosition: 0,
 };
 
-/*
- * Per-card pastel gradient + icon-chip tint. All hex values now live in
- * index.css as CSS custom properties (--tint-*). The object references
- * those vars so the design system stays a single source of truth.
- */
-const CARD_TINTS = {
-  blue:    { c1: 'var(--tint-blue-c1)',    c2: 'var(--tint-blue-c2)',    c3: 'var(--tint-blue-c3)',    chip1: 'var(--tint-blue-ch1)',    chip2: 'var(--tint-blue-ch2)',    glow: 'var(--tint-blue-glow)'    },
-  coral:   { c1: 'var(--tint-coral-c1)',   c2: 'var(--tint-coral-c2)',   c3: 'var(--tint-coral-c3)',   chip1: 'var(--tint-coral-ch1)',   chip2: 'var(--tint-coral-ch2)',   glow: 'var(--tint-coral-glow)'   },
-  mint:    { c1: 'var(--tint-mint-c1)',    c2: 'var(--tint-mint-c2)',    c3: 'var(--tint-mint-c3)',    chip1: 'var(--tint-mint-ch1)',    chip2: 'var(--tint-mint-ch2)',    glow: 'var(--tint-mint-glow)'    },
-  violet:  { c1: 'var(--tint-violet-c1)',  c2: 'var(--tint-violet-c2)',  c3: 'var(--tint-violet-c3)',  chip1: 'var(--tint-violet-ch1)',  chip2: 'var(--tint-violet-ch2)',  glow: 'var(--tint-violet-glow)'  },
-  emerald: { c1: 'var(--tint-emerald-c1)', c2: 'var(--tint-emerald-c2)', c3: 'var(--tint-emerald-c3)', chip1: 'var(--tint-emerald-ch1)', chip2: 'var(--tint-emerald-ch2)', glow: 'var(--tint-emerald-glow)' },
-  sky:     { c1: 'var(--tint-sky-c1)',     c2: 'var(--tint-sky-c2)',     c3: 'var(--tint-sky-c3)',     chip1: 'var(--tint-sky-ch1)',     chip2: 'var(--tint-sky-ch2)',     glow: 'var(--tint-sky-glow)'     },
-  rose:    { c1: 'var(--tint-rose-c1)',    c2: 'var(--tint-rose-c2)',    c3: 'var(--tint-rose-c3)',    chip1: 'var(--tint-rose-ch1)',    chip2: 'var(--tint-rose-ch2)',    glow: 'var(--tint-rose-glow)'    },
-  teal:    { c1: 'var(--tint-teal-c1)',    c2: 'var(--tint-teal-c2)',    c3: 'var(--tint-teal-c3)',    chip1: 'var(--tint-teal-ch1)',    chip2: 'var(--tint-teal-ch2)',    glow: 'var(--tint-teal-glow)'    },
-};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // ─── IST Helpers ───────────────────────────────────────────────────────────
 
@@ -129,380 +114,665 @@ function formatShortDate(dateStr) {
   });
 }
 
-// ─── Summary Card (tilting 3D surface) ─────────────────────────────────────
-
-function SummaryCard({ icon: Icon, label, value, tint, onClick, actionHint, tooltip }) {
-  const [showTooltip, setShowTooltip] = useState(false);
- 
-  const interactiveProps = onClick
-    ? {
-        role: 'button',
-        tabIndex: 0,
-        onClick,
-        onKeyDown: (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onClick();
-          }
-        },
-        'aria-label': actionHint ? `${label} — ${actionHint}` : label,
-        title: actionHint || label,
-      }
-    : {};
-
-  return (
-    <Tilt3D
-      className={`d3-card ${onClick ? 'cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4338CA]/60' : ''}`}
-      style={{
-        '--c1': tint.c1,
-        '--c2': tint.c2,
-        '--c3': tint.c3,
-        '--chip-1': tint.chip1,
-        '--chip-2': tint.chip2,
-        '--chip-glow': tint.glow,
-      }}
-      {...interactiveProps}
-      onMouseEnter={tooltip ? () => setShowTooltip(true) : undefined}
-      onMouseLeave={tooltip ? () => setShowTooltip(false) : undefined}
-    >
-      <div className="relative z-10">
-        <div className="flex items-start justify-between gap-2">
-          <div className="d3-chip">
-            <Icon size={21} />
-          </div>
-          {onClick && (
-            <span
-              className="w-7 h-7 rounded-full flex items-center justify-center opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
-              style={{
-                background: 'rgba(255,255,255,0.8)',
-                color: tint.chip2,
-                boxShadow: 'inset 0 1px 0 #fff, 0 4px 10px -6px rgba(30,27,51,0.5)',
-              }}
-              aria-hidden="true"
-            >
-              <ArrowRight size={13} />
-            </span>
-          )}
-        </div>
-        <p className="d3-metric text-[25px] sm:text-[28px] mt-3.5 truncate" style={{ color: INK }}>
-          {value != null ? value : <span className="d3-skel h-8 w-20 inline-block" />}
-        </p>
-        <p className="text-[12.5px] font-medium mt-1.5" style={{ color: '#5B6178' }}>
-          {label}
-        </p>
-      </div>
-      {tooltip && showTooltip && (
-        <div
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 text-[11.5px] font-medium text-white rounded-lg shadow-lg whitespace-nowrap z-20"
-          style={{ background: 'rgba(30,27,51,0.95)', boxShadow: '0 8px 24px -8px rgba(30,27,51,0.4)' }}
-        >
-          {tooltip}
-          <div
-            className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0"
-            style={{ borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderTop: '6px solid rgba(30,27,51,0.95)' }}
-          />
-        </div>
-      )}
-    </Tilt3D>
-  );
-}
-
-// ─── Section header (shared by every dashboard panel) ─────────────────────
+// ─── Shared Components ─────────────────────────────────────────────────────
 
 function PanelHeader({ title, subtitle, children }) {
   return (
-    <div
-      className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-      style={{
-        borderBottom: '1px solid #EEF0FA',
-        background: 'linear-gradient(180deg, rgba(248,249,254,0.9), rgba(255,255,255,0))',
-      }}
-    >
+    <div className="flex flex-wrap items-center justify-between gap-3 p-5 border-b border-[var(--color-border)] bg-[var(--color-bg)]">
       <div>
-        <h3 className="text-[17px] font-semibold" style={{ color: INK }}>{title}</h3>
-        <p className="text-[12.5px]" style={{ color: '#7C8299' }}>{subtitle}</p>
+        <h3 className="text-[15px] font-semibold text-[var(--color-text-primary)]">{title}</h3>
+        <p className="text-[12px] text-[var(--color-text-muted)]">{subtitle}</p>
       </div>
       <div className="flex items-center gap-2">{children}</div>
     </div>
   );
 }
 
-// Ghost ("View All") button — outlined, still gets press depth from `.d3-btn`.
 function GhostButton({ onClick, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="d3-btn px-3 py-2 text-[12px]"
-      style={{
-        color: '#4B5169',
-        background: 'linear-gradient(160deg, #FFFFFF, #F1F3FB)',
-        boxShadow: 'inset 0 1px 0 #fff, 0 8px 16px -12px rgba(90,94,140,0.9)',
-      }}
+      className="btn btn-ghost btn-sm"
+      style={{ color: 'var(--color-text-secondary)' }}
     >
       {children}
     </button>
   );
 }
 
-// ─── Loading / empty state helpers ─────────────────────────────────────────
+function ViewAllButton({ onClick, t }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="btn btn-secondary btn-sm"
+    >
+      {t('common.viewAll')} <ChevronDown size={12} />
+    </button>
+  );
+}
 
-function RowsSkeleton() {
+function LoadingRows({ count = 3 }) {
   return (
     <div className="p-5 space-y-3" aria-hidden="true">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="d3-skel h-12" />
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="skeleton skeleton-table-row" />
       ))}
     </div>
   );
 }
 
-function EmptyState({ icon: Icon, tint, title, body, action }) {
+function EmptyState({ icon: Icon, title, body, action, className = '' }) {
   return (
-    <div className="flex flex-col items-center py-9 px-5 text-center">
-      <div
-        className="d3-float w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
-        style={{
-          background: `linear-gradient(150deg, ${tint.chip1}, ${tint.chip2})`,
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.45), 0 16px 26px -12px ${tint.glow}`,
-        }}
-      >
-        <Icon size={28} color="#fff" />
+    <div className={`empty-state ${className}`}>
+      <div className="empty-state-icon" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+        <Icon size={32} />
       </div>
-      <h4 className="text-[15px] font-bold" style={{ color: INK }}>{title}</h4>
-      <p className="text-[13px] max-w-xs mt-1 mb-4" style={{ color: '#6B7189' }}>{body}</p>
-      {action}
+      <h4 className="empty-state-title">{title}</h4>
+      <p className="empty-state-text">{body}</p>
+      {action && <div className="empty-state-action">{action}</div>}
     </div>
   );
 }
 
-// ─── Cash Flow Chart (sample shape until analytics day) ────────────────────
-
-function CashFlowChart() {
-  const { t } = useTranslation();
-  const months = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const dots = [[8, 80], [25, 71], [42, 43], [58, 23], [81, 49], [99.5, 11]];
-  const curve = 'M0,104 C40,108 70,110 96,110 C170,110 240,104 300,96 C380,84 440,68 504,56 C570,46 630,38 696,31 C730,28 760,27 790,28 C870,30 920,66 972,66 C1040,66 1120,36 1200,14';
-
+function MetricCard({
+  icon: Icon,
+  label,
+  value,
+  metricColor = 'var(--primary)',
+  metricIconBg = 'var(--primary-soft)',
+  metricIconColor = 'var(--primary)',
+  trend,
+  trendLabel,
+  description,
+  onClick,
+  tooltip,
+}) {
   return (
-    <div className="d3-panel overflow-hidden">
-      <PanelHeader title={t('dashboard.chartTitle')} subtitle={t('dashboard.chartSubtitle')}>
-        <span className="d3-btn px-3 py-1.5 text-[11px]" style={{ background: '#EDEFF9', color: '#6B7189' }}>
-          {t('common.comingSoon')}
-        </span>
-      </PanelHeader>
-
-      <div className="p-5">
-        <div
-          className="relative h-32 rounded-2xl"
-          style={{
-            backgroundImage: 'radial-gradient(#C7CCE4 1px, transparent 1px)',
-            backgroundSize: '10px 10px',
-            boxShadow: 'inset 0 2px 8px rgba(90,94,140,0.12), inset 0 -2px 6px rgba(255,255,255,0.9)',
-          }}
-        >
-          <svg viewBox="0 0 1200 130" preserveAspectRatio="none" className="w-full h-full block" role="img" aria-label={t('dashboard.chartSampleAria')}>
-            <defs>
-              <linearGradient id="cashFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#4F46E5" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d={`${curve} L1200,130 L0,130 Z`} fill="url(#cashFill)" />
-            <path d={curve} fill="none" stroke="#4F46E5" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-          </svg>
-          {dots.map(([left, top]) => (
-            <span
-              key={left}
-              className="absolute w-3 h-3 rounded-full -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${left}%`, top: `${top}%`, background: TEAL, boxShadow: '0 4px 10px -2px rgba(13,148,136,0.8)' }}
-            />
-          ))}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`metric-card ${onClick ? 'cursor-pointer' : ''}`}
+      style={{ '--metric-color': metricColor, '--metric-icon-bg': metricIconBg, '--metric-icon-color': metricIconColor }}
+      disabled={!onClick}
+    >
+      <div className="metric-header">
+        <div className="metric-icon" style={{ background: metricIconBg, color: metricIconColor }}>
+          <Icon size={22} />
         </div>
+        {trend !== undefined && (
+          <div className={`metric-trend ${trend >= 0 ? 'positive' : 'negative'}`}>
+            <span>{trend >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}</span>
+            <span>{Math.abs(trend)}%</span>
+          </div>
+        )}
+      </div>
+      <div className="metric-value" style={{ color: 'var(--color-text-primary)' }}>
+        {value != null ? value : <span className="skeleton skeleton-title" />}
+      </div>
+      <p className="metric-label">{label}</p>
+      {description && <p className="metric-description">{description}</p>}
+      {trendLabel && <p className="metric-description" style={{ color: trend >= 0 ? 'var(--success-text)' : 'var(--danger-text)' }}>{trendLabel}</p>}
+      {tooltip && <div className="absolute top-4 right-4 text-[var(--color-text-muted)]" style={{ fontSize: '10px' }}>{tooltip}</div>}
+    </button>
+  );
+}
 
-        <div className="relative h-7 text-[12px]" style={{ color: '#9AA0B8' }}>
-          {months.map((m, i) => (
-            <span key={m} className="absolute top-1 -translate-x-1/2" style={{ left: `${[8, 25, 42, 58, 75, 92][i]}%` }}>{m}</span>
-          ))}
-        </div>
+// ─── Chart Components ──────────────────────────────────────────────────────
 
-        <div className="flex flex-col items-center text-center pt-4 pb-1 px-5">
-          <BarChart3 size={24} style={{ color: '#B9BFD6' }} className="mb-1.5" />
-          <p className="text-[13.5px] font-semibold" style={{ color: '#4B5169' }}>{t('dashboard.chartAnalyticsTitle')}</p>
-          <p className="text-[12px] max-w-xs" style={{ color: '#7C8299' }}>
-            {t('dashboard.chartAnalyticsSubtitle')}
+const CHART_COLORS = {
+  credit: '#7C3AED',
+  payment: '#059669',
+  outstanding: '#D97706',
+  grid: '#E8D9F5',
+  text: '#8A8FA8',
+};
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-3 shadow-xl" style={{ minWidth: 160 }}>
+        <p className="text-[12px] font-medium text-[var(--color-text-primary)]">{label}</p>
+        {payload.map((entry, index) => (
+          <p key={index} className="text-[12px] font-semibold" style={{ color: entry.color }}>
+            {entry.name}: {formatINR(entry.value)}
           </p>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
+
+function MonthlyCreditPaymentChart({ data, loading, t }) {
+  if (loading || !data?.length) {
+    return (
+      <div className="chart-container">
+        <div className="chart-header">
+          <div>
+            <h4 className="chart-title">{t('dashboard.monthlyCreditVsPayment')}</h4>
+            <p className="chart-subtitle">{t('dashboard.monthlyCreditVsPaymentDesc')}</p>
+          </div>
         </div>
+        <div className="chart-wrapper">
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={Array.from({ length: 6 }, (_, i) => ({ month: MONTHS[i], credit: 0, payment: 0 }))}>
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+              <XAxis dataKey="month" tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} tickFormatter={(v) => formatINR(v)} />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend />
+              <Bar dataKey="credit" name={t('dashboard.credit')} fill={CHART_COLORS.credit} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="payment" name={t('dashboard.payment')} fill={CHART_COLORS.payment} radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="chart-container">
+      <div className="chart-header">
+        <div>
+          <h4 className="chart-title">{t('dashboard.monthlyCreditVsPayment')}</h4>
+          <p className="chart-subtitle">{t('dashboard.monthlyCreditVsPaymentDesc')}</p>
+        </div>
+      </div>
+      <div className="chart-wrapper">
+        <ResponsiveContainer width="100%" height={280}>
+          <BarChart data={data} layout="vertical">
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} horizontal={false} />
+            <XAxis type="number" tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} tickFormatter={(v) => formatINR(v)} />
+            <YAxis type="category" dataKey="month" tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} width={60} />
+            <Tooltip content={<CustomTooltip />} />
+            <Legend />
+            <Bar dataKey="credit" name={t('dashboard.credit')} fill={CHART_COLORS.credit} radius={[0, 4, 4, 0]} />
+            <Bar dataKey="payment" name={t('dashboard.payment')} fill={CHART_COLORS.payment} radius={[0, 4, 4, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );
 }
 
-// ─── Recent Reminder Activity ──────────────────────────────────────────────
+function DailyCollectionTrendsChart({ data, loading, t }) {
+  if (loading || !data?.length) {
+    return (
+      <div className="chart-container">
+        <div className="chart-header">
+          <div>
+            <h4 className="chart-title">{t('dashboard.dailyCollectionTrends')}</h4>
+            <p className="chart-subtitle">{t('dashboard.dailyCollectionTrendsDesc')}</p>
+          </div>
+        </div>
+        <div className="chart-wrapper">
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={Array.from({ length: 7 }, (_, i) => ({ day: MONTHS[i].slice(0, 3), collections: 0 }))}>
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+              <XAxis dataKey="day" tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} tickFormatter={(v) => formatINR(v)} />
+              <Tooltip content={<CustomTooltip />} />
+              <Line
+                type="monotone"
+                dataKey="collections"
+                stroke={CHART_COLORS.payment}
+                strokeWidth={3}
+                dot={{ r: 5, fill: CHART_COLORS.payment, stroke: 'white', strokeWidth: 2 }}
+                activeDot={{ r: 7, fill: CHART_COLORS.payment }}
+              />
+              <Area type="monotone" dataKey="collections" fill={CHART_COLORS.payment} opacity={0.1} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    );
+  }
 
-function RecentReminderActivity({ items, loading, onCreateReminder, onViewAll, onOpenCustomer }) {
-  const { t } = useTranslation();
   return (
-    <div className="d3-panel overflow-hidden">
-      <PanelHeader title={t('dashboard.remindersTitle')} subtitle={t('dashboard.remindersSubtitle')}>
-        <button type="button" onClick={onCreateReminder} className={`${PILL} d3-btn-teal`}>
-          <BellRing size={13} /> {t('dashboard.createReminder')}
-        </button>
-        <GhostButton onClick={onViewAll}>
-          {t('dashboard.viewAll')} <ArrowRight size={13} />
-        </GhostButton>
-      </PanelHeader>
-
-      {loading ? (
-        <RowsSkeleton />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={BellRing}
-          tint={CARD_TINTS.emerald}
-          title={t('dashboard.remindersEmptyTitle')}
-          body={t('dashboard.remindersEmptyBody')}
-          action={
-            <button type="button" onClick={onCreateReminder} className={`${PILL} d3-btn-teal`}>
-              <Plus size={14} /> {t('dashboard.createReminder')}
-            </button>
-          }
-        />
-      ) : (
+    <div className="chart-container">
+      <div className="chart-header">
         <div>
-          {items.map((r) => {
+          <h4 className="chart-title">{t('dashboard.dailyCollectionTrends')}</h4>
+          <p className="chart-subtitle">{t('dashboard.dailyCollectionTrendsDesc')}</p>
+        </div>
+      </div>
+      <div className="chart-wrapper">
+        <ResponsiveContainer width="100%" height={280}>
+          <LineChart data={data}>
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+            <XAxis dataKey="day" tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: CHART_COLORS.text }} axisLine={false} tickFormatter={(v) => formatINR(v)} />
+            <Tooltip content={<CustomTooltip />} />
+            <Line
+              type="monotone"
+              dataKey="collections"
+              stroke={CHART_COLORS.payment}
+              strokeWidth={3}
+              dot={{ r: 5, fill: CHART_COLORS.payment, stroke: 'white', strokeWidth: 2 }}
+              activeDot={{ r: 7, fill: CHART_COLORS.payment }}
+            />
+            <Area type="monotone" dataKey="collections" fill={CHART_COLORS.payment} opacity={0.1} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function TopOutstandingChart({ data, loading, t }) {
+  if (loading || !data?.length) {
+    return (
+      <div className="chart-container">
+        <div className="chart-header">
+          <div>
+            <h4 className="chart-title">{t('dashboard.topOutstanding')}</h4>
+            <p className="chart-subtitle">{t('dashboard.topOutstandingDesc')}</p>
+          </div>
+        </div>
+        <div className="chart-wrapper h-[280px] flex items-center justify-center">
+          <EmptyState
+            icon={Users}
+            title={t('dashboard.noOutstandingCustomers')}
+            body={t('dashboard.noOutstandingCustomersDesc')}
+            className="w-full"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="chart-container">
+      <div className="chart-header">
+        <div>
+          <h4 className="chart-title">{t('dashboard.topOutstanding')}</h4>
+          <p className="chart-subtitle">{t('dashboard.topOutstandingDesc')}</p>
+        </div>
+      </div>
+      <div className="chart-wrapper h-[280px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              cx="50%"
+              cy="50%"
+              innerRadius={60}
+              outerRadius={100}
+              paddingAngle={2}
+              dataKey="outstandingBalance"
+              nameKey="name"
+              label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              labelLine={false}
+            >
+              {data.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={`hsl(${(index * 45) % 360}, 65%, 55%)`} />
+              ))}
+            </Pie>
+            <Tooltip
+              content={<CustomTooltip />}
+              formatter={(value) => [formatINR(value), '']}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function PaymentCollectionRateGauge({ rate, loading, t }) {
+  const displayRate = loading ? 0 : Math.round(rate);
+  const gaugeColor = displayRate >= 80 ? 'var(--success)' : displayRate >= 50 ? 'var(--warning)' : 'var(--danger)';
+
+  return (
+    <div className="card">
+      <div className="card-content flex flex-col items-center justify-center py-10">
+        <div className="relative w-40 h-40 mb-6">
+          <svg viewBox="0 0 160 160" className="w-full h-full transform -rotate-90">
+            <circle
+              cx="80"
+              cy="80"
+              r="70"
+              fill="none"
+              stroke="var(--color-border)"
+              strokeWidth="12"
+            />
+            <circle
+              cx="80"
+              cy="80"
+              r="70"
+              fill="none"
+              stroke={gaugeColor}
+              strokeWidth="12"
+              strokeDasharray={`${displayRate * 4.398} 439.8`}
+              strokeLinecap="round"
+              className="transition-all duration-1000"
+            />
+          </svg>
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-center">
+              <p className="text-[32px] font-bold text-[var(--color-text-primary)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {loading ? '—' : `${displayRate}%`}
+              </p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">{t('dashboard.collectionRate')}</p>
+            </div>
+          </div>
+        </div>
+        <p className="text-center text-[13px] text-[var(--color-text-secondary)] max-w-xs">
+          {t('dashboard.collectionRateDesc', { rate: displayRate })}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ─── Table Components ──────────────────────────────────────────────────────
+
+function TopOutstandingTable({ customers, loading, navigate, t }) {
+  const topCustomers = customers
+    .filter((c) => (c.outstandingBalance || 0) > 0)
+    .sort((a, b) => (b.outstandingBalance || 0) - (a.outstandingBalance || 0))
+    .slice(0, 5);
+
+  if (loading) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h4 className="card-title">{t('dashboard.topOutstanding')}</h4>
+        </div>
+        <div className="table-container">
+          <LoadingRows count={5} />
+        </div>
+      </div>
+    );
+  }
+
+  if (topCustomers.length === 0) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h4 className="card-title">{t('dashboard.topOutstanding')}</h4>
+        </div>
+        <div className="card-content">
+          <EmptyState
+            icon={Users}
+            title={t('dashboard.noOutstandingCustomers')}
+            body={t('dashboard.noOutstandingCustomersDesc')}
+            className="py-8"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <h4 className="card-title">{t('dashboard.topOutstanding')}</h4>
+        <ViewAllButton onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')} t={t} />
+      </div>
+      <div className="table-container">
+        <table className="table">
+          <thead>
+            <tr>
+              <th className="w-8"></th>
+              <th>{t('customers.colCustomer')}</th>
+              <th className="hidden sm:table-cell">{t('customers.colPhone')}</th>
+              <th className="text-right">{t('dashboard.outstanding')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {topCustomers.map((c, i) => (
+              <tr key={c._id} onClick={() => navigate(`/customers/${c._id}`)} className="cursor-pointer">
+                <td className="text-center text-[12px] font-medium text-[var(--color-text-muted)]">{i + 1}</td>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <div className="avatar avatar-sm" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                      {c.name?.charAt(0)?.toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="font-medium text-[var(--color-text-primary)] truncate max-w-[180px]">{c.name}</p>
+                      <p className="text-[11px] text-[var(--color-text-muted)] truncate max-w-[180px]">
+                        {c.phone ? `+91 ${c.phone}` : t('customers.noPhoneNumber')}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td className="hidden sm:table-cell text-[13px] text-[var(--color-text-secondary)]">
+                  {c.phone ? `+91 ${c.phone}` : '—'}
+                </td>
+                <td className="text-right font-mono font-semibold text-[var(--color-text-primary)]">
+                  {formatINR(c.outstandingBalance)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function RecentTransactionsTable({ transactions, loading, customers, navigate, onAddTransaction, t }) {
+  if (loading) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h4 className="card-title">{t('dashboard.recentTransactions')}</h4>
+        </div>
+        <div className="table-container">
+          <LoadingRows count={5} />
+        </div>
+      </div>
+    );
+  }
+
+  const displayTransactions = transactions.slice(0, 5);
+
+  if (displayTransactions.length === 0) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h4 className="card-title">{t('dashboard.recentTransactions')}</h4>
+          {customers.length > 0 && (
+            <button type="button" onClick={onAddTransaction} className="btn btn-primary btn-sm">
+              <Plus size={14} /> {t('dashboard.addTransaction')}
+            </button>
+          )}
+        </div>
+        <div className="card-content">
+          <EmptyState
+            icon={BarChart2}
+            title={t('dashboard.noTransactions')}
+            body={t('dashboard.noTransactionsDesc')}
+            action={
+              customers.length > 0 && (
+                <button type="button" onClick={onAddTransaction} className="btn btn-primary">
+                  <Plus size={14} /> {t('dashboard.addFirstTransaction')}
+                </button>
+              )
+            }
+            className="py-8"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <h4 className="card-title">{t('dashboard.recentTransactions')}</h4>
+        <div className="flex items-center gap-2">
+          {customers.length > 0 && (
+            <button type="button" onClick={onAddTransaction} className="btn btn-primary btn-sm">
+              <Plus size={14} /> {t('dashboard.addTransaction')}
+            </button>
+          )}
+          <ViewAllButton onClick={() => navigate('/transactions')} t={t} />
+        </div>
+      </div>
+      <div className="table-container">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{t('transactions.colCustomer')}</th>
+              <th className="hidden md:table-cell">{t('transactions.colType')}</th>
+              <th className="hidden lg:table-cell">{t('transactions.colMethod')}</th>
+              <th className="hidden sm:table-cell">{t('transactions.colDate')}</th>
+              <th className="text-right">{t('transactions.colAmount')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {displayTransactions.map((tx) => {
+              const meta = TRANSACTION_TYPE_MAP[tx.type] || TRANSACTION_TYPE_OPTIONS[0];
+              const cust = typeof tx.customer === 'object' ? tx.customer : null;
+              return (
+                <tr key={tx._id} onClick={cust ? () => navigate(`/customers/${cust._id}`) : undefined} className={cust ? 'cursor-pointer' : ''}>
+                  <td>
+                    <div className="flex items-center gap-2">
+                      {cust && (
+                        <div className="avatar avatar-xs" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                          {cust.name?.charAt(0)?.toUpperCase()}
+                        </div>
+                      )}
+                      <div>
+                        <p className="font-medium text-[var(--color-text-primary)] truncate max-w-[160px]">
+                          {cust?.name || t('dashboard.customer')}
+                        </p>
+                        {tx.description && (
+                          <p className="text-[11px] text-[var(--color-text-muted)] truncate max-w-[160px]">
+                            {tx.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="hidden md:table-cell">
+                    <span className="badge" style={{
+                      background: meta.badgeBg,
+                      color: meta.badgeText,
+                      borderColor: meta.badgeBorder,
+                    }}>
+                      {meta.shortLabel}
+                    </span>
+                  </td>
+                  <td className="hidden lg:table-cell text-[12px] text-[var(--color-text-secondary)]">
+                    {PAYMENT_METHOD_MAP[tx.paymentMethod] || tx.paymentMethod}
+                  </td>
+                  <td className="hidden sm:table-cell text-[12px] text-[var(--color-text-muted)]">
+                    {formatShortDate(tx.transactionDate)}
+                  </td>
+                  <td className="text-right font-mono text-[var(--color-text-primary)]" style={{ color: meta.badgeText }}>
+                    {meta.amountPrefix}{formatINR(tx.amount)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ─── Reminders ─────────────────────────────────────────────────────────────
+
+function UpcomingReminders({ reminders, loading, onCreateReminder, onViewAll, navigate, t }) {
+  const upcoming = reminders
+    .filter((r) => r.status === 'scheduled' || r.status === 'pending')
+    .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt))
+    .slice(0, 5);
+
+  if (loading) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h4 className="card-title">{t('dashboard.upcomingReminders')}</h4>
+        </div>
+        <div className="p-5 space-y-3">
+          <LoadingRows count={3} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <h4 className="card-title">{t('dashboard.upcomingReminders')}</h4>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onCreateReminder} className="btn btn-primary btn-sm">
+            <Plus size={14} /> {t('dashboard.createReminder')}
+          </button>
+          <ViewAllButton onClick={onViewAll} t={t} />
+        </div>
+      </div>
+      {upcoming.length === 0 ? (
+        <div className="card-content">
+          <EmptyState
+            icon={Clock}
+            title={t('dashboard.noUpcomingReminders')}
+            body={t('dashboard.noUpcomingRemindersDesc')}
+            action={
+              <button type="button" onClick={onCreateReminder} className="btn btn-primary">
+                <Plus size={14} /> {t('dashboard.createReminder')}
+              </button>
+            }
+            className="py-8"
+          />
+        </div>
+      ) : (
+        <div className="p-5 space-y-3 border-t border-[var(--color-border)]">
+          {upcoming.map((r) => {
             const meta = REMINDER_STATUS_META[r.status] || REMINDER_STATUS_META.scheduled;
             const cust = typeof r.customer === 'object' ? r.customer : null;
             return (
-              <div key={r._id} className="px-5 py-3.5 flex items-center justify-between gap-3 transition" style={{ borderTop: '1px solid #F2F4FC' }}>
-                <div className="min-w-0">
+              <div
+                key={r._id}
+                className="flex items-center justify-between gap-3 p-3 rounded-lg hover:bg-[var(--color-surface-hover)] transition"
+                onClick={cust ? () => navigate(`/customers/${cust._id}`) : undefined}
+                style={{ cursor: cust ? 'pointer' : 'default' }}
+              >
+                <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => cust && onOpenCustomer(cust._id)}
-                      className="text-[14px] font-semibold hover:underline truncate"
-                      style={{ color: INK }}
-                    >
-                      {cust?.name || t('dashboard.customer')}
-                    </button>
+                    {cust && (
+                      <span className="font-medium text-[var(--color-text-primary)] truncate">{cust.name}</span>
+                    )}
                     <span
-                      className="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                      className="badge"
                       style={{
                         background: meta.bg,
                         color: meta.color,
-                        boxShadow: `inset 0 0 0 1px ${meta.border}`,
+                        borderColor: meta.border,
                       }}
                     >
                       {meta.label}
                     </span>
                     {r.isOverdue && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold" style={{ background: '#FFECEF', color: '#B91C1C', boxShadow: 'inset 0 0 0 1px #FECDD3' }}>
-                        {t('dashboard.remindersOverdueDays', { days: r.overdueDays })}
-                      </span>
+                      <span className="badge badge-danger">{t('dashboard.overdue')}</span>
                     )}
                   </div>
-                  <p className="text-[12px] truncate mt-0.5" style={{ color: '#8A8FA8' }}>
-                    {REMINDER_CHANNEL_MAP[r.channel]} · {t('dashboard.remindersScheduledLabel')} {formatISTDateTime(r.scheduledAt)}
+                  <p className="text-[12px] text-[var(--color-text-muted)] mt-1 truncate">
+                    {REMINDER_CHANNEL_MAP[r.channel]} · {t('dashboard.scheduled')} {formatISTDateTime(r.scheduledAt)}
                   </p>
                 </div>
-                <span className="d3-metric text-[15px] whitespace-nowrap" style={{ color: INK }}>
-                  {formatINR(r.amount)}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Recent Transactions ───────────────────────────────────────────────────
-
-function RecentTransactions({
-  transactions,
-  loading,
-  error,
-  hasCustomers,
-  onAddTransaction,
-  onViewAll,
-  onOpenCustomer,
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="d3-panel overflow-hidden">
-      <PanelHeader title={t('dashboard.txTitle')} subtitle={t('dashboard.txSubtitle')}>
-        {hasCustomers && (
-          <button type="button" onClick={onAddTransaction} className={`${PILL} d3-btn-teal`}>
-            <Plus size={14} /> {t('dashboard.txRecordEntry')}
-          </button>
-        )}
-        <GhostButton onClick={onViewAll}>
-          {t('dashboard.viewAll')} <ArrowRight size={13} />
-        </GhostButton>
-      </PanelHeader>
-
-      {loading ? (
-        <RowsSkeleton />
-      ) : error ? (
-        <p className="py-10 text-center text-[13.5px]" style={{ color: '#8A8FA8' }}>
-          {t('dashboard.txError')}
-        </p>
-      ) : transactions.length === 0 ? (
-        <EmptyState
-          icon={Receipt}
-          tint={CARD_TINTS.teal}
-          title={t('dashboard.txEmptyTitle')}
-          body={hasCustomers ? t('dashboard.txEmptyBody') : t('dashboard.txEmptyBodyNoCustomer')}
-          action={
-            hasCustomers && (
-              <button type="button" onClick={onAddTransaction} className={`${PILL} d3-btn-teal`}>
-                <Plus size={14} /> {t('dashboard.txAddFirst')}
-              </button>
-            )
-          }
-        />
-      ) : (
-        <div>
-          {transactions.map((tx) => {
-            const meta = TRANSACTION_TYPE_MAP[tx.type] || TRANSACTION_TYPE_MAP.credit;
-            const cust = typeof tx.customer === 'object' ? tx.customer : null;
-            return (
-              <div
-                key={tx._id}
-                className="px-5 py-3.5 flex items-center justify-between gap-3 transition"
-                style={{ borderTop: '1px solid #F2F4FC' }}
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-semibold text-[var(--color-text-primary)]">
+                    {formatINR(r.amount)}
+                  </span>
+                  {cust && (
                     <button
                       type="button"
-                      onClick={() => cust && onOpenCustomer(cust._id)}
-                      className="text-[14px] font-semibold hover:underline truncate"
-                      style={{ color: INK }}
+                      onClick={(e) => { e.stopPropagation(); navigate(`/customers/${cust._id}`); }}
+                      className="icon-btn icon-btn-sm"
+                      aria-label={t('customers.viewDetails')}
                     >
-                      {cust?.name || t('dashboard.customer')}
+                      <Eye size={14} />
                     </button>
-                    <span
-                      className="px-2 py-0.5 rounded-full text-[11px] font-bold"
-                      style={{
-                        background: meta.badgeBg,
-                        color: meta.badgeText,
-                        boxShadow: `inset 0 0 0 1px ${meta.badgeBorder}`,
-                      }}
-                    >
-                      {meta.shortLabel}
-                    </span>
-                  </div>
-                  <p className="text-[12px] truncate mt-0.5" style={{ color: '#8A8FA8' }}>
-                    {formatShortDate(tx.transactionDate)} ·{' '}
-                    {PAYMENT_METHOD_MAP[tx.paymentMethod] || tx.paymentMethod}
-                    {tx.description ? ` · ${tx.description}` : ''}
-                  </p>
+                  )}
                 </div>
-                <span className="d3-metric text-[15px] whitespace-nowrap" style={{ color: meta.badgeText }}>
-                  {meta.amountPrefix}
-                  {formatINR(tx.amount)}
-                </span>
               </div>
             );
           })}
@@ -512,121 +782,92 @@ function RecentTransactions({
   );
 }
 
-// ─── Recent Customer Ledger ────────────────────────────────────────────────
+// ─── Summary Cards Row ─────────────────────────────────────────────────────
 
-function RecentLedger({ customers, loading, error, onAddCustomer, onOpenCustomer }) {
-  const { t } = useTranslation();
-  let message = null;
-  if (loading) message = t('dashboard.ledgerLoading');
-  else if (error) message = t('dashboard.ledgerError');
-
+function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, navigate, t }) {
   return (
-    <div className="d3-panel overflow-hidden">
-      <PanelHeader title={t('dashboard.ledgerTitle')} subtitle={t('dashboard.ledgerSubtitle')}>
-        <button type="button" onClick={onAddCustomer} className={`${PILL} d3-btn-primary`}>
-          <Plus size={14} /> {t('dashboard.ledgerAddCustomer')}
-        </button>
-      </PanelHeader>
-
-      {message ? (
-        <p className="py-12 text-center text-[13.5px]" style={{ color: '#8A8FA8', borderTop: '1px solid #F2F4FC' }}>{message}</p>
-      ) : customers.length === 0 ? (
-        <div style={{ borderTop: '1px solid #F2F4FC' }}>
-          <EmptyState
-            icon={BookOpen}
-            tint={CARD_TINTS.violet}
-            title={t('dashboard.ledgerEmptyTitle')}
-            body={t('dashboard.ledgerEmptyBody')}
-            action={
-              <button type="button" onClick={onAddCustomer} className={`${PILL} d3-btn-teal`}>
-                <Plus size={14} /> {t('dashboard.ledgerAddFirst')}
-              </button>
-            }
-          />
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="text-left text-[12px]" style={{ borderTop: '1px solid #F2F4FC', color: '#9AA0B8' }}>
-                {['ledgerColCustomer', 'ledgerColPhone', 'ledgerColBalance', 'ledgerColReminders'].map((headerKey) => (
-                  <th key={headerKey} className="px-5 py-2.5 font-medium">{t(`dashboard.${headerKey}`)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {customers.slice(0, 5).map((c) => {
-                const hasPhone = validatePhone(c.phone);
-                const link = hasPhone
-                  ? buildSafeWhatsAppUrl(c.phone, t('dashboard.whatsAppMessage', { name: c.name || '' }))
-                  : null;
-                const badge = getBalanceBadge(c.outstandingBalance);
-                return (
-                  <tr key={c._id} className="text-[14px]" style={{ borderTop: '1px solid #F2F4FC' }}>
-                    <td className="px-5 py-3 font-medium" style={{ color: INK }}>
-                      <button
-                        type="button"
-                        onClick={() => onOpenCustomer(c._id)}
-                        className="hover:underline text-left font-semibold"
-                        style={{ color: INK }}
-                      >
-                        {c.name}
-                      </button>
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap" style={{ color: '#7C8299' }}>
-                      {hasPhone ? `+91 ${c.phone}` : t('dashboard.phoneNotAvailable')}
-                    </td>
-                    <td className="px-5 py-3 whitespace-nowrap">
-                      <span
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11.5px] font-bold"
-                        style={{
-                          background: badge.bg,
-                          color: badge.color,
-                          boxShadow: `inset 0 0 0 1px ${badge.border}`,
-                        }}
-                      >
-                        {badge.label}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled
-                          title={t('common.comingSoon')}
-                          className="d3-btn d3-btn-primary px-3 py-2 text-[12px]"
-                        >
-                          <Phone size={13} /> {t('dashboard.aiAutoCall')}
-                        </button>
-                        {link ? (
-                          <a href={link} target="_blank" rel="noopener noreferrer" className={`${PILL} d3-btn-primary`}>
-                            <MessageCircle size={13} /> {t('dashboard.whatsAppReminder')}
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled
-                            title={t('dashboard.phoneNotAvailable')}
-                            className="d3-btn px-3 py-2 text-[12px]"
-                            style={{ background: '#EDEFF9', color: '#9AA0B8' }}
-                          >
-                            <MessageCircle size={13} /> {t('dashboard.phoneNotAvailable')}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {customers.length > 5 && (
-            <p className="py-3 text-center text-[12.5px]" style={{ color: '#8A8FA8', borderTop: '1px solid #F2F4FC' }}>
-              {t('dashboard.moreCustomers', { count: customers.length - 5 })}
-            </p>
-          )}
-        </div>
-      )}
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <MetricCard
+        icon={Users}
+        label={t('dashboard.totalCustomers')}
+        value={loading || error ? '—' : summary.totalCustomers ?? 0}
+        metricColor="var(--primary)"
+        metricIconBg="var(--primary-soft)"
+        metricIconColor="var(--primary)"
+        description={t('dashboard.totalCustomersDesc')}
+        onClick={() => navigate('/customers')}
+      />
+      <MetricCard
+        icon={TrendingUp}
+        label={t('dashboard.totalOutstanding')}
+        value={loading || error ? '—' : formatINR(summary.outstandingBalance)}
+        metricColor="var(--warning)"
+        metricIconBg="var(--warning-soft)"
+        metricIconColor="var(--warning)"
+        description={t('dashboard.totalOutstandingDesc')}
+        onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
+      />
+      <MetricCard
+        icon={ArrowDown}
+        label={t('dashboard.totalPayments')}
+        value={loading || error ? '—' : formatINR(summary.totalPayments)}
+        metricColor="var(--success)"
+        metricIconBg="var(--success-soft)"
+        metricIconColor="var(--success)"
+        description={t('dashboard.totalPaymentsDesc')}
+        onClick={() => navigate('/transactions?type=payment')}
+      />
+      <MetricCard
+        icon={ArrowUp}
+        label={t('dashboard.totalCredit')}
+        value={loading || error ? '—' : formatINR(summary.totalCredit)}
+        metricColor="var(--info)"
+        metricIconBg="var(--info-soft)"
+        metricIconColor="var(--info)"
+        description={t('dashboard.totalCreditDesc')}
+        onClick={() => navigate('/transactions?type=credit')}
+      />
+      <MetricCard
+        icon={IndianRupee}
+        label={t('dashboard.totalToReceive')}
+        value={loading || error ? '—' : formatINR(numbers.totalToReceive)}
+        metricColor="var(--warning)"
+        metricIconBg="var(--warning-soft)"
+        metricIconColor="var(--warning)"
+        description={t('dashboard.totalToReceiveDesc')}
+        onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
+      />
+      <MetricCard
+        icon={BarChart2}
+        label={t('dashboard.advanceHeld')}
+        value={loading || error ? '—' : formatINR(numbers.advanceHeld)}
+        metricColor="var(--success)"
+        metricIconBg="var(--success-soft)"
+        metricIconColor="var(--success)"
+        description={t('dashboard.advanceHeldDesc')}
+        onClick={() => navigate('/customers?filter=advance&sort=balance_asc')}
+      />
+      <MetricCard
+        icon={TrendingUp}
+        label={t('dashboard.netPosition')}
+        value={loading || error ? '—' : formatINR(numbers.netPosition)}
+        metricColor={numbers.netPosition >= 0 ? 'var(--success)' : 'var(--danger)'}
+        metricIconBg={numbers.netPosition >= 0 ? 'var(--success-soft)' : 'var(--danger-soft)'}
+        metricIconColor={numbers.netPosition >= 0 ? 'var(--success)' : 'var(--danger)'}
+        description={t('dashboard.netPositionDesc')}
+        onClick={() => navigate('/analytics')}
+        tooltip={t('dashboard.netPositionTooltip')}
+      />
+      <MetricCard
+        icon={Clock}
+        label={t('dashboard.todaysReminders')}
+        value={loading || error ? '—' : reminderCounts.today}
+        metricColor="var(--success)"
+        metricIconBg="var(--success-soft)"
+        metricIconColor="var(--success)"
+        description={t('dashboard.todaysRemindersDesc')}
+        onClick={() => navigate('/reminders?section=today')}
+      />
     </div>
   );
 }
@@ -647,6 +888,9 @@ export default function DashboardPage() {
   const [reminderCounts, setReminderCounts] = useState(EMPTY_REMINDER_COUNTS);
   const [greetingData, setGreetingData] = useState(null);
   const [recentReminders, setRecentReminders] = useState([]);
+  const [monthlyChartData, setMonthlyChartData] = useState([]);
+  const [dailyChartData, setDailyChartData] = useState([]);
+  const [collectionRate, setCollectionRate] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -659,14 +903,20 @@ export default function DashboardPage() {
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([
-      getDeduped('/customers'),
-      getDeduped('/transactions/summary'),
-      getDeduped('/transactions/numbers'),
-      getDeduped('/reminders/dashboard-summary', { params: { syncGreeting: 'true' } }),
-    ])
-      .then(([custRes, sumRes, numRes, remRes]) => {
+    const fetchData = async () => {
+      try {
+        const [custRes, sumRes, numRes, remRes, monthlyRes, dailyRes, rateRes] = await Promise.all([
+          getDeduped('/customers'),
+          getDeduped('/transactions/summary'),
+          getDeduped('/transactions/numbers'),
+          getDeduped('/reminders/dashboard-summary', { params: { syncGreeting: 'true' } }),
+          getDeduped('/analytics/monthly-credit-payment'),
+          getDeduped('/analytics/daily-collections'),
+          getDeduped('/analytics/collection-rate'),
+        ]);
+
         if (cancelled) return;
+
         setCustomerCount(custRes.data.count ?? 0);
         setCustomers(custRes.data.customers || []);
         setSummary(sumRes.data.summary || EMPTY_SUMMARY);
@@ -675,14 +925,18 @@ export default function DashboardPage() {
         setReminderCounts(remRes.data.counts || EMPTY_REMINDER_COUNTS);
         setGreetingData(remRes.data.greeting || null);
         setRecentReminders(remRes.data.recentActivity || []);
+        setMonthlyChartData(monthlyRes.data.monthly || []);
+        setDailyChartData(dailyRes.data.daily || []);
+        setCollectionRate(rateRes.data.rate || 0);
         setError(false);
-      })
-      .catch(() => {
+      } catch (err) {
         if (!cancelled) setError(true);
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    };
+
+    fetchData();
 
     return () => {
       cancelled = true;
@@ -717,64 +971,70 @@ export default function DashboardPage() {
         ? t('dashboard.greetingEveningHeadline')
         : t('dashboard.greetingMorningHeadline');
 
-  // The four contextual IST highlight tiles share this raised-surface style.
   const tileStyle = {
-    background: 'linear-gradient(150deg, #FFFFFF, #F1F4FE)',
-    boxShadow: 'inset 0 1px 0 #FFFFFF, 0 12px 22px -18px rgba(90,94,140,0.95)',
-    borderRadius: 14,
+    background: 'linear-gradient(150deg, var(--color-surface), var(--color-bg))',
+    boxShadow: 'inset 0 1px 0 var(--color-surface), 0 12px 22px -18px rgba(90,94,140,0.1)',
+    borderRadius: 'var(--radius-xl)',
+    border: '1px solid var(--color-border)',
   };
 
   const highlightTileClass =
-    'px-3.5 py-2.5 w-full text-left cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:brightness-[1.01] active:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4338CA]/60 group';
+    'px-4 py-3 w-full text-left cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60 group';
 
   return (
     <DashboardLayout showVoiceBar>
       <div className="space-y-5">
-        {/* IST Time-based Good Morning / Good Noon / Good Evening Summary Banner */}
+        {/* IST Time-based Greeting Banner */}
         <div
-          className="d3-panel p-5 sm:p-6"
-          style={{ background: 'linear-gradient(135deg, #EEF1FF 0%, #FFFFFF 55%, #E8FBF3 100%)' }}
+          className="card p-5 sm:p-6"
+          style={{
+            background: 'linear-gradient(135deg, var(--primary-soft) 0%, var(--color-surface) 55%, var(--success-soft) 100%)',
+            border: '1px solid var(--color-border)',
+          }}
         >
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
-              <h1 className="text-[26px] sm:text-[30px] font-bold leading-tight" style={{ color: INK }}>
-                {greetingTitle}, {user?.name?.split(' ')[0]}{' '}
+              <h1 className="text-[26px] sm:text-[30px] font-bold leading-tight text-[var(--color-text-primary)]">
+                {greetingTitle}, {user?.name?.split(' ')[0]} {' '}
                 <span className="select-none">{greeting.emoji}</span>
               </h1>
-              <p className="text-[14px] font-medium mt-1" style={{ color: '#4338CA' }}>{greetingHeadline}</p>
-              <p className="text-[12.5px] mt-0.5" style={{ color: '#7C8299' }}>{formatISTTodayDate()} (IST)</p>
+              <p className="text-[14px] font-medium mt-1 text-[var(--primary)]">{greetingHeadline}</p>
+              <p className="text-[12.5px] mt-0.5 text-[var(--color-text-muted)]">{formatISTTodayDate()} (IST)</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowRemModal(true)}
-                className="d3-btn d3-btn-teal px-4 py-2.5 text-[13.5px]"
+                className="btn btn-primary"
               >
-                <BellRing size={15} />
-                {t('dashboard.createReminder')}
+                <Clock size={16} /> {t('dashboard.createReminder')}
               </button>
-              <GhostButton onClick={() => navigate('/reminders')}>
-                {t('dashboard.openReminders')} <ArrowRight size={14} />
-              </GhostButton>
+              <button
+                type="button"
+                onClick={() => navigate('/reminders')}
+                className="btn btn-secondary"
+              >
+                {t('dashboard.openReminders')} <ChevronDown size={14} />
+              </button>
             </div>
           </div>
 
-          {/* Contextual IST Morning / Noon Highlights (Interactive) */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4" style={{ borderTop: '1px solid #E4E8F8' }}>
+          {/* Contextual IST Highlight Tiles */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-4 border-t border-[var(--color-border)]">
             <button
               type="button"
               onClick={() => navigate('/reminders?section=today')}
               className={highlightTileClass}
               style={tileStyle}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium truncate text-[var(--color-text-muted)]">
                   {greetingPeriod === 'noon' ? t('dashboard.remainingRemindersToday') : t('dashboard.todaysReminders')}
                 </p>
-                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#4338CA' }} />
+                <ChevronDown size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition text-[var(--primary)]" />
               </div>
-              <p className="d3-metric text-[18px] mt-0.5" style={{ color: INK }}>
+              <p className="text-[20px] font-bold mt-1 text-[var(--color-text-primary)]">
                 {loading ? '—' : greeting.todaysRemindersCount ?? reminderCounts.today}
               </p>
             </button>
@@ -791,13 +1051,13 @@ export default function DashboardPage() {
               className={highlightTileClass}
               style={tileStyle}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium truncate text-[var(--color-text-muted)]">
                   {greetingPeriod === 'noon' ? t('dashboard.paymentsReceivedToday') : t('dashboard.pendingCustomerPayments')}
                 </p>
-                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#047857' }} />
+                <ChevronDown size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition text-[var(--success)]" />
               </div>
-              <p className="d3-metric text-[18px] mt-0.5" style={{ color: '#047857' }}>
+              <p className="text-[20px] font-bold mt-1 text-[var(--success)]">
                 {loading
                   ? '—'
                   : greetingPeriod === 'noon'
@@ -812,13 +1072,13 @@ export default function DashboardPage() {
               className={highlightTileClass}
               style={tileStyle}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium truncate text-[var(--color-text-muted)]">
                   {t('dashboard.overdueAccounts')}
                 </p>
-                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#C2410C' }} />
+                <ChevronDown size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition text-[var(--danger)]" />
               </div>
-              <p className="d3-metric text-[18px] mt-0.5" style={{ color: '#C2410C' }}>
+              <p className="text-[20px] font-bold mt-1 text-[var(--danger)]">
                 {loading ? '—' : greeting.overdueAccountsCount ?? reminderCounts.overdue}
               </p>
             </button>
@@ -829,13 +1089,13 @@ export default function DashboardPage() {
               className={highlightTileClass}
               style={tileStyle}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <p className="text-[11.5px] font-medium truncate" style={{ color: '#7C8299' }}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium truncate text-[var(--color-text-muted)]">
                   {greetingPeriod === 'noon' ? t('dashboard.pendingFollowUps') : t('dashboard.totalOutstandingAmount')}
                 </p>
-                <ArrowRight size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition" style={{ color: '#4338CA' }} />
+                <ChevronDown size={12} className="flex-shrink-0 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition text-[var(--primary)]" />
               </div>
-              <p className="d3-metric text-[18px] mt-0.5" style={{ color: INK }}>
+              <p className="text-[20px] font-bold mt-1 text-[var(--color-text-primary)]">
                 {loading
                   ? '—'
                   : greetingPeriod === 'noon'
@@ -846,130 +1106,156 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Financial KPIs (Interactive) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <SummaryCard
-            icon={Users}
-            label={t('dashboard.kpiTotalCustomers')}
-            value={loading || error ? '—' : summary.totalCustomers ?? customerCount}
-            tint={CARD_TINTS.blue}
-            onClick={() => navigate('/customers')}
-            actionHint={t('dashboard.viewAll')}
+        {/* Summary Cards */}
+        <SummaryCardsRow
+          summary={summary}
+          numbers={numbers}
+          reminderCounts={reminderCounts}
+          loading={loading}
+          error={error}
+          navigate={navigate}
+          t={t}
+        />
+
+        {/* Charts Row */}
+        <div className="grid lg:grid-cols-2 gap-5">
+          <MonthlyCreditPaymentChart
+            data={monthlyChartData}
+            loading={loading}
+            t={t}
           />
-          <SummaryCard
-            icon={TrendingUp}
-            label={t('dashboard.kpiTotalOutstandingCredit')}
-            value={loading || error ? '—' : formatINR(summary.outstandingBalance)}
-            tint={CARD_TINTS.coral}
-            onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
-            actionHint={t('dashboard.pendingCustomerPayments')}
-          />
-          <SummaryCard
-            icon={ArrowDownLeft}
-            label={t('dashboard.kpiTotalPaymentsReceived')}
-            value={loading || error ? '—' : formatINR(summary.totalPayments)}
-            tint={CARD_TINTS.mint}
-            onClick={() => navigate('/transactions?type=payment')}
-            actionHint={t('dashboard.viewAll')}
-          />
-          <SummaryCard
-            icon={ArrowUpRight}
-            label={t('dashboard.kpiTotalCreditGiven')}
-            value={loading || error ? '—' : formatINR(summary.totalCredit)}
-            tint={CARD_TINTS.violet}
-            onClick={() => navigate('/transactions?type=credit')}
-            actionHint={t('dashboard.viewAll')}
-          />
-          <SummaryCard
-            icon={IndianRupee}
-            label={t('dashboard.kpiTotalToReceive')}
-            value={loading || error ? '—' : formatINR(numbers.totalToReceive)}
-            tint={CARD_TINTS.coral}
-            onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
-            actionHint={t('dashboard.viewAll')}
-          />
-          <SummaryCard
-            icon={BookOpen}
-            label={t('dashboard.kpiAdvanceHeld')}
-            value={loading || error ? '—' : formatINR(numbers.advanceHeld)}
-            tint={CARD_TINTS.mint}
-            onClick={() => navigate('/customers?filter=advance&sort=balance_asc')}
-            actionHint={t('dashboard.viewAll')}
-          />
-          <SummaryCard
-            icon={TrendingUp}
-            label={t('dashboard.kpiNetPosition')}
-            value={loading || error ? '—' : formatINR(numbers.netPosition)}
-            tint={numbers.netPosition >= 0 ? CARD_TINTS.emerald : CARD_TINTS.rose}
-            onClick={() => navigate('/analytics')}
-            actionHint={t('dashboard.viewAll')}
-            tooltip={t('dashboard.kpiNetPositionTooltip')}
+          <DailyCollectionTrendsChart
+            data={dailyChartData}
+            loading={loading}
+            t={t}
           />
         </div>
 
-        {/* Reminder KPIs (Interactive) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <SummaryCard
-            icon={Clock}
-            label={t('dashboard.todaysReminders')}
-            value={loading || error ? '—' : reminderCounts.today}
-            tint={CARD_TINTS.emerald}
-            onClick={() => navigate('/reminders?section=today')}
-            actionHint={t('dashboard.openReminders')}
+        {/* Tables Row */}
+        <div className="grid lg:grid-cols-2 gap-5">
+          <TopOutstandingTable
+            customers={customers}
+            loading={loading}
+            navigate={navigate}
+            t={t}
           />
-          <SummaryCard
-            icon={Calendar}
-            label={t('dashboard.kpiUpcomingReminders')}
-            value={loading || error ? '—' : reminderCounts.upcoming}
-            tint={CARD_TINTS.sky}
-            onClick={() => navigate('/reminders?section=upcoming')}
-            actionHint={t('dashboard.openReminders')}
-          />
-          <SummaryCard
-            icon={AlertCircle}
-            label={t('dashboard.kpiOverduePayments')}
-            value={loading || error ? '—' : reminderCounts.overdue}
-            tint={CARD_TINTS.rose}
-            onClick={() => navigate('/reminders?section=overdue')}
-            actionHint={t('dashboard.openReminders')}
-          />
-          <SummaryCard
-            icon={CheckCircle2}
-            label={t('dashboard.kpiCompletedReminders')}
-            value={loading || error ? '—' : reminderCounts.completed}
-            tint={CARD_TINTS.teal}
-            onClick={() => navigate('/reminders?section=completed')}
-            actionHint={t('dashboard.openReminders')}
+          <RecentTransactionsTable
+            transactions={recentTransactions}
+            loading={loading}
+            customers={customers}
+            navigate={navigate}
+            onAddTransaction={() => setShowTxModal(true)}
+            t={t}
           />
         </div>
 
-        <RecentReminderActivity
-          items={recentReminders}
-          loading={loading}
-          onCreateReminder={() => setShowRemModal(true)}
-          onViewAll={() => navigate('/reminders')}
-          onOpenCustomer={(custId) => navigate(`/customers/${custId}`)}
-        />
+        {/* Bottom Row: Collection Stats, Reminders, Collection Rate */}
+        <div className="grid lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="card">
+                <div className="card-content flex flex-col items-center justify-center py-8 text-center">
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                    <BarChart2 size={28} />
+                  </div>
+                  <p className="text-[28px] font-bold text-[var(--color-text-primary)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {loading ? '—' : summary.totalTransactions || 0}
+                  </p>
+                  <p className="text-[13px] text-[var(--color-text-muted)] mt-1">{t('dashboard.totalTransactions')}</p>
+                  <p className="text-[12px] text-[var(--color-text-muted)] mt-2 max-w-xs">{t('dashboard.totalTransactionsDesc')}</p>
+                </div>
+              </div>
+              <div className="card">
+                <div className="card-content flex flex-col items-center justify-center py-8 text-center">
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--success-soft)', color: 'var(--success)' }}>
+                    <IndianRupee size={28} />
+                  </div>
+                  <p className="text-[28px] font-bold text-[var(--color-text-primary)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {loading ? '—' : formatINR(numbers.totalToReceive)}
+                  </p>
+                  <p className="text-[13px] text-[var(--color-text-muted)] mt-1">{t('dashboard.totalToReceive')}</p>
+                  <p className="text-[12px] text-[var(--color-text-muted)] mt-2 max-w-xs">{t('dashboard.totalToReceiveDesc')}</p>
+                </div>
+              </div>
+              <div className="card">
+                <div className="card-content flex flex-col items-center justify-center py-8 text-center">
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--warning-soft)', color: 'var(--warning)' }}>
+                    <Clock size={28} />
+                  </div>
+                  <p className="text-[28px] font-bold text-[var(--color-text-primary)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {loading ? '—' : reminderCounts.total}
+                  </p>
+                  <p className="text-[13px] text-[var(--color-text-muted)] mt-1">{t('dashboard.totalReminders')}</p>
+                  <p className="text-[12px] text-[var(--color-text-muted)] mt-2 max-w-xs">{t('dashboard.totalRemindersDesc')}</p>
+                </div>
+              </div>
+              <div className="card">
+                <div className="card-content flex flex-col items-center justify-center py-8 text-center">
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'var(--info-soft)', color: 'var(--info)' }}>
+                    <Users size={28} />
+                  </div>
+                  <p className="text-[28px] font-bold text-[var(--color-text-primary)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {loading ? '—' : summary.totalCustomers || 0}
+                  </p>
+                  <p className="text-[13px] text-[var(--color-text-muted)] mt-1">{t('dashboard.totalCustomers')}</p>
+                  <p className="text-[12px] text-[var(--color-text-muted)] mt-2 max-w-xs">{t('dashboard.totalCustomersDesc')}</p>
+                </div>
+              </div>
+            </div>
 
-        <RecentTransactions
-          transactions={recentTransactions}
-          loading={loading}
-          error={error}
-          hasCustomers={customers.length > 0}
-          onAddTransaction={() => setShowTxModal(true)}
-          onViewAll={() => navigate('/transactions')}
-          onOpenCustomer={(custId) => navigate(`/customers/${custId}`)}
-        />
+            <UpcomingReminders
+              reminders={recentReminders}
+              loading={loading}
+              onCreateReminder={() => setShowRemModal(true)}
+              onViewAll={() => navigate('/reminders')}
+              navigate={navigate}
+              t={t}
+            />
+          </div>
 
-        <RecentLedger
-          customers={customers}
-          loading={loading}
-          error={error}
-          onAddCustomer={() => navigate('/customers')}
-          onOpenCustomer={(custId) => navigate(`/customers/${custId}`)}
-        />
-
-        <CashFlowChart />
+          <div className="space-y-5">
+            <PaymentCollectionRateGauge
+              rate={collectionRate}
+              loading={loading}
+              t={t}
+            />
+            <div className="card">
+              <div className="card-header">
+                <h4 className="card-title">{t('dashboard.quickActions')}</h4>
+              </div>
+              <div className="card-content space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowTxModal(true)}
+                  className="btn btn-primary w-full justify-start"
+                >
+                  <Plus size={16} /> {t('dashboard.recordTransaction')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowRemModal(true)}
+                  className="btn btn-secondary w-full justify-start"
+                >
+                  <Clock size={16} /> {t('dashboard.createReminder')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/customers')}
+                  className="btn btn-outline w-full justify-start"
+                >
+                  <Users size={16} /> {t('dashboard.addCustomer')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/analytics')}
+                  className="btn btn-ghost w-full justify-start"
+                >
+                  <BarChart2 size={16} /> {t('dashboard.viewAnalytics')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {showTxModal && (

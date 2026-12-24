@@ -5,6 +5,9 @@ import { useAuth } from '../context/auth-context';
 import { useTranslation } from '../i18n/language-context';
 import { passwordStrength, validateRegisterForm } from '../utils/validators';
 
+const GREEN_600 = '#16A34A';
+const GREEN_700 = '#15803D';
+
 // ─── KhataAI Logo Mark ─────────────────────────────────────────────────────
 
 function KhataLogo() {
@@ -36,15 +39,15 @@ function StyledInput({ icon: Icon, error, children, ...props }) {
         )}
         <input
           {...props}
-          className={`w-full ${Icon ? 'pl-11' : 'pl-4'} pr-${children ? '11' : '4'} py-3.5 text-[14px] rounded-xl border outline-none transition-all`}
+          className={`w-full ${Icon ? 'pl-11' : 'pl-4'} pr-${children ? '11' : '4'} py-3 h-[52px] text-[14px] rounded-xl border outline-none transition-all`}
           style={{
-            borderColor: error ? '#FCA5A5' : '#E7E5E4',
+            borderColor: error ? '#FCA5A5' : '#D1D5DB',
             background: error ? '#FEF2F2' : 'white',
             color: '#1A1A1A',
             paddingRight: children ? '44px' : '16px',
           }}
           onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
-          onBlur={(e) => { e.target.style.borderColor = error ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
+          onBlur={(e) => { e.target.style.borderColor = error ? '#FCA5A5' : '#D1D5DB'; e.target.style.boxShadow = 'none'; }}
         />
         {children}
       </div>
@@ -93,7 +96,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-10" style={{ background: '#FAFAF8' }}>
+    <div className="min-h-screen flex items-center justify-center px-6 py-10" style={{ background: '#F0FDF4' }}>
       <div className="w-full max-w-[440px]">
 
         {/* Logo */}
@@ -185,14 +188,14 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       placeholder="98765 43210"
                       maxLength={10}
-                      className="w-full pl-16 pr-4 py-3.5 text-[14px] rounded-xl border outline-none transition-all"
+                      className="w-full pl-16 pr-4 py-3 h-[52px] text-[14px] rounded-xl border outline-none transition-all"
                       style={{
-                        borderColor: errors.phone ? '#FCA5A5' : '#E7E5E4',
+                        borderColor: errors.phone ? '#FCA5A5' : '#D1D5DB',
                         background: errors.phone ? '#FEF2F2' : 'white',
                         color: '#1A1A1A',
                       }}
                       onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
-                      onBlur={(e) => { e.target.style.borderColor = errors.phone ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
+                      onBlur={(e) => { e.target.style.borderColor = errors.phone ? '#FCA5A5' : '#D1D5DB'; e.target.style.boxShadow = 'none'; }}
                     />
                   </div>
                   {errors.phone && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.phone}</p>}
@@ -268,8 +271,8 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3.5 text-white font-bold text-[15px] rounded-xl transition mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
-              style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+              className="w-full flex items-center justify-center gap-2 py-3 h-[52px] text-white font-bold text-[15px] rounded-xl transition mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              style={{ background: `linear-gradient(135deg, ${GREEN_700}, ${GREEN_600})` }}
             >
               {loading && <Loader2 size={18} className="animate-spin" />}
               {loading ? t('auth.creatingAccount') : t('auth.createAccountCta')}
@@ -279,7 +282,7 @@ export default function RegisterPage() {
 
         <p className="text-center text-[13.5px] mt-6" style={{ color: '#78716C' }}>
           {t('auth.haveAccount')}{' '}
-          <Link to="/login" className="font-bold transition" style={{ color: '#047857' }}>
+          <Link to="/login" className="font-bold transition" style={{ color: GREEN_700 }}>
             {t('auth.signIn')}
           </Link>
         </p>
