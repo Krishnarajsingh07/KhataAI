@@ -7,17 +7,22 @@
 import { Bell, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import api from '../../services/api';
+import { useNotificationPolling } from '../../hooks/useNotificationPolling';
 
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [markingAll, setMarkingAll] = useState(false);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
+
+  const {
+    unreadCount,
+    notifications,
+    loading,
+    error,
+    refreshList,
+    markAllRead,
+  } = useNotificationPolling();
 
   // Close on outside click — ignore clicks inside the trigger button or menu.
   useEffect(() => {
@@ -30,54 +35,22 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', onMouse);
   }, []);
 
-  // Load unread count on mount
-  useEffect(() => {
-    api.get('/notifications', { params: { limit: 1 } })
-      .then((res) => {
-        setUnreadCount(res.data.unreadCount || 0);
-        setError(null);
-      })
-      .catch((err) => {
-        setError('Unable to load notifications. Please try again later.');
-        console.error('[NotificationBell] load count error:', err.message);
-      });
-  }, []);
-
-  const loadNotifications = () => {
-    setLoading(true);
-    setError(null);
-    api.get('/notifications', { params: { limit: 8 } })
-      .then((res) => {
-        setNotifications(res.data.notifications || []);
-        setUnreadCount(res.data.unreadCount || 0);
-      })
-      .catch((err) => {
-        setError('Unable to load notifications. Please try again later.');
-        console.error('[NotificationBell] load list error:', err.message);
-      })
-      .finally(() => setLoading(false));
-  };
-
   const handleToggle = () => {
     const next = !open;
     setOpen(next);
-    if (next) loadNotifications();
+    if (next) refreshList();
   };
 
-  const handleMarkAllRead = () => {
+  const handleMarkAllRead = async () => {
     setMarkingAll(true);
-    api.patch('/notifications/read-all')
-      .then((res) => {
-        setUnreadCount(0);
-        setError(null);
-        // Refresh the list so read state shows
-        loadNotifications();
-      })
-      .catch((err) => {
-        setError('Could not mark all as read. Please try again.');
-        console.error('[NotificationBell] mark all read error:', err.message);
-      })
-      .finally(() => setMarkingAll(false));
+    try {
+      await markAllRead();
+      refreshList();
+    } catch {
+      // Handled in hook
+    } finally {
+      setMarkingAll(false);
+    }
   };
 
   // Position menu under trigger
@@ -87,8 +60,6 @@ export default function NotificationBell() {
     menuStyle.top = `${rect.bottom + 6}px`;
     menuStyle.left = `${Math.max(0, rect.left - 200)}px`;
   }
-
-  console.log('[NotificationBell] notifications array:', notifications);
 
   return (
     <div className="relative">
@@ -149,7 +120,7 @@ export default function NotificationBell() {
                 <p className="text-[12.5px] text-[#DC2626]">{error}</p>
                 <button
                   type="button"
-                  onClick={loadNotifications}
+                  onClick={refreshList}
                   className="mt-3 text-[12px] font-semibold text-[#047857] hover:underline transition"
                 >
                   Try again

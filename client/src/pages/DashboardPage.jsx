@@ -180,41 +180,39 @@ function MetricCard({
   icon: Icon,
   label,
   value,
-  metricColor = 'var(--primary)',
-  metricIconBg = 'var(--primary-soft)',
-  metricIconColor = 'var(--primary)',
-  trend,
-  trendLabel,
   description,
   onClick,
   tooltip,
+  variant = 'default',
 }) {
+  const isDefault = variant === 'default';
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`metric-card ${onClick ? 'cursor-pointer' : ''}`}
-      style={{ '--metric-color': metricColor, '--metric-icon-bg': metricIconBg, '--metric-icon-color': metricIconColor }}
+      className={`d3-card ${isDefault ? 'w-full' : ''}`}
+      style={{
+        '--c1': '#FFFFFF',
+        '--c2': '#F4F6FF',
+        '--c3': '#EDF1FE',
+      }}
       disabled={!onClick}
     >
-      <div className="metric-header">
-        <div className="metric-icon" style={{ background: metricIconBg, color: metricIconColor }}>
-          <Icon size={22} />
+      <div className="flex items-center justify-between mb-3">
+        <div className="d3-chip" style={{ 
+          '--chip-1': '#6366F1', 
+          '--chip-2': '#312E81',
+          '--chip-glow': 'rgba(79, 70, 229, 0.4)' 
+        }}>
+          <Icon size={20} />
         </div>
-        {trend !== undefined && (
-          <div className={`metric-trend ${trend >= 0 ? 'positive' : 'negative'}`}>
-            <span>{trend >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}</span>
-            <span>{Math.abs(trend)}%</span>
-          </div>
-        )}
+        {tooltip && <div className="text-[11px] text-[var(--d3-muted)] font-medium">{tooltip}</div>}
       </div>
-      <div className="metric-value" style={{ color: 'var(--color-text-primary)' }}>
-        {value != null ? value : <span className="skeleton skeleton-title" />}
-      </div>
-      <p className="metric-label">{label}</p>
-      {description && <p className="metric-description">{description}</p>}
-      {trendLabel && <p className="metric-description" style={{ color: trend >= 0 ? 'var(--success-text)' : 'var(--danger-text)' }}>{trendLabel}</p>}
-      {tooltip && <div className="absolute top-4 right-4 text-[var(--color-text-muted)]" style={{ fontSize: '10px' }}>{tooltip}</div>}
+      
+      <p className="text-[13px] font-medium text-[var(--d3-muted)] mb-1 truncate">{label}</p>
+      <p className="d3-metric text-[26px] text-[var(--d3-ink)]">{value}</p>
+      {description && <p className="text-[12px] text-[var(--d3-muted)] mt-2">{description}</p>}
     </button>
   );
 }
@@ -791,9 +789,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={Users}
         label={t('dashboard.totalCustomers')}
         value={loading || error ? '—' : summary.totalCustomers ?? 0}
-        metricColor="var(--primary)"
-        metricIconBg="var(--primary-soft)"
-        metricIconColor="var(--primary)"
         description={t('dashboard.totalCustomersDesc')}
         onClick={() => navigate('/customers')}
       />
@@ -801,9 +796,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={TrendingUp}
         label={t('dashboard.totalOutstanding')}
         value={loading || error ? '—' : formatINR(summary.outstandingBalance)}
-        metricColor="var(--warning)"
-        metricIconBg="var(--warning-soft)"
-        metricIconColor="var(--warning)"
         description={t('dashboard.totalOutstandingDesc')}
         onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
       />
@@ -811,9 +803,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={ArrowDown}
         label={t('dashboard.totalPayments')}
         value={loading || error ? '—' : formatINR(summary.totalPayments)}
-        metricColor="var(--success)"
-        metricIconBg="var(--success-soft)"
-        metricIconColor="var(--success)"
         description={t('dashboard.totalPaymentsDesc')}
         onClick={() => navigate('/transactions?type=payment')}
       />
@@ -821,9 +810,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={ArrowUp}
         label={t('dashboard.totalCredit')}
         value={loading || error ? '—' : formatINR(summary.totalCredit)}
-        metricColor="var(--info)"
-        metricIconBg="var(--info-soft)"
-        metricIconColor="var(--info)"
         description={t('dashboard.totalCreditDesc')}
         onClick={() => navigate('/transactions?type=credit')}
       />
@@ -831,9 +817,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={IndianRupee}
         label={t('dashboard.totalToReceive')}
         value={loading || error ? '—' : formatINR(numbers.totalToReceive)}
-        metricColor="var(--warning)"
-        metricIconBg="var(--warning-soft)"
-        metricIconColor="var(--warning)"
         description={t('dashboard.totalToReceiveDesc')}
         onClick={() => navigate('/customers?filter=pending_payments&sort=balance_desc')}
       />
@@ -841,9 +824,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={BarChart2}
         label={t('dashboard.advanceHeld')}
         value={loading || error ? '—' : formatINR(numbers.advanceHeld)}
-        metricColor="var(--success)"
-        metricIconBg="var(--success-soft)"
-        metricIconColor="var(--success)"
         description={t('dashboard.advanceHeldDesc')}
         onClick={() => navigate('/customers?filter=advance&sort=balance_asc')}
       />
@@ -851,9 +831,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={TrendingUp}
         label={t('dashboard.netPosition')}
         value={loading || error ? '—' : formatINR(numbers.netPosition)}
-        metricColor={numbers.netPosition >= 0 ? 'var(--success)' : 'var(--danger)'}
-        metricIconBg={numbers.netPosition >= 0 ? 'var(--success-soft)' : 'var(--danger-soft)'}
-        metricIconColor={numbers.netPosition >= 0 ? 'var(--success)' : 'var(--danger)'}
         description={t('dashboard.netPositionDesc')}
         onClick={() => navigate('/analytics')}
         tooltip={t('dashboard.netPositionTooltip')}
@@ -862,9 +839,6 @@ function SummaryCardsRow({ summary, numbers, reminderCounts, loading, error, nav
         icon={Clock}
         label={t('dashboard.todaysReminders')}
         value={loading || error ? '—' : reminderCounts.today}
-        metricColor="var(--success)"
-        metricIconBg="var(--success-soft)"
-        metricIconColor="var(--success)"
         description={t('dashboard.todaysRemindersDesc')}
         onClick={() => navigate('/reminders?section=today')}
       />

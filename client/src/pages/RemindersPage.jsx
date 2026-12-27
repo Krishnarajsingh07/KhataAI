@@ -79,26 +79,20 @@ function getPageNumbers(currentPage, totalPages) {
 }
 
 function SummaryCard({ icon: Icon, label, value, accent, active, onClick }) {
+  const chipVariant = accent === 'var(--success)' ? 'green' : accent === 'var(--warning)' ? 'orange' : accent === 'var(--info)' ? 'blue' : 'purple';
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`text-left rounded-2xl border px-4 py-3.5 shadow-xs flex items-center gap-3 transition cursor-pointer ${
-        active
-          ? 'bg-[#ECFDF5]/60 border-[#047857]'
-          : 'bg-white border-[#EDEBE8] hover:border-[#D6D3D1]'
-      }`}
+      className={`card-3d ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
       title={label}
     >
-      <div
-        className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-        style={{ background: `${accent}14`, color: accent }}
-      >
-        <Icon size={18} />
+      <div className={`chip-3d chip-3d--${chipVariant}`}>
+        <Icon size={20} />
       </div>
       <div className="min-w-0">
-        <p className="text-[20px] font-bold leading-tight text-[#1A1A1A]">{value}</p>
-        <p className="text-[11.5px] text-[#78716C] leading-tight">{label}</p>
+        <p className="text-[20px] font-bold leading-tight text-[var(--ds-ink)] truncate">{value}</p>
+        <p className="text-[11.5px] text-[var(--ds-muted)] leading-tight">{label}</p>
       </div>
     </button>
   );

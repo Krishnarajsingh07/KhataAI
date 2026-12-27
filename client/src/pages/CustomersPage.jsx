@@ -98,22 +98,19 @@ function getPageNumbers(currentPage, totalPages) {
 }
 
 function StatCard({ icon: Icon, label, value, accent, active, onClick }) {
+  const chipVariant = accent === 'var(--success)' ? 'green' : accent === 'var(--warning)' ? 'orange' : accent === 'var(--info)' ? 'blue' : 'purple';
   return (
     <button
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`card text-left px-4 py-3.5 ${onClick ? 'cursor-pointer hover:border-[var(--color-border-strong)] transition' : ''} ${active ? 'border-[var(--primary)] bg-[var(--primary-soft)]' : ''}`}
-      style={{ borderWidth: '1px' }}
+      className={`card-3d ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
+      disabled={!onClick}
     >
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${accent}14`, color: accent }}>
-          <Icon size={18} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-[20px] font-bold leading-tight text-[var(--color-text-primary)] truncate">{value}</p>
-          <p className="text-[12px] text-[var(--color-text-muted)] truncate">{label}</p>
-        </div>
+      <div className="chip-3d chip-3d--${chipVariant}">
+        <Icon size={20} />
       </div>
+      <p className="text-[13px] font-medium text-[var(--ds-muted)] mb-1 truncate">{label}</p>
+      <p className="d3-metric text-[26px] text-[var(--ds-ink)]">{value}</p>
     </button>
   );
 }
@@ -335,7 +332,7 @@ export default function CustomersPage() {
               setEditCustomer(null);
               setShowModal(true);
             }}
-            className="btn btn-primary self-start sm:self-auto"
+            className="btn-3d btn-3d--primary self-start sm:self-auto"
           >
             <Plus size={16} /> {t('customers.addCustomer')}
           </button>
@@ -387,7 +384,7 @@ export default function CustomersPage() {
         </div>
 
         {/* Search, Filter & Sort Bar */}
-        <div className="card p-4 space-y-3">
+        <div className="filter-row-3d space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             {/* Search */}
             <div className="md:col-span-5 relative">
@@ -401,7 +398,7 @@ export default function CustomersPage() {
                   setSearchInput(e.target.value);
                   setFetching(true);
                 }}
-                className="input pl-10 pr-9"
+                className="filter-input pl-10 pr-9"
               />
               {searchInput && (
                 <button
@@ -429,7 +426,7 @@ export default function CustomersPage() {
                   updateQueryParams({ filter: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="select pl-9 pr-8 min-w-[140px]"
+                className="filter-select pl-9 pr-8 min-w-[140px]"
               >
                 <option value="all">{t('customers.filterAll')}</option>
                 <option value="pending_payments">{t('customers.filterPendingPayments')}</option>
@@ -455,7 +452,7 @@ export default function CustomersPage() {
                   updateQueryParams({ dateRange: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="select pl-9 pr-8 min-w-[140px]"
+                className="filter-select pl-9 pr-8 min-w-[140px]"
               >
                 <option value="all">{t('customers.dateAll')}</option>
                 <option value="today">{t('customers.dateToday')}</option>
@@ -474,7 +471,7 @@ export default function CustomersPage() {
                   updateQueryParams({ sort: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="select pl-9 pr-8 min-w-[140px]"
+                className="filter-select pl-9 pr-8 min-w-[140px]"
               >
                 <option value="newest">{t('customers.sortNewest')}</option>
                 <option value="oldest">{t('customers.sortOldest')}</option>
@@ -556,7 +553,7 @@ export default function CustomersPage() {
         ) : (
           <div className={`space-y-4 transition-opacity ${fetching ? 'opacity-65' : 'opacity-100'}`}>
             {/* Desktop Table */}
-            <div className="hidden md:block card shadow-card overflow-hidden">
+            <div className="hidden md:block table-card overflow-hidden">
               <div className="table-container">
                 <table className="table">
                   <thead>
@@ -583,8 +580,7 @@ export default function CustomersPage() {
                           <td className="px-5 py-3.5">
                             <div className="flex items-center gap-3">
                               <div
-                                className="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white flex-shrink-0"
-                                style={{ background: 'linear-gradient(135deg, var(--success), var(--success-hover))' }}
+                                className="avatar-3d flex-shrink-0"
                               >
                                 {c.name?.charAt(0)?.toUpperCase()}
                               </div>
@@ -636,7 +632,7 @@ export default function CustomersPage() {
                                   }}
                                   title={t('transactions.receivePayment')}
                                   aria-label={`${t('transactions.receivePayment')} — ${c.name}`}
-                                  className="btn btn-success btn-sm"
+                                  className="btn-3d btn-3d--primary btn-3d--sm"
                                 >
                                   <ArrowDownLeft size={13} /> {t('customers.payNow')}
                                 </button>
@@ -649,7 +645,7 @@ export default function CustomersPage() {
                                 }}
                                 title={t('customers.viewDetails')}
                                 aria-label={t('customers.viewAria', { name: c.name })}
-                                className="icon-btn icon-btn-sm"
+                                className="icon-btn-3d"
                               >
                                 <Eye size={15} />
                               </button>
@@ -662,7 +658,7 @@ export default function CustomersPage() {
                                 }}
                                 title={t('customers.editCustomer')}
                                 aria-label={t('customers.editAria', { name: c.name })}
-                                className="icon-btn icon-btn-sm"
+                                className="icon-btn-3d"
                                 style={{ background: 'var(--success-soft)', color: 'var(--success)' }}
                               >
                                 <Pencil size={15} />
@@ -675,7 +671,7 @@ export default function CustomersPage() {
                                 }}
                                 title={t('customers.deleteCustomer')}
                                 aria-label={t('customers.deleteAria', { name: c.name })}
-                                className="icon-btn icon-btn-sm"
+                                className="icon-btn-3d"
                                 style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}
                               >
                                 <Trash2 size={15} />
@@ -698,13 +694,12 @@ export default function CustomersPage() {
                   <div
                     key={c._id}
                     onClick={() => navigate(`/customers/${c._id}`)}
-                    className="card space-y-3 cursor-pointer active:scale-[0.99] transition"
+                    className="card-3d space-y-3 cursor-pointer active:scale-[0.99] transition"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-10 h-10 rounded-full flex items-center justify-center text-[14px] font-bold text-white flex-shrink-0"
-                          style={{ background: 'linear-gradient(135deg, var(--success), var(--success-hover))' }}
+                          className="avatar-3d avatar-3d--sm flex-shrink-0"
                         >
                           {c.name?.charAt(0)?.toUpperCase()}
                         </div>
@@ -748,7 +743,7 @@ export default function CustomersPage() {
                             e.stopPropagation();
                             setPaymentTarget(c);
                           }}
-                          className="btn btn-primary flex-1 justify-center"
+                          className="btn-3d btn-3d--primary flex-1 justify-center"
                         >
                           <ArrowDownLeft size={13} /> {t('customers.payNow')}
                         </button>
@@ -759,7 +754,7 @@ export default function CustomersPage() {
                           e.stopPropagation();
                           navigate(`/customers/${c._id}`);
                         }}
-                        className="btn btn-secondary flex-1 justify-center"
+                        className="btn-3d btn-3d--ghost flex-1 justify-center"
                       >
                         <Eye size={13} /> {t('customers.view')}
                       </button>
@@ -770,7 +765,7 @@ export default function CustomersPage() {
                           setEditCustomer(c);
                           setShowModal(true);
                         }}
-                        className="btn btn-success flex-1 justify-center"
+                        className="btn-3d btn-3d--ghost flex-1 justify-center"
                       >
                         <Pencil size={13} /> {t('common.edit')}
                       </button>
@@ -780,7 +775,7 @@ export default function CustomersPage() {
                           e.stopPropagation();
                           setDeleteTarget(c);
                         }}
-                        className="btn btn-danger flex-1 justify-center"
+                        className="btn-3d btn-3d--danger flex-1 justify-center"
                         aria-label={t('customers.deleteAria', { name: c.name })}
                       >
                         <Trash2 size={14} />
@@ -825,7 +820,7 @@ export default function CustomersPage() {
                   type="button"
                   onClick={() => updateQueryParams({ page: 1 })}
                   disabled={page <= 1 || fetching}
-                  className="icon-btn icon-btn-sm"
+                  className="icon-btn-3d"
                   aria-label={t('customers.firstPage')}
                 >
                   <ChevronLeft size={14} />
@@ -834,7 +829,7 @@ export default function CustomersPage() {
                   type="button"
                   onClick={() => updateQueryParams({ page: page - 1 })}
                   disabled={page <= 1 || fetching}
-                  className="icon-btn icon-btn-sm"
+                  className="icon-btn-3d"
                   aria-label={t('customers.prevPage')}
                 >
                   <ChevronLeft size={14} />
@@ -862,7 +857,7 @@ export default function CustomersPage() {
                   type="button"
                   onClick={() => updateQueryParams({ page: page + 1 })}
                   disabled={page >= totalPages || fetching}
-                  className="icon-btn icon-btn-sm"
+                  className="icon-btn-3d"
                   aria-label={t('customers.nextPage')}
                 >
                   <ChevronRight size={14} />
@@ -871,7 +866,7 @@ export default function CustomersPage() {
                   type="button"
                   onClick={() => updateQueryParams({ page: totalPages })}
                   disabled={page >= totalPages || fetching}
-                  className="icon-btn icon-btn-sm"
+                  className="icon-btn-3d"
                   aria-label={t('customers.lastPage')}
                 >
                   <ChevronRight size={14} />

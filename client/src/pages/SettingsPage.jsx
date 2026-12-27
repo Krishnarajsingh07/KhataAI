@@ -10,8 +10,8 @@ import { validateUpiId } from '../utils/upi';
 function SectionCard({ children }) {
   return (
     <div
-      className="card"
-      style={{ border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-card)' }}
+      className="card-3d"
+      style={{ border: '1px solid var(--ds-color-border)' }}
     >
       {children}
     </div>
@@ -69,7 +69,7 @@ function PrimaryBtn({ children, disabled, onClick, type = 'button' }) {
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="btn btn-primary"
+      className="btn-3d btn-3d--primary"
     >
       {children}
     </button>
@@ -82,7 +82,7 @@ function OutlineBtn({ children, onClick, disabled }) {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="btn btn-secondary"
+      className="btn-3d btn-3d--ghost"
     >
       {children}
     </button>
@@ -126,6 +126,9 @@ export default function SettingsPage() {
     profilePhoto: user?.profilePhoto || '',
     upiId: user?.upiId || '',
   };
+
+  const [profile, setProfile] = useState(initialProfile);
+  const [savedProfile, setSavedProfile] = useState(initialProfile);
 
   // Load business data from the active Business document, not User.business
   const [business, setBusiness] = useState({

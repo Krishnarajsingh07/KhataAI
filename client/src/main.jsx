@@ -5,6 +5,7 @@ import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { LanguageProvider } from './i18n/LanguageContext';
 import './index.css';
+import './styles/design-system.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

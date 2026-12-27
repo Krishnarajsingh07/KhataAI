@@ -74,24 +74,21 @@ function getPageNumbers(currentPage, totalPages) {
 }
 
 function SummaryStatCard({ icon: Icon, label, value, subtext, accent, active, onClick }) {
+  const chipVariant = accent === 'var(--success)' ? 'green' : accent === 'var(--warning)' ? 'orange' : accent === 'var(--info)' ? 'blue' : 'purple';
   return (
     <button
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`card text-left px-4 py-4 ${onClick ? 'cursor-pointer hover:border-[var(--color-border-strong)] transition' : ''} ${active ? 'border-[var(--primary)] bg-[var(--primary-soft)]' : ''}`}
-      style={{ borderWidth: '1px' }}
+      className={`card-3d ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
+      disabled={!onClick}
       title={label}
     >
-      <div className="flex items-center gap-3.5">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${accent}14`, color: accent }}>
-          <Icon size={18} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-[20px] font-bold leading-tight text-[var(--color-text-primary)] truncate">{value}</p>
-          <p className="text-[12px] text-[var(--color-text-muted)] leading-tight">{label}</p>
-          {subtext && <p className="text-[11px] font-medium mt-0.5 truncate" style={{ color: accent }}>{subtext}</p>}
-        </div>
+      <div className={`chip-3d chip-3d--${chipVariant}`}>
+        <Icon size={20} />
       </div>
+      <p className="text-[13px] font-medium text-[var(--ds-muted)] mb-1 truncate">{label}</p>
+      <p className="d3-metric text-[26px] text-[var(--ds-ink)] truncate">{value}</p>
+      {subtext && <p className="text-[11px] font-medium mt-0.5 truncate" style={{ color: accent }}>{subtext}</p>}
     </button>
   );
 }
@@ -362,14 +359,14 @@ export default function TransactionsPage() {
             <button
               type="button"
               onClick={() => openAddModal('payment')}
-              className="btn btn-success"
+              className="btn-3d btn-3d--primary"
             >
               <ArrowDownLeft size={15} /> {t('transactions.receivePayment')}
             </button>
             <button
               type="button"
               onClick={() => openAddModal('credit')}
-              className="btn btn-primary"
+              className="btn-3d btn-3d--primary"
             >
               <Plus size={16} /> {t('transactions.addTransaction')}
             </button>
