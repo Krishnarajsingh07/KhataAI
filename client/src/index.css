@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -56,6 +56,36 @@
   --token-muted-fg:      #6B7280;
   --token-subtle-fg:     #9CA3AF;
 
+  /* ── Spec-aligned alias tokens ──────────────────────────────────────────
+   * These expose the design spec names so Group 2+ components can reference
+   * --bg, --primary, etc. without breaking the existing --token-* usage.
+   * All values are aliases; changing the source --token-* updates both.
+   * -------------------------------------------------------------------- */
+  --bg:            var(--color-bg);           /* #FAFAF9 warm off-white   */
+  --surface:       var(--color-surface);      /* #FFFFFF                  */
+  --border:        var(--color-border);       /* #E7E5E4                  */
+  --text:          var(--color-text-primary); /* #1C1917                  */
+  --text-muted:    var(--color-text-muted);   /* #A8A29E                  */
+  --primary:       var(--token-teal);         /* #0D9488 teal, calm trust */
+  --primary-hover: #0A7873;                   /* slightly darker teal     */
+  --primary-soft:  var(--token-teal-soft);    /* #E6FAF8                  */
+  --success:       var(--token-success);
+  --success-soft:  var(--token-success-soft);
+  --warning:       var(--token-warning);
+  --warning-soft:  var(--token-warning-soft);
+  --danger:        var(--token-danger);
+  --danger-soft:   var(--token-danger-soft);
+  --focus:         var(--token-teal);         /* focus ring color          */
+
+  /* Spacing scale (4px grid) */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-12: 48px;
+
   /* Card tint palette — referenced by CARD_TINTS in DashboardPage */
   --tint-blue-c1:   #FFFFFF; --tint-blue-c2:   #EAF1FF; --tint-blue-c3:   #DAE6FF;
   --tint-blue-ch1:  #60A5FA; --tint-blue-ch2:  #2563EB; --tint-blue-glow: rgba(37,99,235,0.8);
@@ -104,17 +134,26 @@
     background-color: var(--color-bg);
     color: var(--color-text-primary);
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 1.5;
   }
 
+  h1 { font-size: 24px; font-weight: 700; line-height: 1.25; }
+  h2 { font-size: 20px; font-weight: 600; line-height: 1.3;  }
+  h3 { font-size: 16px; font-weight: 600; line-height: 1.4;  }
+
   h1, h2, h3, h4, h5, h6 {
-    font-weight: 600;
-    line-height: 1.3;
     color: var(--color-text-primary);
   }
 
   input, textarea, select, button {
     font-family: inherit;
+  }
+
+  /* Every interactive element gets a visible focus ring by default.
+   * Components may override with their own ring color. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 }
 
@@ -135,7 +174,7 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #A8A29E;
-}
+} 
 
 /*
  * Voice Assistant language dropdown (scoped — affects only this control).
@@ -569,6 +608,12 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
+/* Focus-visible ring for keyboard navigation — appears above the dark sidebar */
+.d3-nav:focus-visible {
+  outline: 2px solid rgba(165, 180, 252, 0.8);
+  outline-offset: 2px;
+}
+
 .d3-nav:active:not(.d3-nav-active):not(.d3-nav-off) {
   transform: translateY(0);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
@@ -768,6 +813,12 @@
   transform: translateY(1px) scale(0.99);
 }
 
+/* Focus-visible ring on every .d3-btn — visible on keyboard Tab, hidden on mouse click */
+.d3-btn:focus-visible {
+  outline: 2px solid var(--focus, #0D9488);
+  outline-offset: 2px;
+}
+
 .d3-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -941,10 +992,29 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Tabular-nums helper for money values */
+/* Tabular-nums helper for money values — apply to any amount/number display */
 .nums {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+
+/* Currency display helper — combine .nums.currency for ₹ amounts */
+.currency {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Global prefers-reduced-motion — disable all transitions and animations
+ * for users who have opted out of motion in their OS accessibility settings.
+ * Individual component overrides below are more specific but this catches
+ * anything not explicitly handled. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Status badge base */
