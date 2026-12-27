@@ -904,6 +904,10 @@ export default function DashboardPage() {
     let cancelled = false;
 
     const fetchData = async () => {
+      // Do not request any business-scoped data until a business is selected.
+      // Firing while activeBizId is empty sends no x-business-id header, so the
+      // backend requireBusinessScope middleware returns HTTP 400.
+      if (!activeBusinessId) return;
       try {
         const [custRes, sumRes, numRes, remRes, monthlyRes, dailyRes, rateRes] = await Promise.all([
           getDeduped('/customers'),
