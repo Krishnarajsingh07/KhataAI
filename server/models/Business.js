@@ -54,7 +54,6 @@ const businessSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'Owner is required'],
-      index: true,
     },
     name: {
       type: String,

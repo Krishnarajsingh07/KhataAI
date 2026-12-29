@@ -437,7 +437,36 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('sidebarCollapsed') === 'true'; } catch { return false; }
   });
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const menuOpen = isDesktop ? sidebarCollapsed : sidebarOpen;
+  const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+
+  useEffect(() => {
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Mobile: prevent background scroll when drawer open
+  useEffect(() => {
+    if (!isDesktop && sidebarOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = prev; };
+    }
+    return undefined;
+  }, [sidebarOpen, isDesktop]);
+
+  // Mobile: close on Escape
+  useEffect(() => {
+    if (isDesktop) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSidebarOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isDesktop]);
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -525,27 +554,36 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
         className="hidden lg:flex flex-col flex-shrink-0 overflow-hidden"
         style={{
           width: sidebarCollapsed ? '0px' : '232px',
-          transition: 'width 200ms ease',
+          transition: 'width 300ms cubic-bezier(0.4,0,0.2,1)',
         }}
       >
         {!sidebarCollapsed && <Sidebar />}
       </aside>
 
       {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <aside
-            className="absolute left-0 top-0 h-full z-50 flex flex-col"
-            style={{ width: '232px' }}
-          >
-            <Sidebar onClose={() => setSidebarOpen(false)} />
-          </aside>
-        </div>
-      )}
+      <div
+        className="fixed inset-0 z-40 lg:hidden"
+        style={{
+          pointerEvents: sidebarOpen ? 'auto' : 'none',
+          transition: 'opacity 300ms cubic-bezier(0.4,0,0.2,1)',
+          opacity: sidebarOpen ? 1 : 0,
+        }}
+      >
+        <div
+          className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+          onClick={() => setSidebarOpen(false)}
+        />
+        <aside
+          className="absolute left-0 top-0 h-full z-50 flex flex-col"
+          style={{
+            width: '232px',
+            transform: sidebarOpen ? 'translateX(0)' : 'translateX(-100%)',
+            transition: 'transform 300ms cubic-bezier(0.4,0,0.2,1)',
+          }}
+        >
+          <Sidebar onClose={() => setSidebarOpen(false)} />
+        </aside>
+      </div>
 
       {/* Main content */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
@@ -556,18 +594,58 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
             <button
               type="button"
               onClick={() => {
-                if (window.innerWidth >= 1024) {
-                  toggleSidebar();
+                if (isDesktop) {
+                  setSidebarCollapsed((v) => !v);
                 } else {
-                  setSidebarOpen(true);
+                  setSidebarOpen((v) => !v);
                 }
               }}
-              className="p-1.5 rounded-lg transition cursor-pointer"
-              style={{ color: '#78716C' }}
+              className="p-1.5 rounded-lg transition cursor-pointer flex items-center justify-center"
+              style={{ color: '#78716C', width: 36, height: 36 }}
               aria-label="Toggle sidebar"
-              aria-expanded={window.innerWidth >= 1024 ? !sidebarCollapsed : sidebarOpen}
+              aria-expanded={isDesktop ? !sidebarCollapsed : sidebarOpen}
             >
-              <Menu size={20} />
+              <span className="relative block" style={{ width: 20, height: 14 }}>
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: (menuOpen ? 6 : 0) + 'px',
+                    width: 20,
+                    height: 2,
+                    background: '#78716C',
+                    borderRadius: 2,
+                    transition: 'transform 300ms cubic-bezier(0.4,0,0.2,1), top 300ms cubic-bezier(0.4,0,0.2,1), opacity 300ms cubic-bezier(0.4,0,0.2,1)',
+                    transform: menuOpen ? 'rotate(45deg)' : 'rotate(0deg)',
+                  }}
+                />
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: '6px',
+                    width: 20,
+                    height: 2,
+                    background: '#78716C',
+                    borderRadius: 2,
+                    transition: 'opacity 300ms cubic-bezier(0.4,0,0.2,1)',
+                    opacity: menuOpen ? 0 : 1,
+                  }}
+                />
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: (menuOpen ? 6 : 12) + 'px',
+                    width: 20,
+                    height: 2,
+                    background: '#78716C',
+                    borderRadius: 2,
+                    transition: 'transform 300ms cubic-bezier(0.4,0,0.2,1), top 300ms cubic-bezier(0.4,0,0.2,1)',
+                    transform: menuOpen ? 'rotate(-45deg)' : 'rotate(0deg)',
+                  }}
+                />
+              </span>
             </button>
             <div className="flex items-center gap-1.5 text-[13px]">
               <span style={{ color: '#9AA0B8', fontWeight: 500 }}>{rootLabel}</span>

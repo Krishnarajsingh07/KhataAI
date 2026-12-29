@@ -121,6 +121,9 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     const res = await authService.login({ email, password });
     localStorage.setItem('token', res.data.token);
+    // Reset bootstrap guard so the stored session can be re-validated with the
+    // new token (the mount effect ran bootstrap() before a token existed).
+    bootstrappedRef.current = false;
     await bootstrap(res.data.user);
     return res.data;
   }, [bootstrap]);
@@ -129,6 +132,7 @@ export function AuthProvider({ children }) {
     const res = await authService.verifyOtp(phone, otp);
     if (res.data?.token && res.data?.user) {
       localStorage.setItem('token', res.data.token);
+      bootstrappedRef.current = false;
       await bootstrap(res.data.user);
     }
     return res.data;
@@ -137,6 +141,7 @@ export function AuthProvider({ children }) {
   const register = useCallback(async (name, email, phone, password) => {
     const res = await authService.register({ name, email, phone, password });
     localStorage.setItem('token', res.data.token);
+    bootstrappedRef.current = false;
     await bootstrap(res.data.user);
     return res.data;
   }, [bootstrap]);
