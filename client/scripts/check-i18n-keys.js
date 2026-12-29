@@ -16,7 +16,7 @@ const LANG_CODES = ['en', 'hi', 'hinglish', 'mr', 'gu'];
 const NAMESPACES = [
   'common', 'nav', 'auth', 'validation', 'dashboard', 'customers',
   'transactions', 'reminders', 'notifications', 'analytics', 'productSales',
-  'equipmentAnalytics', 'inventory', 'documents', 'ocr', 'assistant', 'voice', 'settings', 'payments'
+  'equipmentAnalytics', 'inventory', 'documents', 'ocr', 'assistant', 'voice', 'settings', 'payments', 'billing'
 ];
 
 // 1. Load all translation files directly and build the flat maps

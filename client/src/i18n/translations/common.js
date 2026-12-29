@@ -23,6 +23,12 @@ export default {
     viewAll: 'View All',
     retry: 'Retry',
     saveChanges: 'Save Changes',
+    // Language aliases (top-level for t('common.en') etc.)
+    en: 'English',
+    hi: 'Hindi',
+    hinglish: 'Hinglish',
+    mr: 'Marathi',
+    gu: 'Gujarati',
     // Translation language aliases
     common: {
       en: 'English',
@@ -66,6 +72,11 @@ export default {
     viewAll: 'सभी देखें',
     retry: 'फिर कोशिश करें',
     saveChanges: 'परिवर्तन सेव करें',
+    en: 'English',
+    hi: 'Hindi',
+    hinglish: 'Hinglish',
+    mr: 'Marathi',
+    gu: 'Gujarati',
     // Translation language aliases
     common: {
       en: 'English',
@@ -109,6 +120,11 @@ export default {
     viewAll: 'View All',
     retry: 'Phir koshish karein',
     saveChanges: 'Save karein',
+    en: 'English',
+    hi: 'Hindi',
+    hinglish: 'Hinglish',
+    mr: 'Marathi',
+    gu: 'Gujarati',
     // Translation language aliases
     common: {
       en: 'English',
@@ -152,6 +168,11 @@ export default {
     viewAll: 'सर्व पहा',
     retry: 'पुन्हा प्रयत्न करा',
     saveChanges: 'फेरफार जतन करा',
+    en: 'English',
+    hi: 'Hindi',
+    hinglish: 'Hinglish',
+    mr: 'Marathi',
+    gu: 'Gujarati',
     // Translation language aliases
     common: {
       en: 'English',
@@ -195,6 +216,11 @@ export default {
     viewAll: 'બધા જુઓ',
     retry: 'ફરી પ્રયાસ કરો',
     saveChanges: 'ફેરફારો સાચવો',
+    en: 'English',
+    hi: 'Hindi',
+    hinglish: 'Hinglish',
+    mr: 'Marathi',
+    gu: 'Gujarati',
     // Translation language aliases
     common: {
       en: 'English',
