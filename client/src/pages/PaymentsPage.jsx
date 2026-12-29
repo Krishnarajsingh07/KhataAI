@@ -96,9 +96,9 @@ function SummaryCard({ icon: Icon, label, value, sub, iconBg, iconColor, accent 
           <Icon size={19} style={{ color: iconColor }} strokeWidth={2.5} />
         </div>
       </div>
-      <p className="text-[26px] font-bold leading-none mb-1" style={{ color: '#1A1A1A', letterSpacing: '-0.03em' }}>{value}</p>
-      <p className="text-[12.5px] font-medium" style={{ color: '#78716C' }}>{label}</p>
-      {sub && <p className="text-[11.5px] mt-0.5" style={{ color: '#A8A29E' }}>{sub}</p>}
+      <p className="text-[26px] font-bold leading-none mb-1" style={{ color: 'var(--text)', letterSpacing: '-0.03em' }}>{value}</p>
+      <p className="text-[12.5px] font-medium" style={{ color: 'var(--muted)' }}>{label}</p>
+      {sub && <p className="text-[11.5px] mt-0.5" style={{ color: 'var(--muted)' }}>{sub}</p>}
     </div>
   );
 }
@@ -138,12 +138,12 @@ function UpiSetupCard({ user }) {
       style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
     >
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>My Payment Setup</h3>
+        <h3 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>My Payment Setup</h3>
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold transition"
-          style={{ background: '#ECFDF5', color: '#047857' }}
+          style={{ background: 'var(--success-soft)', color: '#047857' }}
           onMouseEnter={(e) => { e.currentTarget.style.background = '#D1FAE5'; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
         >
@@ -154,7 +154,7 @@ function UpiSetupCard({ user }) {
 
       {/* UPI ID */}
       <div className="mb-4">
-        <p className="text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>UPI ID</p>
+        <p className="text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--muted)' }}>UPI ID</p>
         {editing ? (
           <form onSubmit={handleSave} className="space-y-2">
             <div className="flex gap-2">
@@ -166,7 +166,7 @@ function UpiSetupCard({ user }) {
                 className="flex-1 px-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
                 style={{
                   borderColor: upiId && !upiIsValid ? '#FCA5A5' : '#E7E5E4',
-                  color: '#1A1A1A',
+                  color: 'var(--text)',
                   background: upiId && !upiIsValid ? '#FEF2F2' : 'white',
                 }}
                 onFocus={(e) => {
@@ -211,7 +211,7 @@ function UpiSetupCard({ user }) {
       {/* QR code */}
       <div
         className="flex flex-col items-center justify-center py-8 rounded-xl"
-        style={{ background: '#FAFAF8', border: '1px dashed #E7E5E4' }}
+        style={{ background: 'var(--surface)', border: '1px dashed #E7E5E4' }}
       >
         {upiIsValid ? (
           <>
@@ -221,15 +221,15 @@ function UpiSetupCard({ user }) {
               className="w-32 h-32 mb-3"
               onError={(e) => { e.currentTarget.style.display = 'none'; }}
             />
-            <p className="text-[13px] font-semibold mb-1" style={{ color: '#57534E' }}>
+            <p className="text-[13px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>
               Scan to pay {upiId}
             </p>
           </>
         ) : (
           <>
             <QrCode size={36} style={{ color: '#D6D3D1' }} strokeWidth={1.5} className="mb-3" />
-            <p className="text-[13px] font-semibold mb-1" style={{ color: '#57534E' }}>UPI QR Code</p>
-            <p className="text-[12px] text-center max-w-xs" style={{ color: '#A8A29E' }}>
+            <p className="text-[13px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>UPI QR Code</p>
+            <p className="text-[12px] text-center max-w-xs" style={{ color: 'var(--muted)' }}>
               {upiId
                 ? `Add a valid UPI ID to generate a payment QR code`
                 : 'Add your UPI ID to generate a payment QR code'}
@@ -344,10 +344,10 @@ export default function PaymentsPage() {
         {/* Page header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-[22px] font-bold" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>
+            <h1 className="text-[22px] font-bold" style={{ color: 'var(--text)', letterSpacing: '-0.02em' }}>
               Payments
             </h1>
-            <p className="text-[13px] mt-0.5" style={{ color: '#78716C' }}>
+            <p className="text-[13px] mt-0.5" style={{ color: 'var(--muted)' }}>
               Track received payments, manage UPI setup, and follow up on pending dues
             </p>
           </div>
@@ -419,9 +419,9 @@ export default function PaymentsPage() {
               style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
             >
               {/* Header + filters */}
-              <div className="px-5 py-4 border-b" style={{ borderColor: '#F5F5F3' }}>
+              <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                  <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>Payment History</h3>
+                  <h3 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>Payment History</h3>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {/* Date filter chips */}
@@ -435,7 +435,7 @@ export default function PaymentsPage() {
                         style={
                           dateFilter === f.value
                             ? { background: '#047857', color: 'white' }
-                            : { background: '#F5F5F3', color: '#57534E' }
+                            : { background: 'var(--surface)', color: 'var(--muted)' }
                         }
                         onMouseEnter={(e) => {
                           if (dateFilter !== f.value) e.currentTarget.style.background = '#E7E5E4';
@@ -455,7 +455,7 @@ export default function PaymentsPage() {
                     value={methodFilter}
                     onChange={(e) => setMethodFilter(e.target.value)}
                     className="px-3 py-2 text-[13px] rounded-xl border outline-none transition-all bg-white"
-                    style={{ borderColor: '#E7E5E4', color: '#57534E' }}
+                    style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
                     onFocus={(e) => { e.target.style.borderColor = '#047857'; }}
                     onBlur={(e) => { e.target.style.borderColor = '#E7E5E4'; }}
                   >
@@ -465,14 +465,14 @@ export default function PaymentsPage() {
                   </select>
                   {/* Search */}
                   <div className="relative flex-1 min-w-[180px]">
-                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#A8A29E' }} />
+                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--muted)' }} />
                     <input
                       type="text"
                       placeholder="Search customer…"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       className="w-full pl-9 pr-4 py-2 text-[13px] rounded-xl border outline-none transition-all bg-white"
-                      style={{ borderColor: '#E7E5E4', color: '#1A1A1A' }}
+                      style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
                       onFocus={(e) => { e.target.style.borderColor = '#047857'; }}
                       onBlur={(e) => { e.target.style.borderColor = '#E7E5E4'; }}
                     />
@@ -488,11 +488,11 @@ export default function PaymentsPage() {
               ) : transactions.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4"
-                    style={{ background: '#ECFDF5' }}>
+                    style={{ background: 'var(--success-soft)' }}>
                     <ArrowDownLeft size={22} style={{ color: '#047857' }} strokeWidth={1.8} />
                   </div>
-                  <p className="text-[14px] font-semibold mb-1" style={{ color: '#57534E' }}>No payments found</p>
-                  <p className="text-[12.5px]" style={{ color: '#A8A29E' }}>
+                  <p className="text-[14px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>No payments found</p>
+                  <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>
                     {dateFilter !== 'all' ? 'Try changing the date filter' : 'No payments recorded yet'}
                   </p>
                 </div>
@@ -503,7 +503,7 @@ export default function PaymentsPage() {
                       <tr style={{ borderBottom: '1px solid #F5F5F3' }}>
                         {['Customer', 'Amount', 'Method', 'Date', 'Description', 'Documents'].map((h) => (
                           <th key={h} className="px-5 py-3 text-left text-[11.5px] font-semibold uppercase tracking-wider"
-                            style={{ color: '#A8A29E' }}>{h}</th>
+                            style={{ color: 'var(--muted)' }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
@@ -528,7 +528,7 @@ export default function PaymentsPage() {
                                 >
                                   {customerName?.charAt(0)?.toUpperCase()}
                                 </div>
-                                <span className="text-[13.5px] font-semibold" style={{ color: '#1A1A1A' }}>
+                                <span className="text-[13.5px] font-semibold" style={{ color: 'var(--text)' }}>
                                   {customerName}
                                 </span>
                               </div>
@@ -541,18 +541,18 @@ export default function PaymentsPage() {
                             <td className="px-5 py-3.5">
                               <span
                                 className="px-2.5 py-1 rounded-full text-[11.5px] font-semibold capitalize"
-                                style={{ background: '#F5F5F3', color: '#57534E' }}
+                                style={{ background: 'var(--surface)', color: 'var(--muted)' }}
                               >
                                 {tx.paymentMethod || 'cash'}
                               </span>
                             </td>
                             <td className="px-5 py-3.5">
-                              <span className="text-[13px]" style={{ color: '#78716C' }}>
+                              <span className="text-[13px]" style={{ color: 'var(--muted)' }}>
                                 {formatDate(tx.transactionDate)}
                               </span>
                             </td>
                             <td className="px-5 py-3.5">
-                              <span className="text-[13px]" style={{ color: '#A8A29E' }}>
+                              <span className="text-[13px]" style={{ color: 'var(--muted)' }}>
                                 {tx.description || '—'}
                               </span>
                             </td>
@@ -561,7 +561,7 @@ export default function PaymentsPage() {
                                 type="button"
                                 onClick={() => setDocTarget(tx)}
                                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-semibold transition"
-                                style={{ background: '#F5F5F3', color: '#57534E' }}
+                                style={{ background: 'var(--surface)', color: 'var(--muted)' }}
                                 onMouseEnter={(e) => { e.currentTarget.style.background = '#E7E5E4'; }}
                                 onMouseLeave={(e) => { e.currentTarget.style.background = '#F5F5F3'; }}
                               >
@@ -590,10 +590,10 @@ export default function PaymentsPage() {
           className="bg-white rounded-2xl overflow-hidden"
           style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
         >
-          <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: '#F5F5F3' }}>
+          <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
             <div>
-              <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>Pending Payments</h3>
-              <p className="text-[12px] mt-0.5" style={{ color: '#A8A29E' }}>
+              <h3 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>Pending Payments</h3>
+              <p className="text-[12px] mt-0.5" style={{ color: 'var(--muted)' }}>
                 Customers with outstanding balances — click View Ledger for exact amounts
               </p>
             </div>
@@ -612,11 +612,11 @@ export default function PaymentsPage() {
           {pendingCustomers.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-14 text-center">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4"
-                style={{ background: '#ECFDF5' }}>
+                style={{ background: 'var(--success-soft)' }}>
                 <Users size={22} style={{ color: '#047857' }} strokeWidth={1.8} />
               </div>
-              <p className="text-[14px] font-semibold mb-1" style={{ color: '#57534E' }}>No customers yet</p>
-              <p className="text-[12.5px]" style={{ color: '#A8A29E' }}>Add customers to track outstanding balances</p>
+              <p className="text-[14px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>No customers yet</p>
+              <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>Add customers to track outstanding balances</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -625,7 +625,7 @@ export default function PaymentsPage() {
                   <tr style={{ borderBottom: '1px solid #F5F5F3' }}>
                     {['Customer', 'Mobile', 'Outstanding', 'Actions'].map((h) => (
                       <th key={h} className="px-5 py-3 text-left text-[11.5px] font-semibold uppercase tracking-wider"
-                        style={{ color: '#A8A29E' }}>{h}</th>
+                        style={{ color: 'var(--muted)' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -660,12 +660,12 @@ export default function PaymentsPage() {
                             >
                               {c.name?.charAt(0)?.toUpperCase()}
                             </div>
-                            <span className="text-[13.5px] font-semibold" style={{ color: '#1A1A1A' }}>{c.name}</span>
+                            <span className="text-[13.5px] font-semibold" style={{ color: 'var(--text)' }}>{c.name}</span>
                           </div>
                         </td>
                         <td className="px-5 py-3.5">
-                          <span className="text-[13px] flex items-center gap-1.5" style={{ color: '#57534E' }}>
-                            <Phone size={12} style={{ color: '#A8A29E' }} />
+                          <span className="text-[13px] flex items-center gap-1.5" style={{ color: 'var(--muted)' }}>
+                            <Phone size={12} style={{ color: 'var(--muted)' }} />
                             +91 {c.phone}
                           </span>
                         </td>
@@ -700,7 +700,7 @@ export default function PaymentsPage() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold transition"
-                                style={{ background: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }}
+                                style={{ background: 'var(--success-soft)', color: '#047857', border: '1px solid #A7F3D0' }}
                                 title="Send WhatsApp payment reminder with UPI link"
                               >
                                 <MessageSquare size={12} />
@@ -711,7 +711,7 @@ export default function PaymentsPage() {
                                 type="button"
                                 disabled
                                 className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[12px] font-semibold cursor-not-allowed opacity-50"
-                                style={{ background: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA' }}
+                                style={{ background: 'var(--warning-soft)', color: '#C2410C', border: '1px solid #FED7AA' }}
                                 title="Customer phone number required"
                               >
                                 <MessageSquare size={12} />
@@ -751,8 +751,8 @@ export default function PaymentsPage() {
             style={{ border: '1px solid #E7E5E4', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-[17px] font-bold mb-2" style={{ color: '#1A1A1A' }}>Select Customer</h3>
-            <p className="text-[13px] mb-4" style={{ color: '#78716C' }}>Choose a customer to record payment for</p>
+            <h3 className="text-[17px] font-bold mb-2" style={{ color: 'var(--text)' }}>Select Customer</h3>
+            <p className="text-[13px] mb-4" style={{ color: 'var(--muted)' }}>Choose a customer to record payment for</p>
             <div className="max-h-72 overflow-y-auto space-y-2">
               {pendingCustomers.map((c) => (
                 <button
@@ -760,7 +760,7 @@ export default function PaymentsPage() {
                   type="button"
                   onClick={() => setPayModalCustomer(c)}
                   className="flex items-center gap-3 w-full px-4 py-3 rounded-xl border text-left transition"
-                  style={{ borderColor: '#E7E5E4', background: 'white' }}
+                  style={{ borderColor: 'var(--border)', background: 'var(--surface)' }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; e.currentTarget.style.borderColor = '#A7F3D0'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; e.currentTarget.style.borderColor = '#E7E5E4'; }}
                 >
@@ -771,8 +771,8 @@ export default function PaymentsPage() {
                     {c.name?.charAt(0)?.toUpperCase()}
                   </div>
                   <div>
-                    <p className="text-[13.5px] font-semibold" style={{ color: '#1A1A1A' }}>{c.name}</p>
-                    <p className="text-[12px]" style={{ color: '#78716C' }}>+91 {c.phone}</p>
+                    <p className="text-[13.5px] font-semibold" style={{ color: 'var(--text)' }}>{c.name}</p>
+                    <p className="text-[12px]" style={{ color: 'var(--muted)' }}>+91 {c.phone}</p>
                   </div>
                 </button>
               ))}
@@ -781,7 +781,7 @@ export default function PaymentsPage() {
               type="button"
               onClick={() => setShowPayModal(false)}
               className="mt-4 w-full py-2.5 rounded-xl border text-[13.5px] font-semibold transition"
-              style={{ borderColor: '#E7E5E4', color: '#57534E' }}
+              style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
             >
               Cancel
             </button>

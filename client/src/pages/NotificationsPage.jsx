@@ -67,8 +67,8 @@ export default function NotificationsPage() {
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">{t('notifications.centerTitle')}</h1>
-            <p className="text-[13.5px] text-[#57534E] mt-0.5">
+            <h1 className="text-[24px] font-bold text-[var(--text)] tracking-tight">{t('notifications.centerTitle')}</h1>
+            <p className="text-[13.5px] text-[var(--muted)] mt-0.5">
               {unreadCount > 0
                 ? t(
                     unreadCount === 1 ? 'notifications.unreadAlertOne' : 'notifications.unreadAlertMany',
@@ -81,7 +81,7 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={handleMarkAll}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13.5px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5] transition self-start sm:self-auto"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13.5px] font-semibold bg-[var(--primary-soft)] text-[#047857] hover:bg-[#D1FAE5] transition self-start sm:self-auto"
             >
               <CheckCheck size={16} />
               {t('notifications.markAllRead')}
@@ -89,7 +89,7 @@ export default function NotificationsPage() {
           )}
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#EDEBE8] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white rounded-2xl border border-[var(--border)] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -99,7 +99,7 @@ export default function NotificationsPage() {
                 setLoading(true);
               }}
               className={`px-3.5 py-1.5 rounded-xl text-[13px] font-semibold ${
-                !unreadOnly ? 'bg-[#047857] text-white' : 'bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4]'
+                !unreadOnly ? 'bg-[#047857] text-white' : 'bg-[var(--surface)] text-[var(--muted)] border border-[var(--border)]'
               }`}
             >
               {t('notifications.allTab', { count: total })}
@@ -112,7 +112,7 @@ export default function NotificationsPage() {
                 setLoading(true);
               }}
               className={`px-3.5 py-1.5 rounded-xl text-[13px] font-semibold ${
-                unreadOnly ? 'bg-[#047857] text-white' : 'bg-[#FAFAF9] text-[#57534E] border border-[#E7E5E4]'
+                unreadOnly ? 'bg-[#047857] text-white' : 'bg-[var(--surface)] text-[var(--muted)] border border-[var(--border)]'
               }`}
             >
               {t('notifications.unreadTab', { count: unreadCount })}
@@ -126,7 +126,7 @@ export default function NotificationsPage() {
               setPage(1);
               setLoading(true);
             }}
-            className="px-3 py-2 rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[13px] text-[#1A1A1A] outline-none"
+            className="px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] text-[var(--text)] outline-none"
           >
             {Object.entries(TYPE_KEYS).map(([val, key]) => (
               <option key={val} value={val}>{t(`notifications.${key}`)}</option>
@@ -134,28 +134,28 @@ export default function NotificationsPage() {
           </select>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#EDEBE8] shadow-xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[var(--border)] shadow-xs overflow-hidden">
           {loading ? (
             <div className="py-20 flex items-center justify-center">
               <Loader2 size={26} className="animate-spin text-[#047857]" />
             </div>
           ) : notifications.length === 0 ? (
             <div className="py-16 px-6 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-[#ECFDF5] flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--primary-soft)] flex items-center justify-center mx-auto mb-3">
                 <Bell size={22} className="text-[#047857]" />
               </div>
-              <p className="text-[15px] font-bold text-[#1A1A1A]">{t('notifications.emptyTitle')}</p>
-              <p className="text-[13px] text-[#78716C] mt-1">
+              <p className="text-[15px] font-bold text-[var(--text)]">{t('notifications.emptyTitle')}</p>
+              <p className="text-[13px] text-[var(--muted)] mt-1">
                 {t('notifications.emptyHint')}
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#F5F5F3]">
+            <div className="divide-y divide-[var(--border)]">
               {notifications.map((n) => (
                 <div
                   key={n._id}
                   className={`px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
-                    n.isRead ? 'bg-white' : 'bg-[#ECFDF5]/40'
+                    n.isRead ? 'bg-white' : 'bg-[var(--primary-soft)]/40'
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
@@ -166,13 +166,13 @@ export default function NotificationsPage() {
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[14px] font-bold text-[#1A1A1A]">{n.title}</p>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F5F5F4] text-[#57534E]">
+                        <p className="text-[14px] font-bold text-[var(--text)]">{n.title}</p>
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F5F5F4] text-[var(--muted)]">
                           {TYPE_KEYS[n.type] ? t(`notifications.${TYPE_KEYS[n.type]}`) : n.type}
                         </span>
                       </div>
-                      <p className="text-[13px] text-[#57534E] mt-0.5">{n.description}</p>
-                      <p className="text-[11.5px] text-[#A8A29E] mt-1">{formatISTDateTime(n.createdAt)}</p>
+                      <p className="text-[13px] text-[var(--muted)] mt-0.5">{n.description}</p>
+                      <p className="text-[11.5px] text-[var(--muted)] mt-1">{formatISTDateTime(n.createdAt)}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
@@ -180,7 +180,7 @@ export default function NotificationsPage() {
                       <button
                         type="button"
                         onClick={() => navigate(`/customers/${n.customer._id}`)}
-                        className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#FAFAF9] border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3]"
+                        className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface)]"
                       >
                         {t('notifications.viewCustomer')}
                       </button>
@@ -189,7 +189,7 @@ export default function NotificationsPage() {
                       <button
                         type="button"
                         onClick={() => handleMarkRead(n)}
-                        className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
+                        className="px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[var(--primary-soft)] text-[#047857] hover:bg-[#D1FAE5]"
                       >
                         {t('notifications.markRead')}
                       </button>
@@ -201,7 +201,7 @@ export default function NotificationsPage() {
           )}
 
           {totalPages > 1 && (
-            <div className="px-5 py-3 border-t border-[#F5F5F3] flex items-center justify-between text-[12.5px] text-[#78716C]">
+            <div className="px-5 py-3 border-t border-[var(--border)] flex items-center justify-between text-[12.5px] text-[var(--muted)]">
               <span>{t('notifications.pageOf', { page, totalPages })}</span>
               <div className="flex gap-1.5">
                 <button
@@ -211,7 +211,7 @@ export default function NotificationsPage() {
                     setPage((p) => Math.max(1, p - 1));
                     setLoading(true);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] disabled:opacity-40"
                 >
                   <ChevronLeft size={13} /> {t('notifications.prev')}
                 </button>
@@ -222,7 +222,7 @@ export default function NotificationsPage() {
                     setPage((p) => Math.min(totalPages, p + 1));
                     setLoading(true);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E7E5E4] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] disabled:opacity-40"
                 >
                   {t('notifications.next')} <ChevronRight size={13} />
                 </button>

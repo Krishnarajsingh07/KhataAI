@@ -83,8 +83,8 @@ function Modal({ title, onClose, children }) {
         style={{ border: '1px solid #EDEBE8' }}
       >
         <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid #F0EFED' }}>
-          <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>{title}</h3>
-          <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-gray-100" style={{ color: '#78716C' }}>
+          <h3 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>{title}</h3>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-gray-100" style={{ color: 'var(--muted)' }}>
             <X size={18} />
           </button>
         </div>
@@ -286,7 +286,7 @@ export default function AICallingDashboard() {
     border: '1px solid #E7E5E4',
     fontSize: 13.5,
     color: '#1F2937',
-    background: 'white',
+    background: 'var(--surface)',
   };
 
   return (
@@ -295,8 +295,8 @@ export default function AICallingDashboard() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-bold" style={{ color: '#1A1A1A' }}>AI Calling</h1>
-            <p className="text-[13px]" style={{ color: '#78716C' }}>
+            <h1 className="text-[22px] font-bold" style={{ color: 'var(--text)' }}>AI Calling</h1>
+            <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
               Initiate reminder calls, track outcomes and schedule callbacks.
             </p>
           </div>
@@ -305,7 +305,7 @@ export default function AICallingDashboard() {
               type="button"
               onClick={() => setShowCallbackModal(true)}
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold transition"
-              style={{ background: 'white', color: ACCENT, border: '1px solid #E7E5E4' }}
+              style={{ background: 'var(--surface)', color: ACCENT, border: '1px solid #E7E5E4' }}
             >
               <CalendarClock size={15} /> Schedule Callback
             </button>
@@ -321,7 +321,7 @@ export default function AICallingDashboard() {
               type="button"
               onClick={reload}
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold transition"
-              style={{ background: 'white', color: '#78716C', border: '1px solid #E7E5E4' }}
+              style={{ background: 'var(--surface)', color: 'var(--muted)', border: '1px solid #E7E5E4' }}
             >
               <RefreshCw size={14} /> Refresh
             </button>
@@ -337,14 +337,14 @@ export default function AICallingDashboard() {
             { label: 'Scheduled Callbacks', value: kpis.scheduled },
           ].map((kpi) => (
             <div key={kpi.label} className="rounded-2xl bg-white p-4" style={{ border: '1px solid #EDEBE8' }}>
-              <p className="text-[12px] font-medium" style={{ color: '#78716C' }}>{kpi.label}</p>
-              <p className="mt-1 text-[24px] font-bold" style={{ color: '#1A1A1A' }}>{kpi.value}</p>
+              <p className="text-[12px] font-medium" style={{ color: 'var(--muted)' }}>{kpi.label}</p>
+              <p className="mt-1 text-[24px] font-bold" style={{ color: 'var(--text)' }}>{kpi.value}</p>
             </div>
           ))}
         </div>
 
         {error && (
-          <div className="rounded-xl px-4 py-3 text-[13px]" style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }}>
+          <div className="rounded-xl px-4 py-3 text-[13px]" style={{ background: 'var(--danger-soft)', color: '#B91C1C', border: '1px solid #FECACA' }}>
             {error}
           </div>
         )}
@@ -352,10 +352,10 @@ export default function AICallingDashboard() {
         {/* Call history */}
         <section className="rounded-2xl bg-white" style={{ border: '1px solid #EDEBE8' }}>
           <div className="flex flex-wrap items-center gap-3 px-5 py-4" style={{ borderBottom: '1px solid #F0EFED' }}>
-            <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>Call History</h2>
+            <h2 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>Call History</h2>
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#A8A29E' }} />
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--muted)' }} />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -386,15 +386,15 @@ export default function AICallingDashboard() {
 
           <div className="overflow-x-auto">
             {isLoading ? (
-              <div className="px-5 py-10 text-center text-[13px]" style={{ color: '#A8A29E' }}>Loading…</div>
+              <div className="px-5 py-10 text-center text-[13px]" style={{ color: 'var(--muted)' }}>Loading…</div>
             ) : filteredCalls.length === 0 ? (
-              <div className="px-5 py-10 text-center text-[13px]" style={{ color: '#A8A29E' }}>
+              <div className="px-5 py-10 text-center text-[13px]" style={{ color: 'var(--muted)' }}>
                 No calls yet. Use “New Call” to start.
               </div>
             ) : (
               <table className="w-full text-[13px]">
                 <thead>
-                  <tr style={{ background: '#FAFAF8', color: '#78716C' }}>
+                  <tr style={{ background: 'var(--surface)', color: 'var(--muted)' }}>
                     <th className="px-5 py-3 text-left font-semibold">Customer</th>
                     <th className="px-5 py-3 text-left font-semibold">Phone</th>
                     <th className="px-5 py-3 text-left font-semibold">Purpose</th>
@@ -407,19 +407,19 @@ export default function AICallingDashboard() {
                 <tbody>
                   {filteredCalls.map((call) => (
                     <tr key={call._id} style={{ borderTop: '1px solid #F0EFED' }}>
-                      <td className="px-5 py-3 font-medium" style={{ color: '#1A1A1A' }}>{call.customerName || '—'}</td>
-                      <td className="px-5 py-3" style={{ color: '#57534E' }}>{call.phoneNumber || '—'}</td>
-                      <td className="px-5 py-3 capitalize" style={{ color: '#57534E' }}>{String(call.callPurpose || '').replace(/_/g, ' ')}</td>
-                      <td className="px-5 py-3 uppercase" style={{ color: '#57534E' }}>{call.language}</td>
+                      <td className="px-5 py-3 font-medium" style={{ color: 'var(--text)' }}>{call.customerName || '—'}</td>
+                      <td className="px-5 py-3" style={{ color: 'var(--muted)' }}>{call.phoneNumber || '—'}</td>
+                      <td className="px-5 py-3 capitalize" style={{ color: 'var(--muted)' }}>{String(call.callPurpose || '').replace(/_/g, ' ')}</td>
+                      <td className="px-5 py-3 uppercase" style={{ color: 'var(--muted)' }}>{call.language}</td>
                       <td className="px-5 py-3"><StatusBadge status={call.status} tones={CALL_STATUS_TONES} /></td>
-                      <td className="px-5 py-3" style={{ color: '#57534E' }}>{fmtDateTime(call.startTime)}</td>
+                      <td className="px-5 py-3" style={{ color: 'var(--muted)' }}>{fmtDateTime(call.startTime)}</td>
                       <td className="px-5 py-3 text-right">
                         {!TERMINAL_CALL_STATUSES.includes(call.status) ? (
                           <button
                             type="button"
                             onClick={() => handleCancelCall(call._id)}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold"
-                            style={{ color: '#B91C1C', background: '#FEF2F2' }}
+                            style={{ color: '#B91C1C', background: 'var(--danger-soft)' }}
                           >
                             <Ban size={12} /> Cancel
                           </button>
@@ -438,19 +438,19 @@ export default function AICallingDashboard() {
         {/* Callback schedules */}
         <section className="rounded-2xl bg-white" style={{ border: '1px solid #EDEBE8' }}>
           <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid #F0EFED' }}>
-            <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>Callback Schedules</h2>
+            <h2 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>Callback Schedules</h2>
           </div>
           <div className="overflow-x-auto">
             {isLoading ? (
-              <div className="px-5 py-10 text-center text-[13px]" style={{ color: '#A8A29E' }}>Loading…</div>
+              <div className="px-5 py-10 text-center text-[13px]" style={{ color: 'var(--muted)' }}>Loading…</div>
             ) : callbacks.length === 0 ? (
-              <div className="px-5 py-10 text-center text-[13px]" style={{ color: '#A8A29E' }}>
+              <div className="px-5 py-10 text-center text-[13px]" style={{ color: 'var(--muted)' }}>
                 No callbacks scheduled.
               </div>
             ) : (
               <table className="w-full text-[13px]">
                 <thead>
-                  <tr style={{ background: '#FAFAF8', color: '#78716C' }}>
+                  <tr style={{ background: 'var(--surface)', color: 'var(--muted)' }}>
                     <th className="px-5 py-3 text-left font-semibold">Customer</th>
                     <th className="px-5 py-3 text-left font-semibold">Phone</th>
                     <th className="px-5 py-3 text-left font-semibold">Scheduled</th>
@@ -462,10 +462,10 @@ export default function AICallingDashboard() {
                 <tbody>
                   {callbacks.map((cb) => (
                     <tr key={cb._id} style={{ borderTop: '1px solid #F0EFED' }}>
-                      <td className="px-5 py-3 font-medium" style={{ color: '#1A1A1A' }}>{cb.customerName || '—'}</td>
-                      <td className="px-5 py-3" style={{ color: '#57534E' }}>{cb.customerPhone || '—'}</td>
-                      <td className="px-5 py-3" style={{ color: '#57534E' }}>{fmtDate(cb.scheduledDate)} · {cb.scheduledTime}</td>
-                      <td className="px-5 py-3 capitalize" style={{ color: '#57534E' }}>{String(cb.reason || '').replace(/_/g, ' ')}</td>
+                      <td className="px-5 py-3 font-medium" style={{ color: 'var(--text)' }}>{cb.customerName || '—'}</td>
+                      <td className="px-5 py-3" style={{ color: 'var(--muted)' }}>{cb.customerPhone || '—'}</td>
+                      <td className="px-5 py-3" style={{ color: 'var(--muted)' }}>{fmtDate(cb.scheduledDate)} · {cb.scheduledTime}</td>
+                      <td className="px-5 py-3 capitalize" style={{ color: 'var(--muted)' }}>{String(cb.reason || '').replace(/_/g, ' ')}</td>
                       <td className="px-5 py-3"><StatusBadge status={cb.status} tones={CALLBACK_STATUS_TONES} /></td>
                       <td className="px-5 py-3 text-right">
                         {['scheduled', 'due', 'in_progress'].includes(cb.status) ? (
@@ -474,7 +474,7 @@ export default function AICallingDashboard() {
                               type="button"
                               onClick={() => handleCompleteCallback(cb._id)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold"
-                              style={{ color: '#047857', background: '#ECFDF5' }}
+                              style={{ color: '#047857', background: 'var(--success-soft)' }}
                             >
                               <Check size={12} /> Complete
                             </button>
@@ -482,7 +482,7 @@ export default function AICallingDashboard() {
                               type="button"
                               onClick={() => handleCancelCallback(cb._id)}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold"
-                              style={{ color: '#B91C1C', background: '#FEF2F2' }}
+                              style={{ color: '#B91C1C', background: 'var(--danger-soft)' }}
                             >
                               <Ban size={12} /> Cancel
                             </button>
@@ -504,7 +504,7 @@ export default function AICallingDashboard() {
         <Modal title="New AI Call" onClose={() => setShowCallModal(false)}>
           <form onSubmit={handleInitiate} className="space-y-4">
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Customer</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Customer</label>
               <select
                 value={callForm.customerId}
                 onChange={(e) => setCallForm((f) => ({ ...f, customerId: e.target.value }))}
@@ -522,7 +522,7 @@ export default function AICallingDashboard() {
               )}
             </div>
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Purpose</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Purpose</label>
               <select
                 value={callForm.callPurpose}
                 onChange={(e) => setCallForm((f) => ({ ...f, callPurpose: e.target.value }))}
@@ -534,7 +534,7 @@ export default function AICallingDashboard() {
               </select>
             </div>
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Language</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Language</label>
               <select
                 value={callForm.language}
                 onChange={(e) => setCallForm((f) => ({ ...f, language: e.target.value }))}
@@ -550,7 +550,7 @@ export default function AICallingDashboard() {
                 type="button"
                 onClick={() => setShowCallModal(false)}
                 className="px-4 py-2 rounded-xl text-[13px] font-semibold"
-                style={{ background: '#F5F5F3', color: '#57534E' }}
+                style={{ background: 'var(--surface)', color: 'var(--muted)' }}
               >
                 Cancel
               </button>
@@ -571,7 +571,7 @@ export default function AICallingDashboard() {
         <Modal title="Schedule Callback" onClose={() => setShowCallbackModal(false)}>
           <form onSubmit={handleCreateCallback} className="space-y-4">
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Customer</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Customer</label>
               <select
                 value={callbackForm.customerId}
                 onChange={(e) => setCallbackForm((f) => ({ ...f, customerId: e.target.value }))}
@@ -585,7 +585,7 @@ export default function AICallingDashboard() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Date</label>
+                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Date</label>
                 <input
                   type="date"
                   value={callbackForm.scheduledDate}
@@ -594,7 +594,7 @@ export default function AICallingDashboard() {
                 />
               </div>
               <div>
-                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Time</label>
+                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Time</label>
                 <input
                   type="time"
                   value={callbackForm.scheduledTime}
@@ -604,7 +604,7 @@ export default function AICallingDashboard() {
               </div>
             </div>
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Notes</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Notes</label>
               <textarea
                 value={callbackForm.notes}
                 onChange={(e) => setCallbackForm((f) => ({ ...f, notes: e.target.value }))}
@@ -617,7 +617,7 @@ export default function AICallingDashboard() {
                 type="button"
                 onClick={() => setShowCallbackModal(false)}
                 className="px-4 py-2 rounded-xl text-[13px] font-semibold"
-                style={{ background: '#F5F5F3', color: '#57534E' }}
+                style={{ background: 'var(--surface)', color: 'var(--muted)' }}
               >
                 Cancel
               </button>

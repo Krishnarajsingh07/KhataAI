@@ -480,7 +480,7 @@ export default function InventoryPage() {
           </div>
         )}
         {isEquipmentBusiness && (
-          <div className="flex items-start gap-2.5 rounded-2xl border px-4 py-3" style={{ background: '#EFF6FF', borderColor: '#BFDBFE' }}>
+          <div className="flex items-start gap-2.5 rounded-2xl border px-4 py-3" style={{ background: 'var(--primary-soft)', borderColor: '#BFDBFE' }}>
             <Truck size={16} className="mt-0.5 flex-shrink-0" style={{ color: '#1D4ED8' }} />
             <p className="text-[12.5px]" style={{ color: '#1E3A8A' }}>{t('inventory.equipmentNote')}</p>
           </div>
@@ -503,7 +503,7 @@ export default function InventoryPage() {
 
         {/* Error banner */}
         {overviewError && !overviewLoading && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3" style={{ background: '#FEF2F2', borderColor: '#FECACA' }}>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3" style={{ background: 'var(--danger-soft)', borderColor: '#FECACA' }}>
             <p className="text-[13px] font-medium" style={{ color: '#991B1B' }}>{t('inventory.errorTitle')}</p>
             <button type="button" onClick={handleRefresh} className="text-[12.5px] font-semibold underline flex-shrink-0" style={{ color: '#991B1B' }}>
               {t('inventory.retry')}

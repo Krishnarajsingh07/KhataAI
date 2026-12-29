@@ -2,80 +2,47 @@
 @import "tailwindcss";
 
 :root {
-  /* Premium fintech emerald theme */
-  --emerald-primary: #047857;
-  --emerald-dark: #065F46;
+  --color-primary: #4F46E5;
+  --color-primary-dark: #312E81;
+  --color-primary-soft: #EEF2FF;
+  --color-sidebar: #1B1846;
+  --color-saffron: #F59E0B;
+  --color-bg: #F3F7F5;
+  --color-surface: #FFFFFF;
+  --color-text: #1E1B4B;
+  --color-text-secondary: #55557A;
+  --color-text-muted: #55557A;
+  --color-border: #C7D2FE;
+  --color-success: #047857;
+  --color-warning: #F59E0B;
+  --color-danger: #B91C1C;
+  --color-money-receive: #B45309;
+  --color-money-received: #047857;
+
+  /* Legacy / Compatibility tokens */
+  --emerald-primary: var(--color-primary);
+  --emerald-dark: var(--color-primary-dark);
   --emerald-light: #059669;
-  --emerald-50: #ECFDF5;
-  --gold-accent: #D4A574;
+  --emerald-50: var(--color-primary-soft);
+  --gold-accent: var(--color-saffron);
   --gold-light: #F3E5D3;
 
-  --color-bg: #FAFAF9;
-  --color-surface: #FFFFFF;
-  --color-text-primary: #1C1917;
-  --color-text-secondary: #57534E;
-  --color-text-muted: #A8A29E;
-  --color-border: #E7E5E4;
-  --color-success: #16A34A;
-  --color-warning: #F59E0B;
-  --color-danger: #DC2626;
-
-  /* ── Semantic design tokens (single source of truth) ─────────────────── */
-
-  /* Brand */
-  --token-primary:       #4F46E5;
-  --token-primary-soft:  #EAF1FF;
-  --token-teal:          #0D9488;
-  --token-teal-soft:     #E6FAF8;
-  --token-ink:           #1E1B33;
-
-  /* Surfaces */
-  --token-surface-0:     #EEF0FA;   /* app background */
-  --token-surface-1:     #FFFFFF;   /* card surface */
-  --token-surface-2:     #F4F6FF;   /* elevated / inner card */
-  --token-border:        rgba(90,94,140,0.14);
-
-  /* Status — each has a soft tint + strong foreground pair */
-  --token-success:       #059669;
-  --token-success-soft:  #ECFDF5;
-  --token-success-fg:    #064E3B;
-
-  --token-warning:       #D97706;
-  --token-warning-soft:  #FFFBEB;
-  --token-warning-fg:    #78350F;
-
-  --token-danger:        #DC2626;
-  --token-danger-soft:   #FEF2F2;
-  --token-danger-fg:     #7F1D1D;
-
-  --token-info:          #2563EB;
-  --token-info-soft:     #EFF6FF;
-  --token-info-fg:       #1E3A8A;
-
-  /* Neutrals */
-  --token-muted-fg:      #6B7280;
-  --token-subtle-fg:     #9CA3AF;
-
-  /* ── Spec-aligned alias tokens ──────────────────────────────────────────
-   * These expose the design spec names so Group 2+ components can reference
-   * --bg, --primary, etc. without breaking the existing --token-* usage.
-   * All values are aliases; changing the source --token-* updates both.
-   * -------------------------------------------------------------------- */
-  --bg:            var(--color-bg);           /* #FAFAF9 warm off-white   */
-  --surface:       var(--color-surface);      /* #FFFFFF                  */
-  --border:        var(--color-border);       /* #E7E5E4                  */
-  --text:          var(--color-text-primary); /* #1C1917                  */
-  --text-muted:    var(--color-text-muted);   /* #A8A29E                  */
-  --primary:       var(--token-teal);         /* #0D9488 teal, calm trust */
-  --primary-hover: #0A7873;                   /* slightly darker teal     */
-  --primary-soft:  var(--token-teal-soft);    /* #E6FAF8                  */
-  --success:       var(--token-success);
-  --success-soft:  var(--token-success-soft);
-  --warning:       var(--token-warning);
-  --warning-soft:  var(--token-warning-soft);
-  --danger:        var(--token-danger);
-  --danger-soft:   var(--token-danger-soft);
-  --focus:         var(--token-teal);         /* focus ring color          */
+  /* Semantic design tokens (Group 2+ components) */
+  --bg:            var(--color-bg);
+  --surface:       var(--color-surface);
+  --border:        var(--color-border);
+  --text:          var(--color-text);
+  --text-muted:    var(--color-text-secondary);
+  --primary:       var(--color-primary);
+  --primary-hover: var(--color-primary-dark);
+  --primary-soft:  var(--color-primary-soft);
+  --success:       var(--color-success);
+  --success-soft:  var(--color-primary-soft);
+  --warning:       var(--color-warning);
+  --warning-soft:  #FFFBEB;
+  --danger:        var(--color-danger);
+  --danger-soft:   #FEF2F2;
+  --focus:         var(--color-primary);
 
   /* Spacing scale (4px grid) */
   --space-1:  4px;
@@ -547,23 +514,20 @@
  * ========================================================================= */
 .khata-app {
   /* Palette */
-  --d3-bg: #EEF0FA;
-  --d3-ink: #1E1B33;
-  --d3-muted: #6B7280;
-  --d3-navy: #1B1846;
-  --d3-indigo: #4F46E5;
+  --d3-bg: #F5F6FB;
+  --d3-ink: #202044;
+  --d3-muted: #74758B;
+  --d3-navy: #211D50;
+  --d3-indigo: #5946D2;
   --d3-blue: #3B82F6;
   --d3-teal: #14B8A6;
-  --d3-mint: #34D399;
-  --d3-amber: #F59E0B;
+  --d3-mint: #15966B;
+  --d3-amber: #E6A23C;
   --d3-coral: #F87171;
-  /* Shadow tint, reused by every elevation rule below */
-  --d3-shade: 90, 94, 140;
+  /* Shadow tint */
+  --d3-shade: 32, 32, 68;
 
-  background:
-    radial-gradient(110% 80% at 100% 0%, #E8E6FC 0%, transparent 52%),
-    radial-gradient(120% 90% at -10% 100%, #E1F4F1 0%, transparent 52%),
-    var(--d3-bg);
+  background: var(--d3-bg);
   color: var(--d3-ink);
 }
 

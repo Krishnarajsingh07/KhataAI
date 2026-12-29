@@ -3,6 +3,7 @@ import {
   BellRing,
   BookOpen,
   Building2,
+  ChevronDown,
   ChevronRight,
   CreditCard,
   FileText,
@@ -34,30 +35,26 @@ import { useTranslation } from '../i18n/language-context';
 import { useAuth } from '../context/auth-context';
 import { useBusiness } from '../context/business-context';
 
-// ─── KhataAI Logomark (dark sidebar variant) ───────────────────────────────
-
 function SidebarLogo() {
   return (
     <div className="flex items-center gap-2.5">
       <div
-        className="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white flex-shrink-0"
+        className="w-8 h-8 rounded-xl flex items-center justify-center font-black text-white flex-shrink-0"
         style={{
           background: 'linear-gradient(150deg, #6366F1, #312E81)',
-          fontSize: 16,
+          fontSize: 14,
           boxShadow:
             'inset 0 1px 0 rgba(255,255,255,0.4), 0 8px 16px -6px rgba(79,70,229,0.95)',
         }}
       >
         K
       </div>
-      <span className="font-bold text-[17px] text-white tracking-tight">
+      <span className="font-bold text-[15px] text-white tracking-tight">
         Khata <span style={{ color: '#D4A574' }}>AI</span>
       </span>
     </div>
   );
 }
-
-// ─── Profile Dropdown ──────────────────────────────────────────────────────
 
 function ProfileDropdown({ onClose }) {
   const { user, logout } = useAuth();
@@ -65,7 +62,6 @@ function ProfileDropdown({ onClose }) {
   const navigate = useNavigate();
   const ref = useRef(null);
 
-  // Close on outside click or Escape
   useEffect(() => {
     const handleClick = (e) => {
       if (ref.current && !ref.current.contains(e.target)) onClose();
@@ -90,7 +86,6 @@ function ProfileDropdown({ onClose }) {
       className="fixed right-0 top-full mt-2 w-72 rounded-2xl bg-white shadow-2xl overflow-hidden"
       style={{ border: '1px solid #E6E7F4', zIndex: 9999 }}
     >
-      {/* User info header */}
       <div className="px-4 py-4" style={{ background: '#F8F9FE', borderBottom: '1px solid #EEF0FA' }}>
         <div className="flex items-center gap-3">
           <div
@@ -128,11 +123,9 @@ function ProfileDropdown({ onClose }) {
           </div>
         )}
       </div>
-
-      {/* Menu items */}
       <div className="py-1.5">
         {[
-          { icon: User,     label: t('settings.myProfile') || 'My Profile',         path: '/settings', tab: 'profile' },
+          { icon: User, label: t('settings.myProfile') || 'My Profile', path: '/settings', tab: 'profile' },
           { icon: Settings, label: t('settings.accountSettings') || 'Account Settings', path: '/settings', tab: 'security' },
           { icon: Building2, label: t('settings.businessSettings') || 'Business Settings', path: '/settings', tab: 'business' },
         ].map(({ icon: Icon, label, path }) => (
@@ -150,8 +143,6 @@ function ProfileDropdown({ onClose }) {
           </button>
         ))}
       </div>
-
-      {/* Divider + Sign out */}
       <div style={{ borderTop: '1px solid #EEF0FA' }} className="py-1.5">
         <button
           type="button"
@@ -167,34 +158,37 @@ function ProfileDropdown({ onClose }) {
       </div>
     </div>
   );
-
   return createPortal(dropdown, document.body);
 }
 
-// ─── Nav Items ─────────────────────────────────────────────────────────────
-// `module`  — the module key gated by the active business type (null = always).
-// `termKey` — when set, the label comes from the business terminology map so a
-//             tractor business says "Tractor Billing / Equipment Management"
-//             while a shop says "Sales Billing / Stock Management".
-const NAV_ITEMS = [
-  { icon: LayoutDashboard, labelKey: 'nav.dashboard',       path: '/dashboard',   module: 'dashboard' },
-  { icon: Users,           labelKey: 'nav.customers',       path: '/customers',   module: 'customers' },
-  { icon: BookOpen,        labelKey: 'nav.transactions',    path: '/transactions', module: 'transactions' },
-  { icon: FileText,        labelKey: 'nav.billing',         path: '/billing',     module: 'billing',        termKey: 'billing' },
-  { icon: BellRing,        labelKey: 'nav.reminders',       path: '/reminders',   module: 'reminders' },
-  { icon: Sparkles,        labelKey: 'nav.aiAssistant',     path: '/assistant',   module: 'assistant' },
-  { icon: Mic,             labelKey: 'nav.voiceAssistant',  path: '/voice',       module: 'voice' },
-  { icon: Phone,           labelKey: 'nav.calls',           path: '/calls',       module: 'calls' },
-  { icon: CreditCard,      labelKey: 'nav.payments',        path: '/payments',    module: 'payments' },
-  { icon: Handshake,       labelKey: 'nav.paymentPromises', path: '/payment-promises', module: 'paymentPromises' },
-  { icon: BarChart3,       labelKey: 'nav.reports',         path: '/analytics',   module: 'reports' },
-  // Shop-only
-  { icon: Package,         labelKey: 'nav.inventory',       path: '/inventory',   module: 'inventory',      termKey: 'inventory' },
-  { icon: Layers,          labelKey: 'nav.productSales',    path: '/product-sales', module: 'productSales' },
-  // Tractor-only
-  { icon: Tractor,         labelKey: 'nav.equipment',       path: '/equipment',   module: 'equipment',      termKey: 'equipment' },
-  { icon: Tractor,         labelKey: 'nav.equipment',       path: '/equipment-analytics', module: 'equipment' },
-  { icon: Settings,        labelKey: 'nav.settings',        path: '/settings',    module: null },
+const NAV_GROUPS = [
+  { key: 'khata', label: 'Khata', items: [
+    { icon: Users, labelKey: 'nav.customers', path: '/customers', module: 'customers' },
+    { icon: BookOpen, labelKey: 'nav.transactions', path: '/transactions', module: 'transactions' },
+  ]},
+  { key: 'billing', label: 'Billing', items: [
+    { icon: FileText, labelKey: 'nav.billing', path: '/billing', module: 'billing', termKey: 'billing' },
+    { icon: CreditCard, labelKey: 'nav.payments', path: '/payments', module: 'payments' },
+    { icon: Handshake, labelKey: 'nav.paymentPromises', path: '/payment-promises', module: 'paymentPromises' },
+    { icon: BellRing, labelKey: 'nav.reminders', path: '/reminders', module: 'reminders' },
+  ]},
+  { key: 'ai', label: 'AI Assistant', items: [
+    { icon: Sparkles, labelKey: 'nav.aiAssistant', path: '/assistant', module: 'assistant' },
+    { icon: Mic, labelKey: 'nav.voiceAssistant', path: '/voice', module: 'voice' },
+    { icon: Phone, labelKey: 'nav.calls', path: '/calls', module: 'calls' },
+  ]},
+  { key: 'equipment', label: 'Equipment', items: [
+    { icon: Package, labelKey: 'nav.inventory', path: '/inventory', module: 'inventory', termKey: 'inventory' },
+    { icon: Layers, labelKey: 'nav.productSales', path: '/product-sales', module: 'productSales' },
+    { icon: Tractor, labelKey: 'nav.equipment', path: '/equipment', module: 'equipment', termKey: 'equipment' },
+    { icon: Tractor, labelKey: 'nav.equipment', path: '/equipment-analytics', module: 'equipment' },
+  ]},
+];
+
+const NAV_SINGLE = [
+  { icon: LayoutDashboard, labelKey: 'nav.dashboard', path: '/dashboard', module: 'dashboard' },
+  { icon: BarChart3, labelKey: 'nav.reports', path: '/analytics', module: 'reports' },
+  { icon: Settings, labelKey: 'nav.settings', path: '/settings', module: null },
 ];
 
 function NavItem({ icon: Icon, label, active, ready, onClick }) {
@@ -206,12 +200,12 @@ function NavItem({ icon: Icon, label, active, ready, onClick }) {
       title={ready ? undefined : label}
       aria-disabled={!ready}
       aria-current={active ? 'page' : undefined}
-      style={ready ? { cursor: 'pointer' } : { cursor: 'default' }}
+      style={{ height: '42px', cursor: ready ? 'pointer' : 'default', padding: '0 10px', marginBottom: '4px' }}
     >
-      <span className="d3-nav-icon">
-        <Icon size={17} strokeWidth={active ? 2.6 : 2.1} />
+      <span className="d3-nav-icon" style={{ width: '30px', height: '30px' }}>
+        <Icon size={15} strokeWidth={active ? 2.6 : 2.1} />
       </span>
-      <span className="flex-1">{label}</span>
+      <span className="flex-1 text-[13px]">{label}</span>
       {active && (
         <span
           className="w-2 h-2 rounded-full"
@@ -222,16 +216,9 @@ function NavItem({ icon: Icon, label, active, ready, onClick }) {
   );
 }
 
-// ─── Sidebar ───────────────────────────────────────────────────────────────
-
-// Every page renders its own shell, so navigating unmounts and remounts the
-// whole sidebar — including its scroll container, which then starts at the top
-// again. Holding the offset in module scope (outside React) survives those
-// remounts; a full browser reload still starts fresh because the module is
-// re-evaluated.
 let sidebarScrollTop = 0;
 
-function Sidebar({ onClose }) {
+function Sidebar({ onClose, collapsed }) {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
   const { modules, terminology } = useBusiness();
@@ -239,29 +226,57 @@ function Sidebar({ onClose }) {
   const location = useLocation();
   const navRef = useRef(null);
 
-  // Restore the sidebar's previous scroll offset whenever it is remounted by a
-  // route change, so clicking a nav item no longer jumps the panel to the top.
   useLayoutEffect(() => {
     const el = navRef.current;
     if (el && sidebarScrollTop > 0) el.scrollTop = sidebarScrollTop;
   }, []);
 
-  // Module gating: `modules === null` (no active business / legacy client) shows
-  // everything; otherwise only the modules enabled for the selected business
-  // type are rendered (e.g. tractor businesses never see Inventory).
-  const visibleItems = NAV_ITEMS.filter(
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => !item.module || !modules || modules.includes(item.module)),
+  })).filter((g) => g.items.length > 0);
+
+  const visibleSingles = NAV_SINGLE.filter(
     (item) => !item.module || !modules || modules.includes(item.module)
   );
+
+  const isPathActive = (path) =>
+    !!path && (location.pathname === path || location.pathname.startsWith(`${path}/`));
+
+  const groupContainsActive = (group) =>
+    group.items.some((item) => isPathActive(item.path));
+
+  const [openGroups, setOpenGroups] = useState(() => {
+    const init = {};
+    NAV_GROUPS.forEach((g) => { init[g.key] = false; });
+    return init;
+  });
+
+  useEffect(() => {
+    setOpenGroups((prev) => {
+      const next = { ...prev };
+      visibleGroups.forEach((g) => {
+        if (groupContainsActive(g)) next[g.key] = true;
+      });
+      return next;
+    });
+  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
   };
 
+  const navigateTo = (path) => {
+    if (path) navigate(path);
+    if (onClose) onClose();
+  };
+
+  const initials = user?.name?.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+
   return (
     <div className="d3-sidebar flex flex-col h-full relative" data-testid="d3-sidebar">
-      {/* Logo */}
-      <div className="flex items-center justify-between" style={{ padding: '16px 14px' }}>
+      <div className="flex items-center justify-between" style={{ padding: '12px 14px' }}>
         <SidebarLogo />
         {onClose && (
           <button
@@ -277,21 +292,15 @@ function Sidebar({ onClose }) {
         )}
       </div>
 
-      {/* Navigation */}
       <nav
         ref={navRef}
         className="flex-1 overflow-y-auto relative"
         style={{ padding: '4px 10px' }}
         onScroll={(e) => { sidebarScrollTop = e.currentTarget.scrollTop; }}
       >
-        {visibleItems.map(({ icon, labelKey, path, termKey }) => {
-          // Exact match or a nested route — avoids '/equipment' matching
-          // '/equipment-analytics'.
-          const active = !!path && (
-            location.pathname === path || location.pathname.startsWith(`${path}/`)
-          );
-          const label =
-            termKey && terminology?.[termKey] ? terminology[termKey] : t(labelKey);
+        {visibleSingles.slice(0, 1).map(({ icon, labelKey, path, termKey }) => {
+          const active = isPathActive(path);
+          const label = termKey && terminology?.[termKey] ? terminology[termKey] : t(labelKey);
           return (
             <NavItem
               key={`${path}-${labelKey}`}
@@ -299,55 +308,102 @@ function Sidebar({ onClose }) {
               label={label}
               active={active}
               ready
-              onClick={() => {
-                if (path) navigate(path);
-                if (onClose) onClose();
-              }}
+              onClick={() => navigateTo(path)}
+            />
+          );
+        })}
+
+        {visibleGroups.map((group) => {
+          const isOpen = openGroups[group.key];
+          const containsActive = groupContainsActive(group);
+          return (
+            <div key={group.key} style={{ marginBottom: '4px' }}>
+              <button
+                type="button"
+                onClick={() => setOpenGroups((p) => ({ ...p, [group.key]: !p[group.key] }))}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+                style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}
+              >
+                <span>{group.label}</span>
+                <ChevronDown
+                  size={14}
+                  style={{
+                    transition: 'transform 0.2s',
+                    transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                  }}
+                />
+              </button>
+              {isOpen && (
+                <div style={{ marginTop: '2px' }}>
+                  {group.items.map(({ icon, labelKey, path, termKey }) => {
+                    const active = isPathActive(path);
+                    const label = termKey && terminology?.[termKey] ? terminology[termKey] : t(labelKey);
+                    return (
+                      <NavItem
+                        key={`${path}-${labelKey}`}
+                        icon={icon}
+                        label={label}
+                        active={active}
+                        ready
+                        onClick={() => navigateTo(path)}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {visibleSingles.slice(1).map(({ icon, labelKey, path, termKey }) => {
+          const active = isPathActive(path);
+          const label = termKey && terminology?.[termKey] ? terminology[termKey] : t(labelKey);
+          return (
+            <NavItem
+              key={`${path}-${labelKey}`}
+              icon={icon}
+              label={label}
+              active={active}
+              ready
+              onClick={() => navigateTo(path)}
             />
           );
         })}
       </nav>
 
-      {/* Bottom section */}
-      <div style={{ padding: '20px 10px 16px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+      <div style={{ padding: '8px 10px 12px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
         <div
-          className="d3-profile text-center cursor-pointer"
-          data-testid="d3-profile"
-          style={{ padding: '16px 12px' }}
+          className="flex items-center gap-2.5 cursor-pointer rounded-lg px-2 py-1.5 transition"
+          style={{ background: 'rgba(255,255,255,0.05)' }}
           onClick={() => navigate('/settings')}
           title="Go to Settings & Profile"
         >
           <div
-            className="w-14 h-14 rounded-full flex items-center justify-center font-bold text-[20px] text-white d3-avatar mx-auto mb-3"
+            className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-[13px] text-white flex-shrink-0"
           >
-            {user?.name?.charAt(0)?.toUpperCase()}
+            {initials}
           </div>
-          <p className="text-[14px] font-semibold text-white truncate">{user?.name}</p>
-          <p className="text-[12px] truncate" style={{ color: 'rgba(255,255,255,0.55)' }}>{user?.email}</p>
-          <p className="text-[12px]" style={{ color: '#D4A574', marginTop: 6 }}>
-            {t('common.freePlan')} <span style={{ opacity: 0.6 }}>{t('common.upgrade')} →</span>
-          </p>
+          <p className="text-[13px] font-semibold text-white truncate flex-1">{user?.name}</p>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); handleLogout(); }}
+            className="p-1 rounded-md transition"
+            style={{ color: 'rgba(255,255,255,0.55)' }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = 'white'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(255,255,255,0.55)'; }}
+            aria-label={t('common.signOut') || 'Sign Out'}
+          >
+            <LogOut size={15} />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="d3-btn d3-btn-danger w-full text-[14px]"
-          style={{ padding: '10px', marginTop: 12 }}
-        >
-          <LogOut size={17} />
-          <span>{t('common.signOut')}</span>
-        </button>
       </div>
     </div>
   );
 }
 
-// ─── Voice Entry Bar ────────────────────────────────────────────────────────
-
 function VoiceInputBar() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-
   return (
     <div className="px-5 md:px-8 pt-3 pb-5">
       <button
@@ -355,20 +411,15 @@ function VoiceInputBar() {
         onClick={() => navigate('/voice')}
         className="d3-voice flex items-center gap-3 w-full px-4 py-3 text-left cursor-pointer"
       >
-        {/* 3D microphone button */}
         <span className="d3-mic flex-shrink-0">
           <Mic size={18} className="text-white" />
         </span>
-
-        {/* Recessed message input with an animated listening indicator */}
         <span className="d3-input-recess flex-1 min-w-0 flex items-center px-4 py-3">
           <span className="d3-pulse flex-shrink-0 mr-2.5" aria-hidden="true" />
           <span className="flex-1 min-w-0 text-[14px] truncate" style={{ color: '#8A8FA8' }}>
             {t('voice.placeholder')}
           </span>
         </span>
-
-        {/* Elevated send button */}
         <span className="d3-btn d3-btn-primary w-11 h-11 flex-shrink-0" aria-hidden="true">
           <Send size={16} />
         </span>
@@ -377,20 +428,24 @@ function VoiceInputBar() {
   );
 }
 
-// ─── DashboardLayout ────────────────────────────────────────────────────────
-
 export default function DashboardLayout({ children, breadcrumb, showVoiceBar = false }) {
   const { user } = useAuth();
   const { switching, version } = useBusiness();
   const { t } = useTranslation();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem('sidebarCollapsed') === 'true'; } catch { return false; }
+  });
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
-  // Close the mobile sidebar whenever the route changes (spec 3.1)
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    try { localStorage.setItem('sidebarCollapsed', String(sidebarCollapsed)); } catch {}
+  }, [sidebarCollapsed]);
 
   const rootLabel = location.pathname.startsWith('/customers')
     ? t('nav.customers')
@@ -422,9 +477,6 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
                               ? t('nav.inventory')
                               : t('nav.dashboard');
 
-  // The page scrolls inside <main>, not on the window (the shell root is
-  // `h-screen overflow-hidden`). These effects keep the user's place when the
-  // content below is remounted.
   const mainRef = useRef(null);
   const scrollPosRef = useRef(0);
   const prevPathRef = useRef(location.pathname);
@@ -432,7 +484,6 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return undefined;
-    // Ignore the 0 the browser reports while remounted content is collapsed.
     const onScroll = () => {
       if (el.scrollTop > 0) scrollPosRef.current = el.scrollTop;
     };
@@ -443,21 +494,14 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
   useLayoutEffect(() => {
     const el = mainRef.current;
     if (!el) return undefined;
-
-    // Navigating to a genuinely different page intentionally starts at the top.
     if (prevPathRef.current !== location.pathname) {
       prevPathRef.current = location.pathname;
       scrollPosRef.current = 0;
       el.scrollTop = 0;
       return undefined;
     }
-
-    // `version` remounts the page content (business switch / data refresh).
-    // That briefly collapses the scroll height so the browser clamps scrollTop
-    // to 0 — restore it, retrying while the remounted page is still loading.
     const target = scrollPosRef.current;
     if (target <= 0) return undefined;
-
     let frames = 0;
     let raf = 0;
     const settle = () => {
@@ -471,12 +515,20 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
     return () => cancelAnimationFrame(raf);
   }, [version, location.pathname]);
 
+  const toggleSidebar = () => setSidebarCollapsed((v) => !v);
+
   return (
     <div className="khata-app flex h-screen overflow-hidden">
 
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col flex-shrink-0" style={{ width: '248px' }}>
-        <Sidebar />
+      <aside
+        className="hidden lg:flex flex-col flex-shrink-0 overflow-hidden"
+        style={{
+          width: sidebarCollapsed ? '0px' : '232px',
+          transition: 'width 200ms ease',
+        }}
+      >
+        {!sidebarCollapsed && <Sidebar />}
       </aside>
 
       {/* Mobile sidebar overlay */}
@@ -488,7 +540,7 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
           />
           <aside
             className="absolute left-0 top-0 h-full z-50 flex flex-col"
-            style={{ width: '248px' }}
+            style={{ width: '232px' }}
           >
             <Sidebar onClose={() => setSidebarOpen(false)} />
           </aside>
@@ -502,9 +554,18 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
         <header className="d3-topbar flex items-center justify-between px-5 h-14 flex-shrink-0">
           <div className="flex items-center gap-3">
             <button
-              className="lg:hidden p-1.5 rounded-lg transition"
+              type="button"
+              onClick={() => {
+                if (window.innerWidth >= 1024) {
+                  toggleSidebar();
+                } else {
+                  setSidebarOpen(true);
+                }
+              }}
+              className="p-1.5 rounded-lg transition cursor-pointer"
               style={{ color: '#78716C' }}
-              onClick={() => setSidebarOpen(true)}
+              aria-label="Toggle sidebar"
+              aria-expanded={window.innerWidth >= 1024 ? !sidebarCollapsed : sidebarOpen}
             >
               <Menu size={20} />
             </button>
@@ -513,22 +574,19 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
               {breadcrumb && breadcrumb !== rootLabel && (
                 <>
                   <ChevronRight size={13} style={{ color: '#C9CEE4' }} />
-                  <span className="font-semibold" style={{ color: '#1E1B33' }}>{breadcrumb}</span>
+                  <span className="font-semibold" style={{ color: '#1E1B4B' }}>{breadcrumb}</span>
                 </>
               )}
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Business switcher / language / notifications on one elevated glass panel */}
             <div className="d3-glass flex items-center gap-1.5 rounded-2xl p-1">
               <ServerHealthIndicator />
               <BusinessSwitcher />
               <LanguageSwitcher />
               <NotificationBell />
             </div>
-
-            {/* Profile avatar + dropdown */}
             <div className="relative hidden sm:block">
               <button
                 type="button"
@@ -564,20 +622,13 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
           </div>
         </header>
 
-        {/* Voice bar (optional — shown on dashboard) */}
         {showVoiceBar && <VoiceInputBar />}
 
-        {/* Page content
-          pb-16: clearance for the mobile bottom tab bar (h-12 + env(safe-area)).
-          lg:pb-8: desktop keeps its original bottom padding.
-          max-w-screen-lg + mx-auto: cap content at 1024px on wide screens.
-        */}
         <main
           ref={mainRef}
           className={`flex-1 overflow-y-auto relative pb-16 lg:pb-8 ${showVoiceBar ? '' : 'pt-6'}`}
           style={{ overflowX: 'hidden' }}
         >
-          {/* Business-switching overlay — clears old data visually */}
           {switching && (
             <div className="absolute inset-0 z-30 flex items-center justify-center"
               style={{ background: 'rgba(238,240,250,0.86)', backdropFilter: 'blur(2px)' }}>
@@ -589,7 +640,6 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
               </div>
             </div>
           )}
-          {/* Page wrapper: max 1024px, responsive horizontal padding, no overflow */}
           <div
             key={version}
             className="max-w-screen-lg mx-auto w-full px-4 md:px-6 lg:px-8"
@@ -599,7 +649,6 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
         </main>
       </div>
 
-      {/* Mobile bottom tab bar — hidden at lg+, sits above safe-area */}
       <BottomTabBar onMoreClick={() => setSidebarOpen(true)} />
     </div>
   );

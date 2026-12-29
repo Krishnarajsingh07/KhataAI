@@ -327,10 +327,10 @@ export default function VoiceAssistantPage() {
         {/* Page header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-[22px] font-bold" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>
+            <h1 className="text-[22px] font-bold" style={{ color: 'var(--text)', letterSpacing: '-0.02em' }}>
               {t('voice.title')}
             </h1>
-            <p className="text-[13.5px] mt-0.5" style={{ color: '#78716C' }}>
+            <p className="text-[13.5px] mt-0.5" style={{ color: 'var(--muted)' }}>
               {t('voice.subtitle')}
             </p>
           </div>
@@ -338,7 +338,7 @@ export default function VoiceAssistantPage() {
             type="button"
             onClick={clearHistory}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[13.5px] font-semibold transition self-start sm:self-auto"
-            style={{ borderColor: '#E7E5E4', color: '#57534E', background: 'white' }}
+            style={{ borderColor: 'var(--border)', color: 'var(--muted)', background: 'var(--surface)' }}
             onMouseEnter={(e) => { e.currentTarget.style.background = '#F5F5F3'; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
           >
@@ -352,7 +352,7 @@ export default function VoiceAssistantPage() {
           className="bg-white rounded-2xl p-5"
           style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}
         >
-          <label className="block text-[12.5px] font-semibold mb-2" style={{ color: '#57534E' }}>
+          <label className="block text-[12.5px] font-semibold mb-2" style={{ color: 'var(--muted)' }}>
             {t('voice.language')}
           </label>
           <select
@@ -541,7 +541,7 @@ export default function VoiceAssistantPage() {
             onChange={(e) => setManualInput(e.target.value)}
             placeholder={t('voice.placeholder') || 'Speak or type your message...'}
             className="flex-1 min-w-0 px-4 py-3.5 text-[14px] rounded-xl border outline-none transition-all bg-white"
-            style={{ borderColor: '#E7E5E4', color: '#1A1A1A' }}
+            style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
             onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
             onBlur={(e) => { e.target.style.borderColor = '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
           />
@@ -562,16 +562,16 @@ export default function VoiceAssistantPage() {
         >
           <div
             className="flex items-center justify-between px-5 py-4 border-b"
-            style={{ borderColor: '#F5F5F3' }}
+            style={{ borderColor: 'var(--border)' }}
           >
-            <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>
+            <h2 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>
               {t('voice.conversationHistory')}
             </h2>
             <button
               type="button"
               onClick={clearHistory}
               className="p-2 rounded-lg transition"
-              style={{ color: '#A8A29E' }}
+              style={{ color: 'var(--muted)' }}
               title={t('voice.clearConversation')}
               onMouseEnter={(e) => { e.currentTarget.style.color = '#DC2626'; e.currentTarget.style.background = '#FEF2F2'; }}
               onMouseLeave={(e) => { e.currentTarget.style.color = '#A8A29E'; e.currentTarget.style.background = 'transparent'; }}
@@ -583,10 +583,10 @@ export default function VoiceAssistantPage() {
           {history.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-14 text-center">
               <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-3"
-                style={{ background: '#F5F5F3' }}>
-                <Mic size={22} style={{ color: '#A8A29E' }} strokeWidth={1.5} />
+                style={{ background: 'var(--surface)' }}>
+                <Mic size={22} style={{ color: 'var(--muted)' }} strokeWidth={1.5} />
               </div>
-              <p className="text-[14px] font-semibold mb-1" style={{ color: '#57534E' }}>
+              <p className="text-[14px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>
                 {t('voice.noConversation')}
               </p>
             </div>
@@ -599,7 +599,7 @@ export default function VoiceAssistantPage() {
                   style={
                     item.role === 'user'
                       ? { background: 'linear-gradient(135deg, #065F46, #047857)', color: 'white' }
-                      : { background: '#F5F5F3', color: '#1A1A1A', border: '1px solid #E7E5E4' }
+                      : { background: 'var(--surface)', color: 'var(--text)', border: '1px solid #E7E5E4' }
                   }
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-widest mb-1.5 opacity-70">

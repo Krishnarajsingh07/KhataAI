@@ -1,0 +1,42 @@
+export default {
+  en: {
+    addBill: 'Add Bill',
+    bill: 'Bill',
+    bills: 'Bills',
+    createBill: 'Create Bill',
+    editBill: 'Edit Bill',
+    deleteBill: 'Delete Bill',
+  },
+  hi: {
+    addBill: 'बिल जोड़ें',
+    bill: 'बिल',
+    bills: 'बिल्स',
+    createBill: 'बिल बनाएं',
+    editBill: 'बिल संपादित करें',
+    deleteBill: 'बिल हटाएं',
+  },
+  hinglish: {
+    addBill: 'Bill jodain',
+    bill: 'Bill',
+    bills: 'Bills',
+    createBill: 'Bill banayen',
+    editBill: 'Bill edit karein',
+    deleteBill: 'Bill hatayein',
+  },
+  mr: {
+    addBill: 'बिल जोडा',
+    bill: 'बिल',
+    bills: 'बिल्स',
+    createBill: 'Bill vandhya',
+    editBill: 'Bill sudhar',
+    deleteBill: 'Bill hatav',
+  },
+  gu: {
+    addBill: 'બિલ ઉમેરો',
+    bill: 'બિલ',
+    bills: 'બિલ્સ',
+    createBill: 'બિલ બનાવો',
+    editBill: 'બિલ બદલો',
+    deleteBill: 'બિલ કાઢો',
+  },
+};

@@ -30,7 +30,7 @@ const CATEGORIES = [
 
 function FieldLabel({ children, required }) {
   return (
-    <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+    <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
       {children}{required && ' *'}
     </label>
   );
@@ -40,10 +40,20 @@ function TextInput({ error, ...props }) {
   return (
     <input
       {...props}
-      className="w-full px-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
-      style={{ borderColor: error ? '#FCA5A5' : '#E7E5E4', background: error ? '#FEF2F2' : 'white', color: '#1A1A1A' }}
-      onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
-      onBlur={(e)  => { e.target.style.borderColor = error ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
+      className="w-full px-4 py-3 text-[14px] rounded-xl border outline-none transition-all input"
+      style={{
+        borderColor: error ? 'var(--danger)' : 'var(--border)',
+        background: error ? 'var(--danger-soft)' : 'var(--surface)',
+        color: 'var(--text)',
+      }}
+      onFocus={(e) => {
+        e.target.style.borderColor = 'var(--primary)';
+        e.target.style.boxShadow = '0 0 0 3px rgba(79,70,229,0.08)';
+      }}
+      onBlur={(e) => {
+        e.target.style.borderColor = error ? 'var(--danger)' : 'var(--border)';
+        e.target.style.boxShadow = 'none';
+      }}
     />
   );
 }
@@ -112,29 +122,28 @@ export default function AddBusinessPage() {
     return (
       <DashboardLayout breadcrumb="Add Business">
         <div className="max-w-md mx-auto pt-10 text-center">
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
-            style={{ background: '#ECFDF5' }}>
-            <CheckCircle2 size={32} style={{ color: '#047857' }} />
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--primary-soft)' }}>
+            <CheckCircle2 size={32} style={{ color: 'var(--primary-dark)' }} />
           </div>
-          <h1 className="text-[22px] font-bold mb-2" style={{ color: '#1A1A1A' }}>
+          <h1 className="text-[22px] font-bold mb-2" style={{ color: 'var(--text)' }}>
             {cat?.icon || '💼'} {created.name} created!
           </h1>
-          <p className="text-[13.5px] mb-6" style={{ color: '#78716C' }}>
+          <p className="text-[13.5px] mb-6" style={{ color: 'var(--muted)' }}>
             Template services have been seeded. Would you like to switch to this business now?
           </p>
           <div className="flex gap-3 justify-center">
             <button type="button"
               onClick={() => navigate('/businesses')}
               className="px-5 py-3 rounded-xl border text-[13.5px] font-semibold transition"
-              style={{ borderColor: '#E7E5E4', color: '#57534E' }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#F5F5F3'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}>
+              style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--soft)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--surface)'; }}>
               Stay Here
             </button>
             <button type="button"
               onClick={async () => { await addAndSwitch(created); navigate('/dashboard'); }}
               className="px-5 py-3 rounded-xl text-white font-bold text-[13.5px] transition"
-              style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}>
+              style={{ background: 'linear-gradient(135deg, var(--primary-dark), var(--primary))' }}>
               Yes, Switch Now →
             </button>
           </div>
@@ -148,28 +157,28 @@ export default function AddBusinessPage() {
       <div className="max-w-2xl mx-auto pb-10">
         <button type="button" onClick={() => navigate('/businesses')}
           className="flex items-center gap-2 text-[13.5px] font-semibold mb-5 transition"
-          style={{ color: '#78716C' }}
-          onMouseEnter={(e) => { e.currentTarget.style.color = '#047857'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.color = '#78716C'; }}>
+          style={{ color: 'var(--muted)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--primary)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--muted)' }}>
           <ArrowLeft size={16} />Back to Businesses
         </button>
 
-        <h1 className="text-[22px] font-bold mb-6" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>
+        <h1 className="text-[22px] font-bold mb-6" style={{ color: 'var(--text)', letterSpacing: '-0.02em' }}>
           Add New Business
         </h1>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
           {serverError && (
             <div className="px-4 py-3 rounded-xl text-[13px] font-medium"
-              style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626' }}>
+              style={{ background: 'var(--danger-soft)', border: '1px solid var(--danger-border)', color: 'var(--danger)' }}>
               {serverError}
             </div>
           )}
 
           {/* Business Category */}
-          <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-            <h2 className="text-[15px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Business Category *</h2>
-            {errors.category && <p className="mb-3 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.category}</p>}
+          <div className="card-3d p-6" style={{ border: '1px solid var(--border)' }}>
+            <h2 className="text-[15px] font-bold mb-4" style={{ color: 'var(--text)' }}>Business Category *</h2>
+            {errors.category && <p className="mb-3 text-[12px] font-medium" style={{ color: 'var(--danger)' }}>{errors.category}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {CATEGORIES.map((cat) => {
                 const sel = form.category === cat.value;
@@ -178,17 +187,17 @@ export default function AddBusinessPage() {
                     onClick={() => change('category', cat.value)}
                     className="flex items-start gap-3 p-3.5 rounded-xl border text-left transition"
                     style={{
-                      borderColor: sel ? '#047857' : '#E7E5E4',
-                      background:  sel ? '#ECFDF5' : 'white',
-                      boxShadow:   sel ? '0 0 0 2px rgba(4,120,87,0.15)' : 'none',
+                      borderColor: sel ? 'var(--primary)' : 'var(--border)',
+                      background:  sel ? 'var(--primary-soft)' : 'var(--surface)',
+                      boxShadow:   sel ? '0 0 0 2px rgba(79,70,229,0.15)' : 'none',
                     }}
                     onMouseEnter={(e) => { if (!sel) { e.currentTarget.style.borderColor = '#A7F3D0'; e.currentTarget.style.background = '#FAFAF8'; } }}
-                    onMouseLeave={(e) => { if (!sel) { e.currentTarget.style.borderColor = '#E7E5E4'; e.currentTarget.style.background = 'white'; } }}
+                    onMouseLeave={(e) => { if (!sel) { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.background = 'var(--surface)'; } }}
                   >
                     <span className="text-[22px] leading-none select-none flex-shrink-0 mt-0.5">{cat.icon}</span>
                     <div className="min-w-0">
-                      <p className="text-[13px] font-bold leading-tight" style={{ color: sel ? '#065F46' : '#1A1A1A' }}>{cat.label}</p>
-                      <p className="text-[11.5px] mt-0.5 leading-snug" style={{ color: '#A8A29E' }}>{cat.desc}</p>
+                      <p className="text-[13px] font-bold leading-tight" style={{ color: sel ? 'var(--primary-dark)' : 'var(--text)' }}>{cat.label}</p>
+                      <p className="text-[11.5px] mt-0.5 leading-snug" style={{ color: 'var(--muted)' }}>{cat.desc}</p>
                     </div>
                   </button>
                 );
@@ -197,14 +206,14 @@ export default function AddBusinessPage() {
           </div>
 
           {/* Business Details */}
-          <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-            <h2 className="text-[15px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Business Details</h2>
+          <div className="card-3d p-6" style={{ border: '1px solid var(--border)' }}>
+            <h2 className="text-[15px] font-bold mb-4" style={{ color: 'var(--text)' }}>Business Details</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
                 <FieldLabel required>Business Name</FieldLabel>
                 <TextInput type="text" value={form.name} onChange={(e) => change('name', e.target.value)}
                   placeholder="e.g. Ram Tractor Services" maxLength={100} error={errors.name} autoFocus />
-                {errors.name && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.name}</p>}
+                {errors.name && <p className="mt-1.5 text-[12px] font-medium" style={{ color: 'var(--danger)' }}>{errors.name}</p>}
               </div>
               <div>
                 <FieldLabel>Owner Name</FieldLabel>
@@ -219,7 +228,7 @@ export default function AddBusinessPage() {
                 <TextInput type="text" value={form.address} onChange={(e) => change('address', e.target.value)} placeholder="Village, Taluk, District" maxLength={300} />
               </div>
               <div>
-                <FieldLabel>GST Number <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <FieldLabel>GST Number <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></FieldLabel>
                 <TextInput type="text" value={form.gstNumber} onChange={(e) => change('gstNumber', e.target.value)} placeholder="22AAAAA0000A1Z5" maxLength={20} />
               </div>
             </div>
@@ -229,14 +238,14 @@ export default function AddBusinessPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             <button type="button" onClick={() => navigate('/businesses')}
               className="flex-1 py-3.5 text-[14px] font-semibold rounded-xl border transition"
-              style={{ borderColor: '#E7E5E4', color: '#57534E' }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#F5F5F3'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}>
+              style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--soft)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--surface)'; }}>
               Cancel
             </button>
             <button type="submit" disabled={loading}
               className="flex-1 flex items-center justify-center gap-2 py-3.5 text-white font-bold text-[14px] rounded-xl transition disabled:opacity-60"
-              style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}>
+              style={{ background: 'linear-gradient(135deg, var(--primary-dark), var(--primary))' }}>
               {loading ? <Loader2 size={17} className="animate-spin" /> : <Building2 size={17} />}
               {loading ? 'Creating…' : 'Create Business'}
             </button>

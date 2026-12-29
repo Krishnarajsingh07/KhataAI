@@ -3,6 +3,7 @@ import {
   ArrowUpDown,
   ArrowUpRight,
   BookOpen,
+  Eye,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -79,7 +80,7 @@ function SummaryStatCard({ icon: Icon, label, value, subtext, accent, active, on
     <button
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`card-3d ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
+      className={`card-3d p-6 min-h-[150px] ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
       disabled={!onClick}
       title={label}
     >
@@ -344,7 +345,7 @@ export default function TransactionsPage() {
 
   return (
     <DashboardLayout breadcrumb={t('nav.transactions')}>
-      <div className="space-y-5">
+      <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -359,14 +360,16 @@ export default function TransactionsPage() {
             <button
               type="button"
               onClick={() => openAddModal('payment')}
-              className="btn-3d btn-3d--primary"
+              className="btn-3d btn-3d--primary h-[44px] px-5 flex items-center gap-2"
+              style={{ background: '#4F46E5', color: '#FFFFFF' }}
             >
               <ArrowDownLeft size={15} /> {t('transactions.receivePayment')}
             </button>
             <button
               type="button"
               onClick={() => openAddModal('credit')}
-              className="btn-3d btn-3d--primary"
+              className="btn-3d btn-3d--primary h-[44px] px-5 flex items-center gap-2"
+              style={{ background: '#4F46E5', color: '#FFFFFF' }}
             >
               <Plus size={16} /> {t('transactions.addTransaction')}
             </button>
@@ -374,7 +377,7 @@ export default function TransactionsPage() {
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 pt-2">
           <SummaryStatCard
             icon={ArrowUpRight}
             label={t('transactions.totalCreditGiven')}
@@ -413,71 +416,121 @@ export default function TransactionsPage() {
           />
         </div>
 
-        {/* Customer-wise Outstanding Balances */}
+        {/* Customer Outstanding Balances */}
         {!loading && customerBalances.length > 0 && (
-          <div className="card p-4">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div className="flex items-center gap-2">
-                <Users size={16} className="text-[var(--success)]" />
-                <h2 className="text-[14.5px] font-bold text-[var(--color-text-primary)]">
-                  {t('transactions.customerBalancesTitle')}
+          <div className="card-3d p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 className="text-[18px] font-bold text-[var(--color-text-primary)] tracking-tight">
+                  Customer Outstanding Balances
                 </h2>
+                <p className="text-[13px] text-[var(--color-text-muted)] mt-0.5">
+                  Track pending payments from your customers
+                </p>
               </div>
-              {customerFilter && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    updateQueryParams({ customerId: '', page: 1 });
-                    setFetching(true);
-                  }}
-                  className="text-[12px] font-semibold text-[var(--primary)] hover:underline"
-                >
-                  {t('transactions.showAllCustomers')}
-                </button>
-              )}
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold" style={{ background: 'var(--primary-soft)', color: 'var(--primary)', border: '1px solid var(--color-border)' }}>
+                  <Users size={13} />
+                  {customerBalances.length} customer{customerBalances.length !== 1 ? 's' : ''}
+                </span>
+                {customerFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateQueryParams({ customerId: '', page: 1 });
+                      setFetching(true);
+                    }}
+                    className="text-[12.5px] font-semibold text-[var(--primary)] hover:underline"
+                  >
+                    {t('transactions.showAllCustomers')}
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+
+            <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
               {customerBalances.slice(0, 8).map((cb) => {
                 const badge = getBalanceBadge(cb.outstandingBalance);
                 const isSelected = customerFilter === cb._id;
+                const owes = (cb.outstandingBalance || 0) > 0;
+                const advance = (cb.outstandingBalance || 0) < 0;
+                const totalCredit = cb.totalCredit || 0;
+                const totalPaid = cb.totalPayments || 0;
+                const progress = totalCredit > 0 ? Math.min(100, Math.round((totalPaid / totalCredit) * 100)) : 0;
+                const statusLabel = owes ? 'Outstanding' : advance ? 'Advance' : 'Settled';
+                const statusColor = owes ? '#B45309' : advance ? '#047857' : '#55557A';
                 return (
                   <div
                     key={cb._id}
-                    className={`card p-3 space-y-2 ${isSelected ? 'border-[var(--primary)] bg-[var(--primary-soft)]' : 'hover:bg-[var(--color-surface-hover)]'}`}
-                    style={{ borderWidth: '1px' }}
+                    className="flex flex-col gap-4 transition-all hover:-translate-y-1"
+                    style={{ background: '#FFFFFF', border: '1px solid #C7D2FE', borderRadius: '16px', padding: '20px', boxShadow: '0 4px 0 #C7D2FE, 0 12px 24px rgba(49,46,129,.12)' }}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/customers/${cb._id}`)}
-                        className="text-left min-w-0 group"
-                      >
-                        <p className="text-[13.5px] font-bold text-[var(--color-text-primary)] truncate group-hover:text-[var(--primary)]">
-                          {cb.name}
-                        </p>
-                        <p className="text-[11.5px] text-[var(--color-text-muted)]">
-                          {cb.phone ? `+91 ${cb.phone}` : t('transactions.noPhone')}
-                        </p>
-                      </button>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-[44px] h-[44px] rounded-full flex items-center justify-center text-[16px] font-bold text-white flex-shrink-0" style={{ background: 'linear-gradient(150deg, var(--primary), var(--primary-dark))' }}>
+                          {cb.name?.charAt(0)?.toUpperCase() || '?'}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[16px] font-bold text-[var(--color-text-primary)] truncate">
+                            {cb.name}
+                          </p>
+                          <p className="text-[12px] text-[var(--color-text-muted)] truncate">
+                            {cb.phone ? '+91 ' + cb.phone : t('transactions.noPhone')}
+                          </p>
+                        </div>
+                      </div>
                       <span
-                        className="badge"
+                        className="badge flex-shrink-0"
                         style={{ background: badge.bg, color: badge.color, borderColor: badge.border }}
                       >
                         {balanceBadgeText(cb.outstandingBalance)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[11.5px] text-[var(--color-text-muted)] pt-1 border-t" style={{ borderColor: 'var(--color-border)' }}>
-                      <span>{t('transactions.creditLabel', { amount: formatINR(cb.totalCredit) })}</span>
-                      <span>{t('transactions.paidLabel', { amount: formatINR(cb.totalPayments) })}</span>
+
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)] mb-1">
+                        {statusLabel}
+                      </p>
+                      <p className="text-[26px] font-bold" style={{ color: statusColor, fontVariantNumeric: 'tabular-nums' }}>
+                        {formatINR(Math.abs(cb.outstandingBalance || 0))}
+                      </p>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] text-[var(--color-text-muted)] mb-1.5">
+                        <span>Paid</span>
+                        <span>{progress}%</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: '#E8ECFE' }}>
+                        <div className="h-full rounded-full" style={{ width: progress + '%', background: 'linear-gradient(90deg, var(--primary), var(--primary-dark))' }} />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-1 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                      <div className="flex items-center gap-4 text-[12.5px]">
+                        <div>
+                          <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Credit</p>
+                          <p className="text-[13px] font-bold text-[var(--success)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            {formatINR(cb.totalCredit)}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10.5px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">Paid</p>
+                          <p className="text-[13px] font-bold text-[var(--warning)]" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            {formatINR(cb.totalPayments)}
+                          </p>
+                        </div>
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
                           updateQueryParams({ customerId: isSelected ? '' : cb._id, page: 1 });
                           setFetching(true);
                         }}
-                        className="font-semibold text-[var(--primary)] hover:underline"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12.5px] font-semibold text-white cursor-pointer"
+                        style={{ background: '#4F46E5' }}
                       >
-                        {isSelected ? t('transactions.filtered') : t('transactions.filter')}
+                        <Eye size={13} /> View entries
                       </button>
                     </div>
                   </div>
@@ -492,7 +545,7 @@ export default function TransactionsPage() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             {/* Search */}
             <div className="md:col-span-4 relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
+              <Search size={16} className="absolute left-[14px] top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               <input
                 type="text"
                 aria-label={t('transactions.searchAria')}
@@ -502,7 +555,7 @@ export default function TransactionsPage() {
                   setSearchInput(e.target.value);
                   setFetching(true);
                 }}
-                className="input pl-10 pr-9"
+                className="input pl-[44px] pr-9"
               />
               {searchInput && (
                 <button
@@ -736,7 +789,7 @@ export default function TransactionsPage() {
                           className={i < transactions.length - 1 ? 'border-b' : ''}
                           style={{ borderColor: 'var(--color-border)' }}
                         >
-                          <td className="px-5 py-3.5">
+                          <td className="px-5 py-4">
                             {cust ? (
                               <button
                                 type="button"
@@ -782,7 +835,7 @@ export default function TransactionsPage() {
                               {formatDisplayDate(tx.transactionDate)}
                             </span>
                           </td>
-                          <td className="px-5 py-3.5">
+                          <td className="px-5 py-4">
                             <p className="text-[13px] text-[var(--color-text-primary)] truncate max-w-[210px]">
                               {tx.description || <span className="text-[var(--color-text-muted)]">—</span>}
                             </p>
@@ -913,7 +966,7 @@ export default function TransactionsPage() {
                   {t('transactions.showing')} <strong className="text-[var(--color-text-primary)]">{startItem}–{endItem}</strong>{' '}
                   {t('transactions.of')}{' '}
                   <strong className="text-[var(--color-text-primary)]">{total}</strong>{' '}
-                  {t(total === 1 ? 'transactions.entryOne' : 'transactions.entryMany')}
+                  transactions
                 </span>
                 <label className="inline-flex items-center gap-1.5">
                   <span>{t('transactions.rows')}</span>

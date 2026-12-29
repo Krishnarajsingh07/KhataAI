@@ -54,8 +54,8 @@ function SummaryCard({ icon: Icon, label, value, iconBg, iconColor, accent }) {
       <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4" style={{ background: iconBg }}>
         <Icon size={19} style={{ color: iconColor }} strokeWidth={2.5} />
       </div>
-      <p className="text-[26px] font-bold leading-none mb-1" style={{ color: '#1A1A1A', letterSpacing: '-0.03em' }}>{value}</p>
-      <p className="text-[12.5px] font-medium" style={{ color: '#78716C' }}>{label}</p>
+      <p className="text-[26px] font-bold leading-none mb-1" style={{ color: 'var(--text)', letterSpacing: '-0.03em' }}>{value}</p>
+      <p className="text-[12.5px] font-medium" style={{ color: 'var(--muted)' }}>{label}</p>
     </div>
   );
 }
@@ -254,8 +254,8 @@ export default function SmartBillingPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-[22px] font-bold" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>{pageTitle}</h1>
-            <p className="text-[13px] mt-0.5" style={{ color: '#78716C' }}>Create bills, manage services and generate professional invoices</p>
+            <h1 className="text-[22px] font-bold" style={{ color: 'var(--text)', letterSpacing: '-0.02em' }}>{pageTitle}</h1>
+            <p className="text-[13px] mt-0.5" style={{ color: 'var(--muted)' }}>Create bills, manage services and generate professional invoices</p>
           </div>
           <button type="button" onClick={() => navigate('/billing/create')}
             className="flex items-center gap-2 px-4 py-2.5 text-white font-semibold text-[13.5px] rounded-xl transition self-start sm:self-auto"
@@ -311,21 +311,21 @@ export default function SmartBillingPage() {
         <div className="bg-white rounded-2xl px-5 py-4 mb-5" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
           <div className="flex flex-col lg:flex-row lg:items-end gap-3">
             <div className="flex-1 min-w-0">
-              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>Search</label>
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--muted)' }}>Search</label>
               <div className="relative">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#A8A29E' }} />
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--muted)' }} />
                 <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
                   placeholder="Invoice number or customer name"
                   className="w-full pl-9 pr-3 py-2 rounded-xl text-[13px] outline-none"
-                  style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }} />
+                  style={{ border: '1px solid #E7E5E4', color: 'var(--text)' }} />
               </div>
             </div>
 
             <div className="w-full lg:w-40">
-              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>Payment status</label>
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--muted)' }}>Payment status</label>
               <select value={statusF} onChange={(e) => setStatusF(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl text-[13px] outline-none"
-                style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }}>
+                style={{ border: '1px solid #E7E5E4', color: 'var(--text)' }}>
                 <option value="">All</option>
                 <option value="paid">Paid</option>
                 <option value="partial">Partial</option>
@@ -334,23 +334,23 @@ export default function SmartBillingPage() {
             </div>
 
             <div className="w-full lg:w-40">
-              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>From</label>
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--muted)' }}>From</label>
               <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl text-[13px] outline-none"
-                style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }} />
+                style={{ border: '1px solid #E7E5E4', color: 'var(--text)' }} />
             </div>
 
             <div className="w-full lg:w-40">
-              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: '#A8A29E' }}>To</label>
+              <label className="block text-[11.5px] font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--muted)' }}>To</label>
               <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl text-[13px] outline-none"
-                style={{ border: '1px solid #E7E5E4', color: '#1A1A1A' }} />
+                style={{ border: '1px solid #E7E5E4', color: 'var(--text)' }} />
             </div>
 
             {hasFilters && (
               <button type="button" onClick={clearFilters}
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-semibold transition"
-                style={{ background: '#F5F5F3', color: '#57534E' }}>
+                style={{ background: 'var(--surface)', color: 'var(--muted)' }}>
                 <RotateCcw size={14} />Clear
               </button>
             )}
@@ -358,7 +358,7 @@ export default function SmartBillingPage() {
 
           {loadError && (
             <div className="mt-3 flex items-start gap-2 px-3.5 py-2.5 rounded-xl"
-              style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
+              style={{ background: 'var(--danger-soft)', border: '1px solid #FECACA' }}>
               <AlertCircle size={15} className="mt-0.5 flex-shrink-0" style={{ color: '#DC2626' }} />
               <p className="text-[12.5px]" style={{ color: '#991B1B' }}>{loadError}</p>
             </div>
@@ -371,10 +371,10 @@ export default function SmartBillingPage() {
           {/* Services/Equipment panel */}
           <div className="xl:col-span-2">
             <div className="bg-white rounded-2xl overflow-hidden" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-              <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: '#F5F5F3' }}>
+              <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
                 <div className="flex items-center gap-2.5">
                   <Settings2 size={17} style={{ color: '#047857' }} />
-                  <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>My {catalogueTitle}</h3>
+                  <h3 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>My {catalogueTitle}</h3>
                 </div>
                 <button type="button" onClick={() => { 
                     if (isTractor) {
@@ -396,14 +396,14 @@ export default function SmartBillingPage() {
               {catalogueError ? (
                 <div className="px-5 py-6">
                   <div className="flex items-start gap-2 px-3.5 py-3 rounded-xl"
-                    style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
+                    style={{ background: 'var(--danger-soft)', border: '1px solid #FECACA' }}>
                     <AlertCircle size={15} className="mt-0.5 flex-shrink-0" style={{ color: '#DC2626' }} />
                     <div className="min-w-0">
                       <p className="text-[12.5px] font-semibold mb-1" style={{ color: '#991B1B' }}>Could not load your catalogue</p>
                       <p className="text-[12.5px]" style={{ color: '#991B1B' }}>{catalogueError}</p>
                       <button type="button" onClick={refresh}
                         className="mt-2.5 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold transition"
-                        style={{ background: 'white', color: '#DC2626', border: '1px solid #FECACA' }}>
+                        style={{ background: 'var(--surface)', color: '#DC2626', border: '1px solid #FECACA' }}>
                         <RotateCcw size={13} />Retry
                       </button>
                     </div>
@@ -411,9 +411,9 @@ export default function SmartBillingPage() {
                 </div>
               ) : (isTractor ? equipment.length === 0 : services.length === 0) ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center px-5">
-                  <Settings2 size={28} style={{ color: '#A8A29E' }} strokeWidth={1.5} className="mb-3" />
-                  <p className="text-[14px] font-semibold mb-1" style={{ color: '#57534E' }}>No {catalogueTitle.toLowerCase()} yet</p>
-                  <p className="text-[12.5px]" style={{ color: '#A8A29E' }}>{isTractor ? 'Add Ploughing, Harvesting, Threshing etc.' : `Add ${catalogueNoun}s to bill faster`}</p>
+                  <Settings2 size={28} style={{ color: 'var(--muted)' }} strokeWidth={1.5} className="mb-3" />
+                  <p className="text-[14px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>No {catalogueTitle.toLowerCase()} yet</p>
+                  <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>{isTractor ? 'Add Ploughing, Harvesting, Threshing etc.' : `Add ${catalogueNoun}s to bill faster`}</p>
                   <button type="button" onClick={() => { 
                       if (isTractor) {
                         setEditEquipment(null); 
@@ -438,8 +438,8 @@ export default function SmartBillingPage() {
                       onMouseEnter={(e) => { e.currentTarget.style.background = '#FAFAF8'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
                       <div className="flex-1 min-w-0 mr-3">
-                        <p className="text-[14px] font-semibold truncate" style={{ color: '#1A1A1A' }}>{eq.name}</p>
-                        <p className="text-[12.5px]" style={{ color: '#78716C' }}>
+                        <p className="text-[14px] font-semibold truncate" style={{ color: 'var(--text)' }}>{eq.name}</p>
+                        <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>
                           {eq.hourlyRate > 0 && `₹${eq.hourlyRate.toLocaleString('en-IN')} / hr`}
                           {eq.hourlyRate > 0 && eq.fixedServiceRate > 0 && ' · '}
                           {eq.fixedServiceRate > 0 && `₹${eq.fixedServiceRate.toLocaleString('en-IN')} / fixed`}
@@ -453,13 +453,13 @@ export default function SmartBillingPage() {
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button type="button" onClick={() => { setEditEquipment(eq); setShowEquipmentModal(true); }}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: '#78716C' }}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: 'var(--muted)' }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; e.currentTarget.style.color = '#047857'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#78716C'; }}>
                           <Edit3 size={14} />
                         </button>
                         <button type="button" onClick={() => handleDeleteEquipment(eq._id)} disabled={deletingSvcId === eq._id}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center transition disabled:opacity-50" style={{ color: '#A8A29E' }}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition disabled:opacity-50" style={{ color: 'var(--muted)' }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#A8A29E'; }}>
                           {deletingSvcId === eq._id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
@@ -472,20 +472,20 @@ export default function SmartBillingPage() {
                       onMouseEnter={(e) => { e.currentTarget.style.background = '#FAFAF8'; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
                       <div className="flex-1 min-w-0 mr-3">
-                        <p className="text-[14px] font-semibold truncate" style={{ color: '#1A1A1A' }}>{svc.name}</p>
-                        <p className="text-[12.5px]" style={{ color: '#78716C' }}>
+                        <p className="text-[14px] font-semibold truncate" style={{ color: 'var(--text)' }}>{svc.name}</p>
+                        <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>
                           ₹{svc.rate.toLocaleString('en-IN')} / {unitDisplayLabel(svc.unit, svc.customUnit)}
                         </p>
                       </div>
                       <div className="flex items-center gap-1 flex-shrink-0">
                         <button type="button" onClick={() => { setEditService(svc); setShowServiceModal(true); }}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: '#78716C' }}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: 'var(--muted)' }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; e.currentTarget.style.color = '#047857'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#78716C'; }}>
                           <Edit3 size={14} />
                         </button>
                         <button type="button" onClick={() => handleDeleteService(svc._id)} disabled={deletingSvcId === svc._id}
-                          className="w-7 h-7 rounded-lg flex items-center justify-center transition disabled:opacity-50" style={{ color: '#A8A29E' }}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center transition disabled:opacity-50" style={{ color: 'var(--muted)' }}
                           onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#A8A29E'; }}>
                           {deletingSvcId === svc._id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
@@ -501,8 +501,8 @@ export default function SmartBillingPage() {
           {/* Bills panel */}
           <div className="xl:col-span-3">
             <div className="bg-white rounded-2xl overflow-hidden" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-              <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: '#F5F5F3' }}>
-                <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>Recent Bills</h3>
+              <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--border)' }}>
+                <h3 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>Recent Bills</h3>
                 <button type="button" onClick={() => navigate('/billing/create')}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold text-white rounded-lg transition"
                   style={{ background: '#047857' }}
@@ -514,11 +514,11 @@ export default function SmartBillingPage() {
 
               {bills.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-                  <FileText size={28} style={{ color: '#A8A29E' }} strokeWidth={1.5} className="mb-3" />
-                  <p className="text-[14px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+                  <FileText size={28} style={{ color: 'var(--muted)' }} strokeWidth={1.5} className="mb-3" />
+                  <p className="text-[14px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
                     {hasFilters ? 'No bills match these filters' : 'No bills yet'}
                   </p>
-                  <p className="text-[12.5px] mb-5 max-w-xs" style={{ color: '#A8A29E' }}>
+                  <p className="text-[12.5px] mb-5 max-w-xs" style={{ color: 'var(--muted)' }}>
                     {hasFilters
                       ? 'Try a different search, status or date range.'
                       : 'Create your first bill to generate a professional invoice.'}
@@ -526,7 +526,7 @@ export default function SmartBillingPage() {
                   {hasFilters ? (
                     <button type="button" onClick={clearFilters}
                       className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-[13.5px] font-semibold transition"
-                      style={{ background: '#F5F5F3', color: '#57534E' }}>
+                      style={{ background: 'var(--surface)', color: 'var(--muted)' }}>
                       <RotateCcw size={15} />Clear Filters
                     </button>
                   ) : (
@@ -543,7 +543,7 @@ export default function SmartBillingPage() {
                     <thead>
                       <tr style={{ borderBottom: '1px solid #F5F5F3' }}>
                         {['Invoice', 'Customer', 'Date', 'Total / Pending', 'Status', 'Actions'].map((h) => (
-                          <th key={h} className="px-4 py-3 text-left text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: '#A8A29E' }}>{h}</th>
+                          <th key={h} className="px-4 py-3 text-left text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
@@ -560,12 +560,12 @@ export default function SmartBillingPage() {
                             onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}>
                             <td className="px-4 py-3.5">
                               <span className="text-[13px] font-semibold" style={{ color: cancelled ? '#A8A29E' : '#047857' }}>{bill.invoiceNumber}</span>
-                              {cancelled && <span className="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded" style={{ background: '#FEF2F2', color: '#DC2626' }}>Cancelled</span>}
+                              {cancelled && <span className="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded" style={{ background: 'var(--danger-soft)', color: '#DC2626' }}>Cancelled</span>}
                             </td>
-                            <td className="px-4 py-3.5"><span className="text-[13.5px] font-semibold" style={{ color: '#1A1A1A' }}>{bill.customer?.name || '—'}</span></td>
-                            <td className="px-4 py-3.5"><span className="text-[12.5px]" style={{ color: '#78716C' }}>{fmtDate(bill.billDate)}</span></td>
+                            <td className="px-4 py-3.5"><span className="text-[13.5px] font-semibold" style={{ color: 'var(--text)' }}>{bill.customer?.name || '—'}</span></td>
+                            <td className="px-4 py-3.5"><span className="text-[12.5px]" style={{ color: 'var(--muted)' }}>{fmtDate(bill.billDate)}</span></td>
                             <td className="px-4 py-3.5">
-                              <p className="text-[14px] font-bold" style={{ color: '#1A1A1A' }}>{fmtINR(bill.grandTotal)}</p>
+                              <p className="text-[14px] font-bold" style={{ color: 'var(--text)' }}>{fmtINR(bill.grandTotal)}</p>
                               {bill.pendingAmount > 0 && !cancelled && <p className="text-[11.5px]" style={{ color: '#C2410C' }}>Pending {fmtINR(bill.pendingAmount)}</p>}
                             </td>
                             <td className="px-4 py-3.5">
@@ -575,7 +575,7 @@ export default function SmartBillingPage() {
                               <div className="flex items-center gap-1 flex-wrap">
                                 {/* View */}
                                 <button type="button" onClick={() => handleViewBill(bill._id)}
-                                  className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: '#78716C' }}
+                                  className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: 'var(--muted)' }}
                                   onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; e.currentTarget.style.color = '#047857'; }}
                                   onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#78716C'; }}
                                   title="View invoice"><Eye size={14} /></button>
@@ -583,7 +583,7 @@ export default function SmartBillingPage() {
                                 {/* Collect payment */}
                                 {canCollect && (
                                   <button type="button" onClick={() => setCollectBill(bill)}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: '#78716C' }}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: 'var(--muted)' }}
                                     onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; e.currentTarget.style.color = '#047857'; }}
                                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#78716C'; }}
                                     title="Collect payment"><ArrowDownLeft size={14} /></button>
@@ -592,7 +592,7 @@ export default function SmartBillingPage() {
                                 {/* Cancel */}
                                 {!cancelled && (
                                   <button type="button" onClick={() => setCancelBill(bill)}
-                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: '#A8A29E' }}
+                                    className="w-7 h-7 rounded-lg flex items-center justify-center transition" style={{ color: 'var(--muted)' }}
                                     onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF9EE'; e.currentTarget.style.color = '#D97706'; }}
                                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#A8A29E'; }}
                                     title="Cancel bill"><XCircle size={14} /></button>
@@ -600,7 +600,7 @@ export default function SmartBillingPage() {
 
                                 {/* Delete */}
                                 <button type="button" onClick={() => handleDeleteBill(bill._id)} disabled={deletingBillId === bill._id}
-                                  className="w-7 h-7 rounded-lg flex items-center justify-center transition disabled:opacity-50" style={{ color: '#A8A29E' }}
+                                  className="w-7 h-7 rounded-lg flex items-center justify-center transition disabled:opacity-50" style={{ color: 'var(--muted)' }}
                                   onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
                                   onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#A8A29E'; }}
                                   title="Delete bill">

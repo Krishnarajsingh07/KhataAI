@@ -5,8 +5,7 @@ import { useAuth } from '../context/auth-context';
 import { useTranslation } from '../i18n/language-context';
 import { passwordStrength, validateRegisterForm } from '../utils/validators';
 
-const GREEN_600 = '#16A34A';
-const GREEN_700 = '#15803D';
+const INK = '#1E1B4B';
 
 // ─── KhataAI Logo Mark ─────────────────────────────────────────────────────
 
@@ -15,12 +14,12 @@ function KhataLogo() {
     <div className="flex items-center gap-2.5">
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-white flex-shrink-0"
-        style={{ background: 'linear-gradient(135deg, #047857, #D4A574)', fontSize: 18 }}
+        style={{ background: 'linear-gradient(135deg, #4F46E5, #312E81)', fontSize: 18 }}
       >
         K
       </div>
-      <span className="font-bold text-xl tracking-tight" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>
-        Khata <span style={{ color: '#D4A574' }}>AI</span>
+      <span className="font-bold text-xl tracking-tight" style={{ color: INK, letterSpacing: '-0.02em' }}>
+        Khata <span style={{ color: '#F59E0B' }}>AI</span>
       </span>
     </div>
   );
@@ -33,25 +32,25 @@ function StyledInput({ icon: Icon, error, children, ...props }) {
     <div>
       <div className="relative">
         {Icon && (
-          <div className="absolute left-4 top-1/2 -translate-y-1/2">
-            <Icon size={16} style={{ color: '#A8A29E' }} />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2">
+            <Icon size={16} style={{ color: 'var(--muted)' }} />
           </div>
         )}
         <input
           {...props}
-          className={`w-full ${Icon ? 'pl-11' : 'pl-4'} pr-${children ? '11' : '4'} py-3 h-[52px] text-[14px] rounded-xl border outline-none transition-all`}
+          className={`w-full ${Icon ? 'pl-10' : 'pl-3.5'} pr-${children ? '10' : '3.5'} py-3 h-[52px] text-[14px] rounded-xl border outline-none transition-all`}
           style={{
-            borderColor: error ? '#FCA5A5' : '#D1D5DB',
-            background: error ? '#FEF2F2' : 'white',
-            color: '#1A1A1A',
-            paddingRight: children ? '44px' : '16px',
+            borderColor: error ? '#FCA5A5' : '#C7D2FE',
+            background: error ? '#FEF2F2' : '#FFFFFF',
+            color: INK,
+            paddingRight: children ? '40px' : '14px',
           }}
-          onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
-          onBlur={(e) => { e.target.style.borderColor = error ? '#FCA5A5' : '#D1D5DB'; e.target.style.boxShadow = 'none'; }}
+          onFocus={(e) => { e.target.style.borderColor = '#4F46E5'; e.target.style.boxShadow = '0 0 0 3px rgba(79,70,229,0.12)'; }}
+          onBlur={(e) => { e.target.style.borderColor = error ? '#FCA5A5' : '#C7D2FE'; e.target.style.boxShadow = 'none'; }}
         />
         {children}
       </div>
-      {error && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{error}</p>}
+      {error && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#B91C1C' }}>{error}</p>}
     </div>
   );
 }
@@ -96,7 +95,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-10" style={{ background: '#F0FDF4' }}>
+    <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-[#EEF2FF] text-[#1E1B4B] overflow-x-hidden">
       <div className="w-full max-w-[440px]">
 
         {/* Logo */}
@@ -106,22 +105,21 @@ export default function RegisterPage() {
 
         {/* Heading */}
         <div className="mb-7">
-          <h1 className="text-[28px] font-bold leading-tight mb-1.5" style={{ color: '#1A1A1A', letterSpacing: '-0.03em' }}>
+          <h1 className="text-[28px] font-bold leading-tight mb-1.5" style={{ color: INK, letterSpacing: '-0.03em' }}>
             {t('auth.createAccountTitle')}
           </h1>
-          <p className="text-[14px]" style={{ color: '#78716C' }}>
+          <p className="text-[14px]" style={{ color: 'var(--muted)' }}>
             {t('auth.createAccountSubtitle')}
           </p>
         </div>
 
         {/* Card */}
         <div
-          className="bg-white rounded-2xl p-7"
-          style={{ border: '1px solid #EDEBE8', boxShadow: '0 4px 24px rgba(0,0,0,0.05)' }}
+          className="card-3d p-7 bg-[#FFFFFF] border-[#C7D2FE]"
         >
           {serverError && (
             <div className="mb-5 px-4 py-3 rounded-xl text-[13px] font-medium"
-              style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626' }}>
+              style={{ background: 'var(--danger-soft)', border: '1px solid #FECACA', color: '#B91C1C' }}>
               {serverError}
             </div>
           )}
@@ -130,7 +128,7 @@ export default function RegisterPage() {
 
             {/* Full Name */}
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
                 {t('auth.fullName')}
               </label>
               <StyledInput
@@ -149,7 +147,7 @@ export default function RegisterPage() {
             {/* Email + Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+                <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
                   {t('auth.emailAddress')}
                 </label>
                 <StyledInput
@@ -165,17 +163,17 @@ export default function RegisterPage() {
                 />
               </div>
               <div>
-                <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+                <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
                   {t('auth.mobileNumber')}
                 </label>
                 <div>
                   <div className="relative">
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center">
-                      <Phone size={15} style={{ color: '#A8A29E' }} />
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center">
+                      <Phone size={15} style={{ color: 'var(--muted)' }} />
                     </div>
                     <span
-                      className="absolute left-10 top-1/2 -translate-y-1/2 text-[13px] font-semibold"
-                      style={{ color: '#57534E' }}
+                      className="absolute left-9 top-1/2 -translate-y-1/2 text-[13px] font-semibold"
+                      style={{ color: 'var(--muted)' }}
                     >
                       +91
                     </span>
@@ -188,24 +186,24 @@ export default function RegisterPage() {
                       onChange={handleChange}
                       placeholder="98765 43210"
                       maxLength={10}
-                      className="w-full pl-16 pr-4 py-3 h-[52px] text-[14px] rounded-xl border outline-none transition-all"
+                      className="w-full pl-16 pr-3.5 py-3 h-[52px] text-[14px] rounded-xl border outline-none transition-all"
                       style={{
-                        borderColor: errors.phone ? '#FCA5A5' : '#D1D5DB',
-                        background: errors.phone ? '#FEF2F2' : 'white',
-                        color: '#1A1A1A',
+                        borderColor: errors.phone ? '#FCA5A5' : '#C7D2FE',
+                        background: errors.phone ? '#FEF2F2' : '#FFFFFF',
+                        color: INK,
                       }}
-                      onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
-                      onBlur={(e) => { e.target.style.borderColor = errors.phone ? '#FCA5A5' : '#D1D5DB'; e.target.style.boxShadow = 'none'; }}
+                      onFocus={(e) => { e.target.style.borderColor = '#4F46E5'; e.target.style.boxShadow = '0 0 0 3px rgba(79,70,229,0.12)'; }}
+                      onBlur={(e) => { e.target.style.borderColor = errors.phone ? '#FCA5A5' : '#C7D2FE'; e.target.style.boxShadow = 'none'; }}
                     />
                   </div>
-                  {errors.phone && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#DC2626' }}>{errors.phone}</p>}
+                  {errors.phone && <p className="mt-1.5 text-[12px] font-medium" style={{ color: '#B91C1C' }}>{errors.phone}</p>}
                 </div>
               </div>
             </div>
 
             {/* Password */}
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>{t('auth.passwordLabel')}</label>
+              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>{t('auth.passwordLabel')}</label>
               <StyledInput
                 icon={Lock}
                 id="password"
@@ -221,8 +219,8 @@ export default function RegisterPage() {
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 transition"
-                  style={{ color: '#A8A29E' }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 transition"
+                  style={{ color: 'var(--muted)' }}
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
@@ -230,20 +228,20 @@ export default function RegisterPage() {
               {/* Strength bar */}
               {form.password && (
                 <div className="mt-2 space-y-1">
-                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#F5F5F3' }}>
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#C7D2FE' }}>
                     <div
                       className="h-full rounded-full transition-all duration-300"
-                      style={{ width: `${(strength.score / 4) * 100}%`, background: strength.color }}
+                      style={{ width: `${(strength.score / 4) * 100}%`, background: '#4F46E5' }}
                     />
                   </div>
-                  <p className="text-[12px] font-medium" style={{ color: strength.color }}>{strength.label}</p>
+                  <p className="text-[12px] font-medium" style={{ color: 'var(--muted)' }}>{strength.label}</p>
                 </div>
               )}
             </div>
 
             {/* Confirm Password */}
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>{t('auth.confirmPasswordLabel')}</label>
+              <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>{t('auth.confirmPasswordLabel')}</label>
               <StyledInput
                 icon={Lock}
                 id="confirmPassword"
@@ -259,8 +257,8 @@ export default function RegisterPage() {
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowConfirmPassword((v) => !v)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 transition"
-                  style={{ color: '#A8A29E' }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 transition"
+                  style={{ color: 'var(--muted)' }}
                 >
                   {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
@@ -271,8 +269,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3 h-[52px] text-white font-bold text-[15px] rounded-xl transition mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
-              style={{ background: `linear-gradient(135deg, ${GREEN_700}, ${GREEN_600})` }}
+              className="btn-3d w-full flex items-center justify-center gap-2 py-3 h-[52px] text-white font-bold text-[15px] disabled:opacity-60 disabled:cursor-not-allowed mt-2"
             >
               {loading && <Loader2 size={18} className="animate-spin" />}
               {loading ? t('auth.creatingAccount') : t('auth.createAccountCta')}
@@ -280,9 +277,9 @@ export default function RegisterPage() {
           </form>
         </div>
 
-        <p className="text-center text-[13.5px] mt-6" style={{ color: '#78716C' }}>
+        <p className="text-center text-[13.5px] mt-6" style={{ color: 'var(--muted)' }}>
           {t('auth.haveAccount')}{' '}
-          <Link to="/login" className="font-bold transition" style={{ color: GREEN_700 }}>
+          <Link to="/login" className="font-bold transition text-[#4F46E5]">
             {t('auth.signIn')}
           </Link>
         </p>

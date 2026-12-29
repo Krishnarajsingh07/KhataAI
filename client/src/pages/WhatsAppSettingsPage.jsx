@@ -4,7 +4,7 @@ import DashboardLayout from '../layouts/DashboardLayout';
 import Toast from '../components/ui/Toast';
 import api from '../services/api';
 
-const cardStyle = { border: '1px solid #EDEBE8', background: 'white' };
+const cardStyle = { border: '1px solid #EDEBE8', background: 'var(--surface)' };
 
 export default function WhatsAppSettingsPage() {
   const [status, setStatus] = useState(null);
@@ -47,8 +47,8 @@ export default function WhatsAppSettingsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-bold" style={{ color: '#1A1A1A' }}>WhatsApp Business</h1>
-            <p className="text-[13px]" style={{ color: '#78716C' }}>
+            <h1 className="text-[22px] font-bold" style={{ color: 'var(--text)' }}>WhatsApp Business</h1>
+            <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
               Send payment reminders through the official WhatsApp Business (Meta Cloud API).
             </p>
           </div>
@@ -56,7 +56,7 @@ export default function WhatsAppSettingsPage() {
             type="button"
             onClick={load}
             className="flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold"
-            style={{ background: 'white', color: '#78716C', ...cardStyle }}
+            style={{ background: 'var(--surface)', color: 'var(--muted)', ...cardStyle }}
           >
             <RefreshCw size={14} /> Refresh
           </button>
@@ -65,17 +65,17 @@ export default function WhatsAppSettingsPage() {
         {error && (
           <div
             className="flex items-center gap-2 rounded-xl px-4 py-3 text-[13px]"
-            style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }}
+            style={{ background: 'var(--danger-soft)', color: '#B91C1C', border: '1px solid #FECACA' }}
           >
             <AlertCircle size={15} /> {error}
           </div>
         )}
 
         <section className="rounded-2xl p-5" style={cardStyle}>
-          <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>Connection</h2>
+          <h2 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>Connection</h2>
 
           {loading ? (
-            <div className="mt-4 flex items-center gap-2 text-[13px]" style={{ color: '#A8A29E' }}>
+            <div className="mt-4 flex items-center gap-2 text-[13px]" style={{ color: 'var(--muted)' }}>
               <Loader2 size={15} className="animate-spin" /> Checking configuration…
             </div>
           ) : (
@@ -87,16 +87,16 @@ export default function WhatsAppSettingsPage() {
                   <XCircle size={20} style={{ color: '#B91C1C' }} />
                 )}
                 <div>
-                  <p className="text-[14px] font-semibold capitalize" style={{ color: '#1A1A1A' }}>
+                  <p className="text-[14px] font-semibold capitalize" style={{ color: 'var(--text)' }}>
                     {status?.status || 'unknown'}
                   </p>
-                  <p className="text-[12px]" style={{ color: '#78716C' }}>
+                  <p className="text-[12px]" style={{ color: 'var(--muted)' }}>
                     Provider: {status?.provider || 'meta_cloud_api'}
                   </p>
                 </div>
               </div>
 
-              <p className="text-[13px]" style={{ color: '#57534E' }}>
+              <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
                 {status?.message || 'WhatsApp configuration is read from the server environment.'}
               </p>
 
@@ -123,7 +123,7 @@ export default function WhatsAppSettingsPage() {
         </section>
 
         <section className="rounded-2xl p-5" style={cardStyle}>
-          <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>WhatsApp reminder delivery</h2>
+          <h2 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>WhatsApp reminder delivery</h2>
           {whatsapp ? (
             <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-5">
               {[
@@ -133,18 +133,18 @@ export default function WhatsAppSettingsPage() {
                 { label: 'Prepared', value: whatsapp.prepared },
                 { label: 'Not sent', value: whatsapp.notSent },
               ].map((kpi) => (
-                <div key={kpi.label} className="rounded-xl p-3" style={{ background: '#FAFAF8', border: '1px solid #F0EFED' }}>
-                  <p className="text-[12px] font-medium" style={{ color: '#78716C' }}>{kpi.label}</p>
-                  <p className="mt-1 text-[20px] font-bold" style={{ color: '#1A1A1A' }}>{kpi.value}</p>
+                <div key={kpi.label} className="rounded-xl p-3" style={{ background: 'var(--surface)', border: '1px solid #F0EFED' }}>
+                  <p className="text-[12px] font-medium" style={{ color: 'var(--muted)' }}>{kpi.label}</p>
+                  <p className="mt-1 text-[20px] font-bold" style={{ color: 'var(--text)' }}>{kpi.value}</p>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="mt-3 text-[13px]" style={{ color: '#A8A29E' }}>
+            <p className="mt-3 text-[13px]" style={{ color: 'var(--muted)' }}>
               No WhatsApp reminder statistics available yet.
             </p>
           )}
-          <p className="mt-4 text-[12.5px]" style={{ color: '#78716C' }}>
+          <p className="mt-4 text-[12.5px]" style={{ color: 'var(--muted)' }}>
             Messages are only sent when the owner enabled payment reminders and the customer has
             recorded WhatsApp consent and has not opted out. Configure language-aware reminders from
             the Reminders page.

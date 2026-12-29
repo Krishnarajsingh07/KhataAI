@@ -84,15 +84,16 @@ function SummaryCard({ icon: Icon, label, value, accent, active, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`card-3d ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
+      className={`card-3d flex flex-col gap-3 ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
       title={label}
+      style={{ padding: '24px', minHeight: '150px' }}
     >
       <div className={`chip-3d chip-3d--${chipVariant}`}>
         <Icon size={20} />
       </div>
       <div className="min-w-0">
-        <p className="text-[20px] font-bold leading-tight text-[var(--ds-ink)] truncate">{value}</p>
-        <p className="text-[11.5px] text-[var(--ds-muted)] leading-tight">{label}</p>
+        <p className="text-[15px] font-medium text-[var(--ds-muted)]" style={{ marginTop: '12px' }}>{label}</p>
+        <p className="text-[32px] font-bold text-[var(--ds-ink)]" style={{ fontVariantNumeric: 'tabular-nums', marginTop: '12px', marginBottom: '0' }}>{value}</p>
       </div>
     </button>
   );
@@ -107,12 +108,12 @@ const AUTOMATION_LANGUAGES = [
 ];
 
 const AUTO_FIELD_CLS =
-  'px-2.5 py-1.5 text-[12.5px] rounded-lg border border-[#E7E5E4] bg-white text-[#1A1A1A] outline-none focus:border-[#047857]';
+  'px-2.5 py-1.5 text-[12.5px] rounded-lg border border-[var(--border)] bg-white text-[var(--text)] outline-none focus:border-[#047857]';
 
 function AutomationField({ label, children }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[11px] font-medium text-[#78716C]">{label}</span>
+      <span className="text-[11px] font-medium text-[var(--muted)]">{label}</span>
       {children}
     </label>
   );
@@ -133,7 +134,7 @@ function TriggerCard({ title, enabled, onToggle, children }) {
   return (
     <div
       className={`rounded-xl border p-3 space-y-2.5 ${
-        enabled ? 'border-[#A7F3D0] bg-[#ECFDF5]/40' : 'border-[#EDEBE8] bg-white'
+        enabled ? 'border-[#A7F3D0] bg-[var(--primary-soft)]/40' : 'border-[var(--border)] bg-white'
       }`}
     >
       <label className="flex items-center gap-2 cursor-pointer">
@@ -143,7 +144,7 @@ function TriggerCard({ title, enabled, onToggle, children }) {
           onChange={(e) => onToggle(e.target.checked)}
           className="w-4 h-4 accent-[#047857]"
         />
-        <span className="text-[13px] font-semibold text-[#1A1A1A]">{title}</span>
+        <span className="text-[13px] font-semibold text-[var(--text)]">{title}</span>
       </label>
       {enabled && <div className="flex flex-wrap items-end gap-3 pl-6">{children}</div>}
     </div>
@@ -240,7 +241,7 @@ function AutomationPanel({ onToast }) {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#EDEBE8] shadow-xs overflow-hidden">
+    <div className="bg-white rounded-2xl border border-[var(--border)] shadow-xs overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -251,27 +252,27 @@ function AutomationPanel({ onToast }) {
             <Zap size={18} />
           </div>
           <div className="min-w-0">
-            <p className="text-[14px] font-bold text-[#1A1A1A]">{t('reminders.automationTitle')}</p>
-            <p className="text-[12px] text-[#78716C] truncate">{t('reminders.automationSubtitle')}</p>
+            <p className="text-[14px] font-bold text-[var(--text)]">{t('reminders.automationTitle')}</p>
+            <p className="text-[12px] text-[var(--muted)] truncate">{t('reminders.automationSubtitle')}</p>
           </div>
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
           {schedule?.enabled && (
-            <span className="hidden sm:inline px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
+            <span className="hidden sm:inline px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--primary-soft)] text-[#047857] border border-[#A7F3D0]">
               {t('reminders.automationOn')}
             </span>
           )}
           <ChevronDown
             size={18}
-            className={`text-[#78716C] transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`text-[var(--muted)] transition-transform ${open ? 'rotate-180' : ''}`}
           />
         </div>
       </button>
 
       {open && (
-        <div className="px-4 pb-4 pt-4 space-y-3 border-t border-[#F5F5F3]">
+        <div className="px-4 pb-4 pt-4 space-y-3 border-t border-[var(--border)]">
           {loading ? (
-            <div className="flex items-center gap-2 text-[12.5px] text-[#78716C] py-4">
+            <div className="flex items-center gap-2 text-[12.5px] text-[var(--muted)] py-4">
               <Loader2 size={15} className="animate-spin" /> {t('reminders.loading')}
             </div>
           ) : loadError ? (
@@ -285,13 +286,13 @@ function AutomationPanel({ onToast }) {
                   onChange={(e) => patch({ enabled: e.target.checked })}
                   className="w-4 h-4 accent-[#047857]"
                 />
-                <span className="text-[13px] font-semibold text-[#1A1A1A]">
+                <span className="text-[13px] font-semibold text-[var(--text)]">
                   {t('reminders.automationEnable')}
                 </span>
               </label>
 
               {notice && (
-                <div className="px-3 py-2 rounded-xl bg-[#F5F5F3] text-[12px] text-[#57534E]">{notice}</div>
+                <div className="px-3 py-2 rounded-xl bg-[var(--surface)] text-[12px] text-[var(--muted)]">{notice}</div>
               )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -458,7 +459,7 @@ function AutomationPanel({ onToast }) {
                     ))}
                   </select>
                 </AutomationField>
-                <div className="md:col-span-2 rounded-xl border border-[#EDEBE8] p-3">
+                <div className="md:col-span-2 rounded-xl border border-[var(--border)] p-3">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -468,7 +469,7 @@ function AutomationPanel({ onToast }) {
                       }
                       className="w-4 h-4 accent-[#047857]"
                     />
-                    <span className="text-[13px] font-semibold text-[#1A1A1A]">
+                    <span className="text-[13px] font-semibold text-[var(--text)]">
                       {t('reminders.automationQuietHours')}
                     </span>
                   </label>
@@ -500,7 +501,7 @@ function AutomationPanel({ onToast }) {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p className="text-[11.5px] text-[#78716C]">
+                <p className="text-[11.5px] text-[var(--muted)]">
                   {t('reminders.automationLastRun')}{' '}
                   <strong>
                     {schedule.lastRunAt
@@ -513,7 +514,7 @@ function AutomationPanel({ onToast }) {
                     type="button"
                     disabled={Boolean(running) || saving}
                     onClick={() => handleRun(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface)] disabled:opacity-50 cursor-pointer"
                   >
                     {running === 'dry' ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
                     {t('reminders.automationRunDry')}
@@ -522,7 +523,7 @@ function AutomationPanel({ onToast }) {
                     type="button"
                     disabled={Boolean(running) || saving}
                     onClick={() => handleRun(false)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold bg-white border border-[#A7F3D0] text-[#047857] hover:bg-[#ECFDF5] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold bg-white border border-[#A7F3D0] text-[#047857] hover:bg-[var(--primary-soft)] disabled:opacity-50 cursor-pointer"
                   >
                     {running === 'live' ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
                     {t('reminders.automationRunNow')}
@@ -797,14 +798,14 @@ export default function RemindersPage() {
 
   return (
     <DashboardLayout breadcrumb={t('nav.reminders')}>
-      <div className="space-y-5">
+      <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-[24px] font-bold text-[#1A1A1A] tracking-tight">
+            <h1 className="text-[24px] font-bold text-[var(--text)] tracking-tight">
               {t('reminders.title')}
             </h1>
-            <p className="text-[13.5px] text-[#57534E] mt-0.5">
+            <p className="text-[13.5px] text-[var(--muted)] mt-0.5">
               {t('reminders.subtitle')}
             </p>
           </div>
@@ -815,7 +816,7 @@ export default function RemindersPage() {
               setShowFormModal(true);
             }}
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-white font-semibold text-[14px] rounded-xl shadow-sm transition hover:brightness-105 cursor-pointer self-start sm:self-auto"
-            style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+            style={{ background: 'linear-gradient(135deg, #312E81, #4F46E5)' }}
           >
             <Plus size={16} />
             {t('reminders.createReminder')}
@@ -825,7 +826,7 @@ export default function RemindersPage() {
         <AutomationPanel onToast={setToast} />
 
         {/* 5 Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <SummaryCard
             icon={BellRing}
             label={t('reminders.totalReminders')}
@@ -898,14 +899,14 @@ export default function RemindersPage() {
                 }}
                 className={`px-3.5 py-2 rounded-xl text-[13px] font-semibold transition inline-flex items-center gap-2 cursor-pointer ${
                   active
-                    ? 'bg-[#047857] text-white shadow-xs'
-                    : 'bg-white border border-[#EDEBE8] text-[#57534E] hover:bg-[#FAFAF9]'
+                    ? 'bg-[#4F46E5] text-white shadow-xs'
+                    : 'bg-white border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface)]'
                 }`}
               >
                 <span>{t(tab.labelKey)}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${
-                    active ? 'bg-white/20 text-white' : 'bg-[#F5F5F4] text-[#57534E]'
+                    active ? 'bg-white/20 text-white' : 'bg-[#F5F5F4] text-[var(--muted)]'
                   }`}
                 >
                   {countVal}
@@ -916,10 +917,10 @@ export default function RemindersPage() {
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="bg-white rounded-2xl border border-[#EDEBE8] p-4 shadow-xs space-y-3">
+        <div className="bg-white rounded-2xl border border-[var(--border)] p-4 shadow-xs space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-4 relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E]" />
+              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
               <input
                 type="text"
                 aria-label={t('reminders.searchAria')}
@@ -929,7 +930,7 @@ export default function RemindersPage() {
                   setSearchInput(e.target.value);
                   setFetching(true);
                 }}
-                className="w-full pl-10 pr-9 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:bg-white focus:border-[#047857]"
+                className="w-full pl-10 pr-9 py-2.5 text-[13.5px] rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] outline-none focus:bg-white focus:border-[#047857]"
               />
               {searchInput && (
                 <button
@@ -939,7 +940,7 @@ export default function RemindersPage() {
                     updateQueryParams({ search: '', page: 1 });
                     setFetching(true);
                   }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A8A29E]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
                 >
                   <X size={15} />
                 </button>
@@ -947,7 +948,7 @@ export default function RemindersPage() {
             </div>
 
             <div className="md:col-span-3 relative">
-              <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />
               <select
                 aria-label={t('reminders.filterByCustomer')}
                 value={customerFilter}
@@ -955,7 +956,7 @@ export default function RemindersPage() {
                   updateQueryParams({ customerId: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
+                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] outline-none focus:border-[#047857]"
               >
                 <option value="">{t('reminders.allCustomers')}</option>
                 {customers.map((c) => (
@@ -967,7 +968,7 @@ export default function RemindersPage() {
             </div>
 
             <div className="md:col-span-2 relative">
-              <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <Filter size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />
               <select
                 aria-label={t('reminders.filterByStatus')}
                 value={statusFilter}
@@ -975,7 +976,7 @@ export default function RemindersPage() {
                   updateQueryParams({ status: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
+                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] outline-none focus:border-[#047857]"
               >
                 <option value="all">{t('reminders.allStatuses')}</option>
                 <option value="scheduled">{t('reminders.statusScheduled')}</option>
@@ -988,7 +989,7 @@ export default function RemindersPage() {
             </div>
 
             <div className="md:col-span-3 relative">
-              <ArrowUpDown size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A8A29E] pointer-events-none" />
+              <ArrowUpDown size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)] pointer-events-none" />
               <select
                 aria-label={t('reminders.sortAria')}
                 value={sort}
@@ -996,7 +997,7 @@ export default function RemindersPage() {
                   updateQueryParams({ sort: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[#E7E5E4] bg-[#FAFAF9] text-[#1A1A1A] outline-none focus:border-[#047857]"
+                className="w-full pl-9 pr-3 py-2.5 text-[13.5px] rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] outline-none focus:border-[#047857]"
               >
                 <option value="scheduled_asc">{t('reminders.sortScheduledSoonest')}</option>
                 <option value="scheduled_desc">{t('reminders.sortScheduledLatest')}</option>
@@ -1008,7 +1009,7 @@ export default function RemindersPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] text-[#57534E]">
+            <div className="flex flex-wrap items-center gap-2.5 text-[12.5px] text-[var(--muted)]">
               <label className="inline-flex items-center gap-2">
                 <span>{t('reminders.from')}</span>
                 <input
@@ -1018,7 +1019,7 @@ export default function RemindersPage() {
                     updateQueryParams({ startDate: e.target.value, page: 1 });
                     setFetching(true);
                   }}
-                  className="px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[12.5px]"
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[12.5px]"
                 />
               </label>
               <label className="inline-flex items-center gap-2">
@@ -1030,7 +1031,7 @@ export default function RemindersPage() {
                     updateQueryParams({ endDate: e.target.value, page: 1 });
                     setFetching(true);
                   }}
-                  className="px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[12.5px]"
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[12.5px]"
                 />
               </label>
             </div>
@@ -1048,14 +1049,14 @@ export default function RemindersPage() {
 
         {/* List */}
         {loading ? (
-          <div className="bg-white rounded-2xl border border-[#EDEBE8] py-20 flex flex-col items-center justify-center gap-3">
+          <div className="bg-white rounded-2xl border border-[var(--border)] py-20 flex flex-col items-center justify-center gap-3">
             <Loader2 size={28} className="animate-spin text-[#047857]" />
-            <p className="text-[13px] text-[#78716C]">{t('reminders.loading')}</p>
+            <p className="text-[13px] text-[var(--muted)]">{t('reminders.loading')}</p>
           </div>
         ) : fetchError ? (
           <div className="bg-white rounded-2xl border border-red-200 py-14 px-6 text-center">
-            <p className="text-[15px] font-semibold text-[#1A1A1A] mb-1">{t('reminders.loadErrorTitle')}</p>
-            <p className="text-[13px] text-[#78716C] mb-5">{fetchError}</p>
+            <p className="text-[15px] font-semibold text-[var(--text)] mb-1">{t('reminders.loadErrorTitle')}</p>
+            <p className="text-[13px] text-[var(--muted)] mb-5">{fetchError}</p>
             <button
               type="button"
               onClick={triggerReload}
@@ -1065,18 +1066,18 @@ export default function RemindersPage() {
             </button>
           </div>
         ) : reminders.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-[#EDEBE8] py-14 px-6 text-center shadow-xs">
-            <div className="w-14 h-14 rounded-2xl bg-[#ECFDF5] flex items-center justify-center mx-auto mb-4">
+          <div className="bg-white rounded-2xl border border-[var(--border)] py-14 px-6 text-center shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[var(--primary-soft)] flex items-center justify-center mx-auto mb-4">
               <BellRing size={26} className="text-[#047857]" />
             </div>
-            <h3 className="text-[18px] font-bold text-[#1A1A1A] mb-1.5">
+            <h3 className="text-[18px] font-bold text-[var(--text)] mb-1.5">
               {hasActiveFilters
                 ? t('reminders.emptyNoMatch')
                 : section === 'all'
                   ? t('reminders.emptyAll')
                   : t('reminders.emptySection', { section: sectionLabel[section] || section })}
             </h3>
-            <p className="text-[13.5px] text-[#78716C] max-w-sm mx-auto mb-6">
+            <p className="text-[13.5px] text-[var(--muted)] max-w-sm mx-auto mb-6">
               {t('reminders.emptySub')}
             </p>
             <button
@@ -1086,7 +1087,7 @@ export default function RemindersPage() {
                 setShowFormModal(true);
               }}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-white font-semibold text-[14px] rounded-xl"
-              style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}
+              style={{ background: 'linear-gradient(135deg, #312E81, #4F46E5)' }}
             >
               <Plus size={15} /> {t('reminders.createReminder')}
             </button>
@@ -1100,14 +1101,14 @@ export default function RemindersPage() {
               return (
                 <div
                   key={r._id}
-                  className="bg-white rounded-2xl border border-[#EDEBE8] p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 hover:border-[#D6D3D1] transition"
+                  className="bg-white rounded-2xl border border-[var(--border)] p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 hover:border-[#D6D3D1] transition"
                 >
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => cust._id && navigate(`/customers/${cust._id}`)}
-                        className="text-[15.5px] font-bold text-[#1A1A1A] hover:text-[#047857] text-left"
+                        className="text-[15.5px] font-bold text-[var(--text)] hover:text-[#047857] text-left"
                       >
                         {cust.name || t('reminders.customerFallback')}
                       </button>
@@ -1126,17 +1127,17 @@ export default function RemindersPage() {
                           {t('reminders.overdueBadge', { count: r.overdueDays })}
                         </span>
                       )}
-                      <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F5F5F4] text-[#57534E]">
+                      <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F5F5F4] text-[var(--muted)]">
                         {channelLabel[r.channel] || REMINDER_CHANNEL_MAP[r.channel]}
                       </span>
-                      <span className="text-[11.5px] text-[#78716C]">
+                      <span className="text-[11.5px] text-[var(--muted)]">
                         {typeLabel[r.reminderType] || REMINDER_TYPE_MAP[r.reminderType]}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[#57534E]">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-[var(--muted)]">
                       <span>
-                        {t('reminders.reminderLabel')} <strong className="text-[#1A1A1A]">{formatINR(r.amount)}</strong>
+                        {t('reminders.reminderLabel')} <strong className="text-[var(--text)]">{formatINR(r.amount)}</strong>
                       </span>
                       <span>
                         {t('reminders.remainingBalLabel')} <strong className="text-[#C2410C]">{formatINR(r.remainingBalance)}</strong>
@@ -1150,7 +1151,7 @@ export default function RemindersPage() {
                     </div>
 
                     {r.message && (
-                      <p className="text-[12.5px] text-[#78716C] line-clamp-1">{r.message}</p>
+                      <p className="text-[12.5px] text-[var(--muted)] line-clamp-1">{r.message}</p>
                     )}
                     {r.autoResolvedReason === 'balance_settled' && (
                       <p className="text-[11.5px] font-medium text-[#047857]">
@@ -1173,7 +1174,7 @@ export default function RemindersPage() {
                       type="button"
                       onClick={() => setDetailReminder(r)}
                       title={t('reminders.viewDetailsTitle')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#FAFAF9] border border-[#E7E5E4] text-[#57534E] hover:bg-[#F5F5F3]"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[var(--surface)] border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface)]"
                     >
                       <Eye size={13} /> {t('reminders.details')}
                     </button>
@@ -1182,7 +1183,7 @@ export default function RemindersPage() {
                         href={r.whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[12px] font-semibold bg-[var(--primary-soft)] text-[#047857] hover:bg-[#D1FAE5]"
                       >
                         <MessageCircle size={13} /> {t('reminders.whatsapp')}
                       </a>
@@ -1193,7 +1194,7 @@ export default function RemindersPage() {
                           type="button"
                           onClick={() => handleQuickComplete(r)}
                           title={t('reminders.markCompletedTitle')}
-                          className="p-2 rounded-xl bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]"
+                          className="p-2 rounded-xl bg-[var(--primary-soft)] text-[#047857] hover:bg-[#D1FAE5]"
                         >
                           <CheckCircle2 size={14} />
                         </button>
@@ -1204,7 +1205,7 @@ export default function RemindersPage() {
                             setShowFormModal(true);
                           }}
                           title={t('reminders.editReminderTitle')}
-                          className="p-2 rounded-xl bg-[#F5F5F4] text-[#57534E] hover:bg-[#E7E5E4]"
+                          className="p-2 rounded-xl bg-[#F5F5F4] text-[var(--muted)] hover:bg-[#E7E5E4]"
                         >
                           <Pencil size={14} />
                         </button>
@@ -1232,11 +1233,11 @@ export default function RemindersPage() {
             })}
 
             {/* Pagination */}
-            <div className="bg-white rounded-2xl border border-[#EDEBE8] px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-center justify-between sm:justify-start gap-4 text-[12.5px] text-[#78716C]">
+            <div className="bg-white rounded-2xl border border-[var(--border)] px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center justify-between sm:justify-start gap-4 text-[12.5px] text-[var(--muted)]">
                 <span>
-                  {t('reminders.showing')} <strong className="text-[#1A1A1A]">{startItem}–{endItem}</strong>{' '}
-                  {t('reminders.of')} <strong className="text-[#1A1A1A]">{total}</strong>{' '}
+                  {t('reminders.showing')} <strong className="text-[var(--text)]">{startItem}–{endItem}</strong>{' '}
+                  {t('reminders.of')} <strong className="text-[var(--text)]">{total}</strong>{' '}
                   {t(total === 1 ? 'reminders.reminderSingular' : 'reminders.reminderPlural')}
                 </span>
                 <label className="inline-flex items-center gap-1.5">
@@ -1248,7 +1249,7 @@ export default function RemindersPage() {
                       updateQueryParams({ page: 1 });
                       setFetching(true);
                     }}
-                    className="px-2 py-1 rounded-lg border border-[#E7E5E4] bg-[#FAFAF9] text-[12.5px]"
+                    className="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[12.5px]"
                   >
                     {[10, 20, 30].map((s) => (
                       <option key={s} value={s}>{s}</option>
@@ -1264,13 +1265,13 @@ export default function RemindersPage() {
                     updateQueryParams({ page: Math.max(1, page - 1) });
                     setFetching(true);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[12.5px] font-semibold text-[var(--muted)] disabled:opacity-40"
                 >
                   <ChevronLeft size={14} /> {t('reminders.prev')}
                 </button>
                 {getPageNumbers(page, totalPages).map((item, idx) =>
                   item === '...' ? (
-                    <span key={`e-${idx}`} className="px-2 text-[12.5px] text-[#A8A29E]">…</span>
+                    <span key={`e-${idx}`} className="px-2 text-[12.5px] text-[var(--muted)]">…</span>
                   ) : (
                     <button
                       key={item}
@@ -1280,7 +1281,7 @@ export default function RemindersPage() {
                         setFetching(true);
                       }}
                       className={`min-w-8 h-8 px-2 rounded-lg text-[12.5px] font-semibold ${
-                        item === page ? 'bg-[#047857] text-white' : 'text-[#57534E] hover:bg-[#F5F5F3]'
+                        item === page ? 'bg-[#047857] text-white' : 'text-[var(--muted)] hover:bg-[var(--surface)]'
                       }`}
                     >
                       {item}
@@ -1294,7 +1295,7 @@ export default function RemindersPage() {
                     updateQueryParams({ page: Math.min(totalPages, page + 1) });
                     setFetching(true);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E7E5E4] text-[12.5px] font-semibold text-[#57534E] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[12.5px] font-semibold text-[var(--muted)] disabled:opacity-40"
                 >
                   {t('reminders.next')} <ChevronRight size={14} />
                 </button>
@@ -1340,18 +1341,18 @@ export default function RemindersPage() {
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white rounded-2xl w-full max-w-sm p-6 border border-[#EDEBE8] shadow-2xl">
-            <h3 className="text-[17px] font-bold text-[#1A1A1A] mb-2">{t('reminders.deleteTitle')}</h3>
-            <p className="text-[13.5px] text-[#78716C] mb-5">
-              {t('reminders.deleteBodyPrefix')} <strong className="text-[#1A1A1A]">{formatINR(deleteTarget.amount)}</strong> {t('reminders.deleteBodyFor')}{' '}
-              <strong className="text-[#1A1A1A]">{deleteTarget.customer?.name || t('reminders.deleteCustomerFallback')}</strong>{t('reminders.deleteBodySuffix')}
+          <div className="bg-white rounded-2xl w-full max-w-sm p-6 border border-[var(--border)] shadow-2xl">
+            <h3 className="text-[17px] font-bold text-[var(--text)] mb-2">{t('reminders.deleteTitle')}</h3>
+            <p className="text-[13.5px] text-[var(--muted)] mb-5">
+              {t('reminders.deleteBodyPrefix')} <strong className="text-[var(--text)]">{formatINR(deleteTarget.amount)}</strong> {t('reminders.deleteBodyFor')}{' '}
+              <strong className="text-[var(--text)]">{deleteTarget.customer?.name || t('reminders.deleteCustomerFallback')}</strong>{t('reminders.deleteBodySuffix')}
             </p>
             <div className="flex gap-3">
               <button
                 type="button"
                 disabled={deleteLoading}
                 onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-2.5 rounded-xl border border-[#E7E5E4] text-[13px] font-semibold text-[#57534E]"
+                className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-[13px] font-semibold text-[var(--muted)]"
               >
                 {t('common.cancel')}
               </button>

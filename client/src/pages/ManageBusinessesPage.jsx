@@ -49,8 +49,8 @@ function EditModal({ business, onClose, onSaved }) {
       onClick={onClose}>
       <div className="bg-white w-full max-w-md rounded-2xl p-6" style={{ border: '1px solid #EDEBE8', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}
         onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-[17px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Edit Business</h3>
-        {error && <div className="mb-4 px-3 py-2.5 rounded-xl text-[13px]" style={{ background: '#FEF2F2', color: '#DC2626' }}>{error}</div>}
+        <h3 className="text-[17px] font-bold mb-4" style={{ color: 'var(--text)' }}>Edit Business</h3>
+        {error && <div className="mb-4 px-3 py-2.5 rounded-xl text-[13px]" style={{ background: 'var(--danger-soft)', color: '#DC2626' }}>{error}</div>}
         <div className="space-y-3">
           {[
             { label: 'Business Name *', value: name,    set: setName,    ph: 'Business name' },
@@ -59,10 +59,10 @@ function EditModal({ business, onClose, onSaved }) {
             { label: 'GST Number',      value: gst,     set: setGst,     ph: '22AAAAA0000A1Z5' },
           ].map(({ label, value, set, ph }) => (
             <div key={label}>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>{label}</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>{label}</label>
               <input type="text" value={value} onChange={(e) => set(e.target.value)} placeholder={ph}
                 className="w-full px-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
-                style={{ borderColor: '#E7E5E4', color: '#1A1A1A' }}
+                style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
                 onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
                 onBlur={(e)  => { e.target.style.borderColor = '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
               />
@@ -71,7 +71,7 @@ function EditModal({ business, onClose, onSaved }) {
         </div>
         <div className="flex gap-3 mt-5">
           <button type="button" onClick={onClose} className="flex-1 py-3 rounded-xl border text-[13.5px] font-semibold"
-            style={{ borderColor: '#E7E5E4', color: '#57534E' }}
+            style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
             onMouseEnter={(e) => { e.currentTarget.style.background = '#F5F5F3'; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}>
             Cancel
@@ -121,8 +121,8 @@ export default function ManageBusinessesPage() {
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-[22px] font-bold" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>My Businesses</h1>
-            <p className="text-[13px] mt-0.5" style={{ color: '#78716C' }}>{businesses.length} business{businesses.length !== 1 ? 'es' : ''} registered</p>
+            <h1 className="text-[22px] font-bold" style={{ color: 'var(--text)', letterSpacing: '-0.02em' }}>My Businesses</h1>
+            <p className="text-[13px] mt-0.5" style={{ color: 'var(--muted)' }}>{businesses.length} business{businesses.length !== 1 ? 'es' : ''} registered</p>
           </div>
           <button type="button" onClick={() => navigate('/businesses/new')}
             className="flex items-center gap-2 px-4 py-2.5 text-white font-semibold text-[13.5px] rounded-xl transition"
@@ -137,8 +137,8 @@ export default function ManageBusinessesPage() {
         {businesses.length === 0 ? (
           <div className="bg-white rounded-2xl p-12 text-center" style={{ border: '1px solid #E7E5E4' }}>
             <Building2 size={36} style={{ color: '#D6D3D1' }} strokeWidth={1.5} className="mx-auto mb-4" />
-            <p className="text-[16px] font-bold mb-2" style={{ color: '#57534E' }}>No businesses yet</p>
-            <p className="text-[13px] mb-5" style={{ color: '#A8A29E' }}>Create your first business to get started.</p>
+            <p className="text-[16px] font-bold mb-2" style={{ color: 'var(--muted)' }}>No businesses yet</p>
+            <p className="text-[13px] mb-5" style={{ color: 'var(--muted)' }}>Create your first business to get started.</p>
             <button type="button" onClick={() => navigate('/businesses/new')}
               className="px-5 py-2.5 text-white font-semibold text-[13.5px] rounded-xl"
               style={{ background: '#047857' }}>
@@ -165,21 +165,21 @@ export default function ManageBusinessesPage() {
                       <span className="text-[28px] leading-none select-none flex-shrink-0 mt-0.5">{icon}</span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-[16px] font-bold truncate" style={{ color: '#1A1A1A' }}>{biz.name}</h3>
+                          <h3 className="text-[16px] font-bold truncate" style={{ color: 'var(--text)' }}>{biz.name}</h3>
                           {isActive && (
                             <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold"
-                              style={{ background: '#ECFDF5', color: '#065F46' }}>
+                              style={{ background: 'var(--success-soft)', color: '#065F46' }}>
                               <CheckCircle2 size={11} />Active
                             </span>
                           )}
                           {!biz.isActive && (
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold"
-                              style={{ background: '#F5F5F4', color: '#A8A29E' }}>Inactive</span>
+                              style={{ background: 'var(--surface)', color: 'var(--muted)' }}>Inactive</span>
                           )}
                         </div>
-                        <p className="text-[12.5px] mt-0.5" style={{ color: '#78716C' }}>{catLabel}</p>
-                        {biz.phone   && <p className="text-[12.5px]" style={{ color: '#A8A29E' }}>📞 {biz.phone}</p>}
-                        {biz.address && <p className="text-[12.5px] truncate" style={{ color: '#A8A29E' }}>📍 {biz.address}</p>}
+                        <p className="text-[12.5px] mt-0.5" style={{ color: 'var(--muted)' }}>{catLabel}</p>
+                        {biz.phone   && <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>📞 {biz.phone}</p>}
+                        {biz.address && <p className="text-[12.5px] truncate" style={{ color: 'var(--muted)' }}>📍 {biz.address}</p>}
                       </div>
                     </div>
 
@@ -196,7 +196,7 @@ export default function ManageBusinessesPage() {
                       )}
                       <button type="button" onClick={() => setEditBiz(biz)}
                         className="flex items-center gap-1 px-3 py-2 rounded-xl text-[12.5px] font-semibold transition"
-                        style={{ background: '#F5F5F3', color: '#57534E' }}
+                        style={{ background: 'var(--surface)', color: 'var(--muted)' }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = '#E7E5E4'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = '#F5F5F3'; }}>
                         <Edit3 size={13} />Edit
@@ -204,7 +204,7 @@ export default function ManageBusinessesPage() {
                       <button type="button" onClick={() => handleToggle(biz)} disabled={togglingId === biz._id || isActive}
                         title={isActive ? 'Cannot deactivate the currently active business' : ''}
                         className="flex items-center gap-1 px-3 py-2 rounded-xl text-[12.5px] font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed"
-                        style={{ background: '#FEF2F2', color: '#DC2626' }}
+                        style={{ background: 'var(--danger-soft)', color: '#DC2626' }}
                         onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = '#FECACA'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = '#FEF2F2'; }}>
                         {togglingId === biz._id

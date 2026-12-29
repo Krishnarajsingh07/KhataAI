@@ -45,8 +45,8 @@ function Modal({ title, onClose, children }) {
         style={{ border: '1px solid #EDEBE8' }}
       >
         <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: '1px solid #F0EFED' }}>
-          <h3 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>{title}</h3>
-          <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-gray-100" style={{ color: '#78716C' }}>
+          <h3 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>{title}</h3>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-gray-100" style={{ color: 'var(--muted)' }}>
             <X size={18} />
           </button>
         </div>
@@ -63,7 +63,7 @@ const inputStyle = {
   border: '1px solid #E7E5E4',
   fontSize: 13.5,
   color: '#1F2937',
-  background: 'white',
+  background: 'var(--surface)',
 };
 
 export default function PaymentPromisesDashboard() {
@@ -258,8 +258,8 @@ export default function PaymentPromisesDashboard() {
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-bold" style={{ color: '#1A1A1A' }}>Payment Promises</h1>
-            <p className="text-[13px]" style={{ color: '#78716C' }}>
+            <h1 className="text-[22px] font-bold" style={{ color: 'var(--text)' }}>Payment Promises</h1>
+            <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
               Track payment commitments made by customers and follow up on due promises.
             </p>
           </div>
@@ -276,7 +276,7 @@ export default function PaymentPromisesDashboard() {
               type="button"
               onClick={reload}
               className="flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold transition"
-              style={{ background: 'white', color: '#78716C', border: '1px solid #E7E5E4' }}
+              style={{ background: 'var(--surface)', color: 'var(--muted)', border: '1px solid #E7E5E4' }}
             >
               <RefreshCw size={14} /> Refresh
             </button>
@@ -292,8 +292,8 @@ export default function PaymentPromisesDashboard() {
             { label: 'Overdue', value: kpis.overdue },
           ].map((kpi) => (
             <div key={kpi.label} className="rounded-2xl bg-white p-4" style={{ border: '1px solid #EDEBE8' }}>
-              <p className="text-[12px] font-medium" style={{ color: '#78716C' }}>{kpi.label}</p>
-              <p className="mt-1 text-[24px] font-bold" style={{ color: '#1A1A1A' }}>{kpi.value}</p>
+              <p className="text-[12px] font-medium" style={{ color: 'var(--muted)' }}>{kpi.label}</p>
+              <p className="mt-1 text-[24px] font-bold" style={{ color: 'var(--text)' }}>{kpi.value}</p>
             </div>
           ))}
         </div>
@@ -315,7 +315,7 @@ export default function PaymentPromisesDashboard() {
         )}
 
         {error && (
-          <div className="rounded-xl px-4 py-3 text-[13px]" style={{ background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA' }}>
+          <div className="rounded-xl px-4 py-3 text-[13px]" style={{ background: 'var(--danger-soft)', color: '#B91C1C', border: '1px solid #FECACA' }}>
             {error}
           </div>
         )}
@@ -323,10 +323,10 @@ export default function PaymentPromisesDashboard() {
         {/* Table */}
         <section className="rounded-2xl bg-white" style={{ border: '1px solid #EDEBE8' }}>
           <div className="flex flex-wrap items-center gap-3 px-5 py-4" style={{ borderBottom: '1px solid #F0EFED' }}>
-            <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>All Promises</h2>
+            <h2 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>All Promises</h2>
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <div className="relative">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#A8A29E' }} />
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--muted)' }} />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -345,15 +345,15 @@ export default function PaymentPromisesDashboard() {
 
           <div className="overflow-x-auto">
             {isLoading ? (
-              <div className="px-5 py-10 text-center text-[13px]" style={{ color: '#A8A29E' }}>Loading…</div>
+              <div className="px-5 py-10 text-center text-[13px]" style={{ color: 'var(--muted)' }}>Loading…</div>
             ) : filteredPromises.length === 0 ? (
-              <div className="px-5 py-10 text-center text-[13px]" style={{ color: '#A8A29E' }}>
+              <div className="px-5 py-10 text-center text-[13px]" style={{ color: 'var(--muted)' }}>
                 No payment promises yet. Use “New Promise” to record one.
               </div>
             ) : (
               <table className="w-full text-[13px]">
                 <thead>
-                  <tr style={{ background: '#FAFAF8', color: '#78716C' }}>
+                  <tr style={{ background: 'var(--surface)', color: 'var(--muted)' }}>
                     <th className="px-5 py-3 text-left font-semibold">Customer</th>
                     <th className="px-5 py-3 text-left font-semibold">Phone</th>
                     <th className="px-5 py-3 text-right font-semibold">Outstanding</th>
@@ -366,11 +366,11 @@ export default function PaymentPromisesDashboard() {
                 <tbody>
                   {filteredPromises.map((promise) => (
                     <tr key={promise._id} style={{ borderTop: '1px solid #F0EFED' }}>
-                      <td className="px-5 py-3 font-medium" style={{ color: '#1A1A1A' }}>{promise.customerName || '—'}</td>
-                      <td className="px-5 py-3" style={{ color: '#57534E' }}>{promise.customerPhone || '—'}</td>
-                      <td className="px-5 py-3 text-right" style={{ color: '#57534E' }}>{inr(promise.outstandingAtCallTime)}</td>
-                      <td className="px-5 py-3 text-right font-semibold" style={{ color: '#1A1A1A' }}>{inr(promise.promisedAmount)}</td>
-                      <td className="px-5 py-3" style={{ color: '#57534E' }}>{fmtDate(promise.promisedDate)}</td>
+                      <td className="px-5 py-3 font-medium" style={{ color: 'var(--text)' }}>{promise.customerName || '—'}</td>
+                      <td className="px-5 py-3" style={{ color: 'var(--muted)' }}>{promise.customerPhone || '—'}</td>
+                      <td className="px-5 py-3 text-right" style={{ color: 'var(--muted)' }}>{inr(promise.outstandingAtCallTime)}</td>
+                      <td className="px-5 py-3 text-right font-semibold" style={{ color: 'var(--text)' }}>{inr(promise.promisedAmount)}</td>
+                      <td className="px-5 py-3" style={{ color: 'var(--muted)' }}>{fmtDate(promise.promisedDate)}</td>
                       <td className="px-5 py-3"><StatusBadge status={promise.status} /></td>
                       <td className="px-5 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -391,7 +391,7 @@ export default function PaymentPromisesDashboard() {
                                 type="button"
                                 onClick={() => handleUpdateStatus(promise._id, 'paid')}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold"
-                                style={{ color: '#047857', background: '#ECFDF5' }}
+                                style={{ color: '#047857', background: 'var(--success-soft)' }}
                               >
                                 <Check size={12} /> Mark Paid
                               </button>
@@ -399,7 +399,7 @@ export default function PaymentPromisesDashboard() {
                                 type="button"
                                 onClick={() => handleUpdateStatus(promise._id, 'cancelled')}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[12px] font-semibold"
-                                style={{ color: '#B91C1C', background: '#FEF2F2' }}
+                                style={{ color: '#B91C1C', background: 'var(--danger-soft)' }}
                               >
                                 <Ban size={12} /> Cancel
                               </button>
@@ -420,7 +420,7 @@ export default function PaymentPromisesDashboard() {
         <Modal title="New Payment Promise" onClose={() => setShowModal(false)}>
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Customer</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Customer</label>
               <select
                 value={form.customerId}
                 onChange={(e) => handleSelectCustomer(e.target.value)}
@@ -432,14 +432,14 @@ export default function PaymentPromisesDashboard() {
                 ))}
               </select>
               {selectedOutstanding !== null && (
-                <p className="mt-1 text-[12px]" style={{ color: '#78716C' }}>
-                  Current outstanding: <strong style={{ color: '#1A1A1A' }}>{inr(selectedOutstanding)}</strong>
+                <p className="mt-1 text-[12px]" style={{ color: 'var(--muted)' }}>
+                  Current outstanding: <strong style={{ color: 'var(--text)' }}>{inr(selectedOutstanding)}</strong>
                 </p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Promised Amount</label>
+                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Promised Amount</label>
                 <input
                   type="number"
                   min="1"
@@ -449,7 +449,7 @@ export default function PaymentPromisesDashboard() {
                 />
               </div>
               <div>
-                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Promised Date</label>
+                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Promised Date</label>
                 <input
                   type="date"
                   value={form.promisedDate}
@@ -459,7 +459,7 @@ export default function PaymentPromisesDashboard() {
               </div>
             </div>
             <div>
-              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Customer Response (optional)</label>
+              <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Customer Response (optional)</label>
               <textarea
                 value={form.customerResponse}
                 onChange={(e) => setForm((f) => ({ ...f, customerResponse: e.target.value }))}
@@ -472,7 +472,7 @@ export default function PaymentPromisesDashboard() {
                 type="button"
                 onClick={() => setShowModal(false)}
                 className="px-4 py-2 rounded-xl text-[13px] font-semibold"
-                style={{ background: '#F5F5F3', color: '#57534E' }}
+                style={{ background: 'var(--surface)', color: 'var(--muted)' }}
               >
                 Cancel
               </button>
@@ -501,19 +501,19 @@ export default function PaymentPromisesDashboard() {
                   <div
                     key={`${n.createdAt}-${index}`}
                     className="rounded-xl px-3 py-2"
-                    style={{ background: '#FAFAF8', border: '1px solid #F0EFED' }}
+                    style={{ background: 'var(--surface)', border: '1px solid #F0EFED' }}
                   >
                     <p className="text-[13px]" style={{ color: '#1F2937' }}>{n.note}</p>
-                    <p className="mt-0.5 text-[11px]" style={{ color: '#A8A29E' }}>{fmtDate(n.createdAt)}</p>
+                    <p className="mt-0.5 text-[11px]" style={{ color: 'var(--muted)' }}>{fmtDate(n.createdAt)}</p>
                   </div>
                 ))
               ) : (
-                <p className="text-[13px]" style={{ color: '#A8A29E' }}>No follow-up notes yet.</p>
+                <p className="text-[13px]" style={{ color: 'var(--muted)' }}>No follow-up notes yet.</p>
               )}
             </div>
             <form onSubmit={handleAddNote} className="space-y-3">
               <div>
-                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: '#57534E' }}>Add a note</label>
+                <label className="block text-[12.5px] font-semibold mb-1" style={{ color: 'var(--muted)' }}>Add a note</label>
                 <textarea
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
@@ -528,7 +528,7 @@ export default function PaymentPromisesDashboard() {
                   type="button"
                   onClick={() => { setNotesFor(null); setNoteText(''); }}
                   className="px-4 py-2 rounded-xl text-[13px] font-semibold"
-                  style={{ background: '#F5F5F3', color: '#57534E' }}
+                  style={{ background: 'var(--surface)', color: 'var(--muted)' }}
                 >
                   Close
                 </button>

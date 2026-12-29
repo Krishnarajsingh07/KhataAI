@@ -347,7 +347,7 @@ export default function AssistantPage() {
 
           {/* No-data hint when thread has only an error state */}
           {!threadLoading && messages.length > 0 && !sending && (
-            <p className="text-[11px] mt-3 flex items-center gap-1.5" style={{ color: '#A8A29E' }}>
+            <p className="text-[11px] mt-3 flex items-center gap-1.5" style={{ color: 'var(--muted)' }}>
               <AlertCircle size={12} />
               {t('assistant.footerHint')}
             </p>

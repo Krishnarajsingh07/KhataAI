@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import BillPreviewModal from '../components/billing/BillPreviewModal';
 import Toast from '../components/ui/Toast';
 import DashboardLayout from '../layouts/DashboardLayout';
@@ -59,7 +59,7 @@ const emptyLine = () => ({ serviceId: '', equipmentId: '', servicePerformed: '',
 
 function FieldLabel({ children, required }) {
   return (
-    <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+    <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
       {children}{required && ' *'}
     </label>
   );
@@ -73,7 +73,7 @@ function StyledInput({ error, ...props }) {
       style={{
         borderColor: error ? '#FCA5A5' : '#E7E5E4',
         background:  error ? '#FEF2F2' : 'white',
-        color: '#1A1A1A',
+        color: 'var(--text)',
       }}
       onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
       onBlur={(e)  => { e.target.style.borderColor = error ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
@@ -99,7 +99,7 @@ function StyledSelect({ error, children, ...props }) {
 function CatalogueState({ loading, error, empty, emptyLabel, addLabel, onRetry, onAdd }) {
   if (loading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-3 rounded-xl border text-[13px]" style={{ borderColor: '#E7E5E4', color: '#78716C' }}>
+      <div className="flex items-center gap-2 px-4 py-3 rounded-xl border text-[13px]" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
         <Loader2 size={14} className="animate-spin" />
         Loading…
       </div>
@@ -107,7 +107,7 @@ function CatalogueState({ loading, error, empty, emptyLabel, addLabel, onRetry, 
   }
   if (error) {
     return (
-      <div className="px-3.5 py-3 rounded-xl text-[12.5px] leading-snug" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C' }}>
+      <div className="px-3.5 py-3 rounded-xl text-[12.5px] leading-snug" style={{ background: 'var(--danger-soft)', border: '1px solid #FECACA', color: '#B91C1C' }}>
         <p className="font-semibold">{error}</p>
         <button type="button" onClick={onRetry} className="mt-1.5 underline font-semibold" style={{ color: '#B91C1C' }}>
           Retry
@@ -197,14 +197,14 @@ function QuickAddModal({ kind, noun, onClose, onSaved }) {
         style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.28)' }}
       >
         <div className="flex items-start justify-between mb-5">
-          <h3 className="text-[16px] font-bold" style={{ color: '#1A1A1A' }}>Add {noun}</h3>
-          <button type="button" onClick={onClose} className="p-1 rounded-lg" style={{ color: '#A8A29E' }}>
+          <h3 className="text-[16px] font-bold" style={{ color: 'var(--text)' }}>Add {noun}</h3>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg" style={{ color: 'var(--muted)' }}>
             <X size={18} />
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 px-3.5 py-3 rounded-xl text-[12.5px] font-medium" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C' }}>
+          <div className="mb-4 px-3.5 py-3 rounded-xl text-[12.5px] font-medium" style={{ background: 'var(--danger-soft)', border: '1px solid #FECACA', color: '#B91C1C' }}>
             {error}
           </div>
         )}
@@ -272,7 +272,7 @@ function QuickAddModal({ kind, noun, onClose, onSaved }) {
             type="button"
             onClick={onClose}
             className="flex-1 py-3 text-[14px] font-semibold rounded-xl border"
-            style={{ borderColor: '#E7E5E4', color: '#57534E', background: 'white' }}
+            style={{ borderColor: 'var(--border)', color: 'var(--muted)', background: 'var(--surface)' }}
           >
             Cancel
           </button>
@@ -312,7 +312,10 @@ export default function CreateBillPage() {
   const [customersError, setCustomersError] = useState('');
 
   // Form state
-  const [customerId,    setCustomerId]    = useState('');
+  const [searchParams] = useSearchParams();
+  const prefillCustomerId = searchParams.get('customerId') || '';
+
+  const [customerId,    setCustomerId]    = useState(prefillCustomerId);
   const [billDate,      setBillDate]      = useState(new Date().toISOString().slice(0, 10));
   const [lines,         setLines]         = useState([emptyLine()]);
   const [discount,      setDiscount]      = useState('');
@@ -394,6 +397,13 @@ export default function CreateBillPage() {
   useEffect(() => {
     loadFormData();
   }, [loadFormData, version, activeBusinessId]);
+
+  // If customerId was passed via query params, ensure it's set once customers load
+  useEffect(() => {
+    if (prefillCustomerId && !customerId && customers.some(c => c._id === prefillCustomerId)) {
+      setCustomerId(prefillCustomerId);
+    }
+  }, [prefillCustomerId, customerId, customers]);
 
   // ── Computed totals ─────────────────────────────────────────────────────
   const lineItems = lines.map((l) => {
@@ -620,7 +630,7 @@ export default function CreateBillPage() {
           type="button"
           onClick={() => navigate('/billing')}
           className="flex items-center gap-2 text-[13.5px] font-semibold mb-5 transition"
-          style={{ color: '#78716C' }}
+          style={{ color: 'var(--muted)' }}
           onMouseEnter={(e) => { e.currentTarget.style.color = '#047857'; }}
           onMouseLeave={(e) => { e.currentTarget.style.color = '#78716C'; }}
         >
@@ -628,7 +638,7 @@ export default function CreateBillPage() {
           Back to Smart Billing
         </button>
 
-        <h1 className="text-[22px] font-bold mb-6" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>
+        <h1 className="text-[22px] font-bold mb-6" style={{ color: 'var(--text)', letterSpacing: '-0.02em' }}>
           Create New Bill
         </h1>
 
@@ -636,14 +646,14 @@ export default function CreateBillPage() {
 
           {serverError && (
             <div className="px-4 py-3 rounded-xl text-[13px] font-medium"
-              style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626' }}>
+              style={{ background: 'var(--danger-soft)', border: '1px solid #FECACA', color: '#DC2626' }}>
               {serverError}
             </div>
           )}
 
           {/* ── Section: Customer & Date ── */}
           <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-            <h2 className="text-[15px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Customer & Date</h2>
+            <h2 className="text-[15px] font-bold mb-4" style={{ color: 'var(--text)' }}>Customer & Date</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-end justify-between">
@@ -704,13 +714,13 @@ export default function CreateBillPage() {
           {/* ── Section: Services ── */}
           <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-[15px] font-bold" style={{ color: '#1A1A1A' }}>{linesTitle}</h2>
+              <h2 className="text-[15px] font-bold" style={{ color: 'var(--text)' }}>{linesTitle}</h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setAddItem({ kind: isTractor ? 'equipment' : 'product' })}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold rounded-lg border transition"
-                  style={{ borderColor: '#A7F3D0', background: 'white', color: '#047857' }}
+                  style={{ borderColor: '#A7F3D0', background: 'var(--surface)', color: '#047857' }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
                 >
@@ -721,7 +731,7 @@ export default function CreateBillPage() {
                   type="button"
                   onClick={addLine}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold rounded-lg transition"
-                  style={{ background: '#ECFDF5', color: '#047857' }}
+                  style={{ background: 'var(--success-soft)', color: '#047857' }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = '#D1FAE5'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = '#ECFDF5'; }}
                 >
@@ -758,7 +768,7 @@ export default function CreateBillPage() {
                       : (UNIT_LABEL[line.unit] ? `Units (${UNIT_LABEL[line.unit]})` : 'Units'))
                   : (UNIT_LABEL[line.unit] ? `Qty (${UNIT_LABEL[line.unit]})` : 'Qty');
                 return (
-                  <div key={i} className="rounded-xl p-4 relative" style={{ background: '#FAFAF8', border: '1px solid #F0EFED' }}>
+                  <div key={i} className="rounded-xl p-4 relative" style={{ background: 'var(--surface)', border: '1px solid #F0EFED' }}>
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
                       {/* Equipment (tractor) / Product (shop) */}
                       {isTractor ? (
@@ -793,7 +803,7 @@ export default function CreateBillPage() {
 
                           {/* Service performed */}
                           <div className="sm:col-span-4">
-                            <FieldLabel>{term.service || 'Service Performed'} <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                            <FieldLabel>{term.service || 'Service Performed'} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></FieldLabel>
                             <StyledInput
                               value={line.servicePerformed}
                               onChange={(e) => updateLine(i, 'servicePerformed', e.target.value)}
@@ -850,7 +860,7 @@ export default function CreateBillPage() {
                       <div className={isTractor ? 'sm:col-span-4' : 'sm:col-span-3'}>
                         <FieldLabel required>Rate (₹)</FieldLabel>
                         <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: '#78716C' }}>₹</span>
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: 'var(--muted)' }}>₹</span>
                           <input
                             type="number"
                             step="0.01"
@@ -862,7 +872,7 @@ export default function CreateBillPage() {
                             style={{
                               borderColor: errors[`line_${i}_rate`] ? '#FCA5A5' : '#E7E5E4',
                               background:  errors[`line_${i}_rate`] ? '#FEF2F2' : 'white',
-                              color: '#1A1A1A',
+                              color: 'var(--text)',
                             }}
                             onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
                             onBlur={(e)  => { e.target.style.borderColor = errors[`line_${i}_rate`] ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
@@ -891,7 +901,7 @@ export default function CreateBillPage() {
                         <FieldLabel>&nbsp;</FieldLabel>
                         <div className="flex items-center gap-2 mt-0.5">
                           {lineTot > 0 && (
-                            <span className="text-[14px] font-bold" style={{ color: '#1A1A1A' }}>
+                            <span className="text-[14px] font-bold" style={{ color: 'var(--text)' }}>
                               {fmtINR(lineTot)}
                             </span>
                           )}
@@ -900,7 +910,7 @@ export default function CreateBillPage() {
                               type="button"
                               onClick={() => removeLine(i)}
                               className="w-8 h-8 rounded-lg flex items-center justify-center transition"
-                              style={{ color: '#A8A29E' }}
+                              style={{ color: 'var(--muted)' }}
                               onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
                               onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#A8A29E'; }}
                             >
@@ -919,8 +929,8 @@ export default function CreateBillPage() {
             {totalAmount > 0 && (
               <div className="mt-4 flex justify-end">
                 <div className="text-right">
-                  <span className="text-[13px]" style={{ color: '#78716C' }}>{isTractor ? 'Tractor billing subtotal: ' : (term.subtotal || 'Sales subtotal: ')}</span>
-                  <span className="text-[16px] font-bold" style={{ color: '#1A1A1A' }}>{fmtINR(totalAmount)}</span>
+                  <span className="text-[13px]" style={{ color: 'var(--muted)' }}>{isTractor ? 'Tractor billing subtotal: ' : (term.subtotal || 'Sales subtotal: ')}</span>
+                  <span className="text-[16px] font-bold" style={{ color: 'var(--text)' }}>{fmtINR(totalAmount)}</span>
                 </div>
               </div>
             )}
@@ -928,21 +938,21 @@ export default function CreateBillPage() {
 
           {/* ── Section: Payment ── */}
           <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-            <h2 className="text-[15px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Payment</h2>
+            <h2 className="text-[15px] font-bold mb-4" style={{ color: 'var(--text)' }}>Payment</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
               {/* Additional charges */}
               <div>
-                <FieldLabel>Other Charges (₹) <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <FieldLabel>Other Charges (₹) <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></FieldLabel>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: '#78716C' }}>₹</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: 'var(--muted)' }}>₹</span>
                   <input
                     type="number" step="0.01" min="0"
                     value={additional}
                     onChange={(e) => { setAdditional(e.target.value); setErrors((p) => ({ ...p, additional: '' })); }}
                     placeholder="0"
                     className="w-full pl-9 pr-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
-                    style={{ borderColor: errors.additional ? '#FCA5A5' : '#E7E5E4', background: errors.additional ? '#FEF2F2' : 'white', color: '#1A1A1A' }}
+                    style={{ borderColor: errors.additional ? '#FCA5A5' : '#E7E5E4', background: errors.additional ? '#FEF2F2' : 'white', color: 'var(--text)' }}
                     onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
                     onBlur={(e)  => { e.target.style.borderColor = errors.additional ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
                   />
@@ -952,16 +962,16 @@ export default function CreateBillPage() {
 
               {/* Tax */}
               <div>
-                <FieldLabel>Tax (₹) <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <FieldLabel>Tax (₹) <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></FieldLabel>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: '#78716C' }}>₹</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: 'var(--muted)' }}>₹</span>
                   <input
                     type="number" step="0.01" min="0"
                     value={tax}
                     onChange={(e) => { setTax(e.target.value); setErrors((p) => ({ ...p, tax: '' })); }}
                     placeholder="0"
                     className="w-full pl-9 pr-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
-                    style={{ borderColor: errors.tax ? '#FCA5A5' : '#E7E5E4', background: errors.tax ? '#FEF2F2' : 'white', color: '#1A1A1A' }}
+                    style={{ borderColor: errors.tax ? '#FCA5A5' : '#E7E5E4', background: errors.tax ? '#FEF2F2' : 'white', color: 'var(--text)' }}
                     onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
                     onBlur={(e)  => { e.target.style.borderColor = errors.tax ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
                   />
@@ -971,9 +981,9 @@ export default function CreateBillPage() {
 
               {/* Discount */}
               <div>
-                <FieldLabel>Discount (₹) <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <FieldLabel>Discount (₹) <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></FieldLabel>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: '#78716C' }}>₹</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: 'var(--muted)' }}>₹</span>
                   <input
                     type="number"
                     step="0.01"
@@ -982,7 +992,7 @@ export default function CreateBillPage() {
                     onChange={(e) => { setDiscount(e.target.value); setErrors((p) => ({ ...p, discount: '' })); }}
                     placeholder="0"
                     className="w-full pl-9 pr-4 py-3 text-[14px] rounded-xl border outline-none transition-all"
-                    style={{ borderColor: errors.discount ? '#FCA5A5' : '#E7E5E4', background: errors.discount ? '#FEF2F2' : 'white', color: '#1A1A1A' }}
+                    style={{ borderColor: errors.discount ? '#FCA5A5' : '#E7E5E4', background: errors.discount ? '#FEF2F2' : 'white', color: 'var(--text)' }}
                     onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
                     onBlur={(e)  => { e.target.style.borderColor = errors.discount ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
                   />
@@ -1004,7 +1014,7 @@ export default function CreateBillPage() {
               <div className="mb-4">
                 <FieldLabel>Amount Received Now (₹)</FieldLabel>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: '#78716C' }}>₹</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold select-none" style={{ color: 'var(--muted)' }}>₹</span>
                   <input
                     type="number"
                     step="0.01"
@@ -1014,7 +1024,7 @@ export default function CreateBillPage() {
                     onChange={(e) => { setPaidAmount(e.target.value); setErrors((p) => ({ ...p, paidAmount: '' })); }}
                     placeholder={`0 – ${grandTotal}`}
                     className="w-full pl-9 pr-4 py-3.5 text-[22px] font-bold rounded-xl border outline-none transition-all"
-                    style={{ borderColor: errors.paidAmount ? '#FCA5A5' : '#E7E5E4', background: errors.paidAmount ? '#FEF2F2' : 'white', color: '#1A1A1A' }}
+                    style={{ borderColor: errors.paidAmount ? '#FCA5A5' : '#E7E5E4', background: errors.paidAmount ? '#FEF2F2' : 'white', color: 'var(--text)' }}
                     onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
                     onBlur={(e)  => { e.target.style.borderColor = errors.paidAmount ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
                   />
@@ -1027,28 +1037,28 @@ export default function CreateBillPage() {
             {grandTotal > 0 && (
               <div className="rounded-xl p-4 space-y-2.5" style={{ background: '#F9F8F7', border: '1px solid #F0EFED' }}>
                 <div className="flex justify-between text-[13.5px]">
-                  <span style={{ color: '#78716C' }}>Line Items Subtotal</span>
-                  <span style={{ color: '#1A1A1A', fontWeight: 600 }}>{fmtINR(totalAmount)}</span>
+                  <span style={{ color: 'var(--muted)' }}>Line Items Subtotal</span>
+                  <span style={{ color: 'var(--text)', fontWeight: 600 }}>{fmtINR(totalAmount)}</span>
                 </div>
                 {additionalAmt > 0 && (
                   <div className="flex justify-between text-[13.5px]">
-                    <span style={{ color: '#78716C' }}>Other Charges</span>
-                    <span style={{ color: '#1A1A1A', fontWeight: 600 }}>+{fmtINR(additionalAmt)}</span>
+                    <span style={{ color: 'var(--muted)' }}>Other Charges</span>
+                    <span style={{ color: 'var(--text)', fontWeight: 600 }}>+{fmtINR(additionalAmt)}</span>
                   </div>
                 )}
                 {taxAmt > 0 && (
                   <div className="flex justify-between text-[13.5px]">
-                    <span style={{ color: '#78716C' }}>Tax</span>
-                    <span style={{ color: '#1A1A1A', fontWeight: 600 }}>+{fmtINR(taxAmt)}</span>
+                    <span style={{ color: 'var(--muted)' }}>Tax</span>
+                    <span style={{ color: 'var(--text)', fontWeight: 600 }}>+{fmtINR(taxAmt)}</span>
                   </div>
                 )}
                 {discountAmt > 0 && (
                   <div className="flex justify-between text-[13.5px]">
-                    <span style={{ color: '#78716C' }}>Discount</span>
+                    <span style={{ color: 'var(--muted)' }}>Discount</span>
                     <span style={{ color: '#DC2626', fontWeight: 600 }}>−{fmtINR(discountAmt)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-[15px] font-bold pt-1.5 border-t" style={{ borderColor: '#E7E5E4' }}>
+                <div className="flex justify-between text-[15px] font-bold pt-1.5 border-t" style={{ borderColor: 'var(--border)' }}>
                   <span>Grand Total</span>
                   <span>{fmtINR(grandTotal)}</span>
                 </div>
@@ -1056,7 +1066,7 @@ export default function CreateBillPage() {
                 {paymentMethod === 'credit' ? (
                   <div
                     className="flex items-start gap-2.5 px-3.5 py-3 rounded-xl mt-1"
-                    style={{ background: '#FFF7ED', border: '1px solid #FED7AA' }}
+                    style={{ background: 'var(--warning-soft)', border: '1px solid #FED7AA' }}
                   >
                     <span className="text-[13px] font-semibold leading-snug" style={{ color: '#92400E' }}>
                       {fmtINR(grandTotal)} will be recorded as Udhaar (credit) in the customer's ledger.
@@ -1067,14 +1077,14 @@ export default function CreateBillPage() {
                   <>
                     {paidAmt > 0 && (
                       <div className="flex justify-between text-[13.5px]">
-                        <span style={{ color: '#78716C' }}>Received Now ({paymentMethod.replace('_', ' ')})</span>
+                        <span style={{ color: 'var(--muted)' }}>Received Now ({paymentMethod.replace('_', ' ')})</span>
                         <span style={{ color: '#047857', fontWeight: 600 }}>+{fmtINR(paidAmt)}</span>
                       </div>
                     )}
                     {pendingAmount > 0 && (
                       <div
                         className="flex items-start gap-2.5 px-3.5 py-3 rounded-xl"
-                        style={{ background: '#FFF7ED', border: '1px solid #FED7AA' }}
+                        style={{ background: 'var(--warning-soft)', border: '1px solid #FED7AA' }}
                       >
                         <div className="flex-1">
                           <p className="text-[13px] font-bold" style={{ color: '#92400E' }}>
@@ -1090,7 +1100,7 @@ export default function CreateBillPage() {
                     {pendingAmount <= 0 && paidAmt > 0 && (
                       <div
                         className="flex items-center gap-2 px-3.5 py-3 rounded-xl"
-                        style={{ background: '#ECFDF5', border: '1px solid #A7F3D0' }}
+                        style={{ background: 'var(--success-soft)', border: '1px solid #A7F3D0' }}
                       >
                         <CheckCircle2 size={16} style={{ color: '#047857' }} />
                         <span className="text-[13px] font-semibold" style={{ color: '#065F46' }}>
@@ -1106,10 +1116,10 @@ export default function CreateBillPage() {
 
           {/* ── Section: Notes ── */}
           <div className="bg-white rounded-2xl p-6" style={{ border: '1px solid #E7E5E4', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
-            <h2 className="text-[15px] font-bold mb-4" style={{ color: '#1A1A1A' }}>Additional Info</h2>
+            <h2 className="text-[15px] font-bold mb-4" style={{ color: 'var(--text)' }}>Additional Info</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <FieldLabel>Description <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <FieldLabel>Description <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></FieldLabel>
                 <StyledInput
                   type="text"
                   value={description}
@@ -1119,7 +1129,7 @@ export default function CreateBillPage() {
                 />
               </div>
               <div>
-                <FieldLabel>Notes <span style={{ color: '#A8A29E', fontWeight: 400 }}>(optional)</span></FieldLabel>
+                <FieldLabel>Notes <span style={{ color: 'var(--muted)', fontWeight: 400 }}>(optional)</span></FieldLabel>
                 <StyledInput
                   type="text"
                   value={notes}
@@ -1135,7 +1145,7 @@ export default function CreateBillPage() {
           <div className="sticky bottom-4 z-20 pt-2">
             <div
               className="rounded-2xl p-4 sm:p-5"
-              style={{ background: 'white', border: '1px solid #E7E5E4', boxShadow: '0 12px 32px rgba(0,0,0,0.12)' }}
+              style={{ background: 'var(--surface)', border: '1px solid #E7E5E4', boxShadow: '0 12px 32px rgba(0,0,0,0.12)' }}
             >
               <div className="flex flex-col sm:flex-row gap-3">
                 {/* Save Bill — primary */}
@@ -1170,7 +1180,7 @@ export default function CreateBillPage() {
                   onClick={handleReset}
                   disabled={loading}
                   className="order-3 sm:flex-none flex items-center justify-center gap-2 px-6 min-h-[52px] py-3.5 text-[15px] font-semibold rounded-xl border transition disabled:opacity-60 disabled:cursor-not-allowed"
-                  style={{ borderColor: '#E7E5E4', color: '#57534E', background: 'white' }}
+                  style={{ borderColor: 'var(--border)', color: 'var(--muted)', background: 'var(--surface)' }}
                   onMouseEnter={(e) => { e.currentTarget.style.background = '#F5F5F3'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'white'; }}
                 >
@@ -1180,7 +1190,7 @@ export default function CreateBillPage() {
               </div>
 
               {grandTotal <= 0 && (
-                <p className="mt-2.5 text-[12px] text-center sm:text-left" style={{ color: '#78716C' }}>
+                <p className="mt-2.5 text-[12px] text-center sm:text-left" style={{ color: 'var(--muted)' }}>
                   Add a customer and at least one line item with a rate to save this bill.
                 </p>
               )}

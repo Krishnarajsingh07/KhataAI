@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   Eye,
+  FileText,
   Filter,
   IndianRupee,
   Loader2,
@@ -311,7 +312,7 @@ export default function CustomersPage() {
 
   return (
     <DashboardLayout breadcrumb={t('nav.customers')}>
-      <div className="space-y-5">
+      <div className="space-y-6">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -332,14 +333,15 @@ export default function CustomersPage() {
               setEditCustomer(null);
               setShowModal(true);
             }}
-            className="btn-3d btn-3d--primary self-start sm:self-auto"
+            className="btn-3d btn-3d--primary self-start sm:self-auto h-[44px] px-5 flex items-center gap-2"
+            style={{ background: '#4F46E5', color: '#FFFFFF' }}
           >
             <Plus size={16} /> {t('customers.addCustomer')}
           </button>
         </div>
 
         {/* Summary Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
           <StatCard
             icon={Users}
             label={t('customers.statTotal')}
@@ -388,7 +390,7 @@ export default function CustomersPage() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             {/* Search */}
             <div className="md:col-span-5 relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
+              <Search size={16} className="absolute left-[14px] top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
               <input
                 type="text"
                 aria-label={t('customers.searchAria')}
@@ -398,7 +400,7 @@ export default function CustomersPage() {
                   setSearchInput(e.target.value);
                   setFetching(true);
                 }}
-                className="filter-input pl-10 pr-9"
+                className="filter-input pl-[44px] pr-9 h-[44px]"
               />
               {searchInput && (
                 <button
@@ -426,7 +428,7 @@ export default function CustomersPage() {
                   updateQueryParams({ filter: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="filter-select pl-9 pr-8 min-w-[140px]"
+                className="filter-select pl-9 pr-8 min-w-[140px] h-[44px]"
               >
                 <option value="all">{t('customers.filterAll')}</option>
                 <option value="pending_payments">{t('customers.filterPendingPayments')}</option>
@@ -577,7 +579,7 @@ export default function CustomersPage() {
                           onClick={() => navigate(`/customers/${c._id}`)}
                           className="cursor-pointer"
                         >
-                          <td className="px-5 py-3.5">
+                          <td className="px-5 py-4">
                             <div className="flex items-center gap-3">
                               <div
                                 className="avatar-3d flex-shrink-0"
@@ -623,6 +625,19 @@ export default function CustomersPage() {
                           </td>
                           <td className="px-5 py-3.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  navigate(`/billing/create?customerId=${c._id}`);
+                                }}
+                                title={t('billing.addBill') || 'Add Bill'}
+                                aria-label={`Add Bill — ${c.name}`}
+                                className="btn-3d btn-3d--primary btn-3d--sm flex items-center gap-1 px-3"
+                                style={{ background: '#4F46E5', color: '#FFFFFF' }}
+                              >
+                                <FileText size={13} /> {t('billing.addBill') || 'Add Bill'}
+                              </button>
                               {c.outstandingBalance > 0 && (
                                 <button
                                   type="button"
@@ -736,6 +751,17 @@ export default function CustomersPage() {
                     )}
 
                     <div className="flex items-center gap-2 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/billing/create?customerId=${c._id}`);
+                        }}
+                        className="btn-3d btn-3d--primary flex-1 justify-center py-2 text-[12.5px]"
+                        style={{ background: '#4F46E5', color: '#FFFFFF' }}
+                      >
+                        <FileText size={13} /> {t('billing.addBill') || 'Add Bill'}
+                      </button>
                       {c.outstandingBalance > 0 && (
                         <button
                           type="button"

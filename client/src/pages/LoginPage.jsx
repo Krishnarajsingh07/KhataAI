@@ -6,8 +6,7 @@ import { useAuth } from '../context/auth-context';
 import authService from '../services/authService';
 import { normalizeIndianPhone, validateLoginForm, validatePhone } from '../utils/validators';
 
-const INK = '#0F172A';
-const CREAM = '#F3F1E4';
+const INK = '#1E1B4B';
 
 // ─── Brand mark ────────────────────────────────────────────────────────────
 
@@ -17,9 +16,11 @@ function KhataLogo() {
       <svg width="40" height="44" viewBox="0 0 38 42" aria-hidden="true">
         <path d="M2 7h9v34H2z" fill={INK} />
         <path d="M13 24l8-7 15 24H25z" fill={INK} />
-        <path d="M11 27L28 8l-5-3 14-4-1 15-4-4-17 21z" fill="#2E9E5B" />
+        <path d="M11 27L28 8l-5-3 14-4-1 15-4-4-17 21z" fill="#4F46E5" />
       </svg>
-      <span className="text-[30px] font-semibold tracking-tight" style={{ color: INK }}>KhataAI</span>
+      <span className="text-[30px] font-semibold tracking-tight" style={{ color: INK }}>
+        KhataAI
+      </span>
     </div>
   );
 }
@@ -51,42 +52,38 @@ function OtpModalShell({ onClose, closeLabel, badge, children }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(15,40,40,0.42)', backdropFilter: 'blur(6px)' }}
+      style={{ background: 'rgba(30, 27, 75, 0.45)', backdropFilter: 'blur(6px)' }}
     >
       <div
-        className="relative w-full max-w-[456px] rounded-2xl border shadow-2xl px-8 py-8"
-        style={{
-          background: 'linear-gradient(180deg, rgba(248,246,236,0.98) 0%, rgba(235,239,235,0.96) 100%)',
-          borderColor: 'rgba(201,173,110,0.45)',
-        }}
+        className="relative w-full max-w-[456px] rounded-[18px] border border-[#C7D2FE] shadow-[0_14px_24px_rgba(49,46,129,0.18)] p-6 sm:p-8"
+        style={{ background: '#FFFFFF', color: INK }}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="absolute top-5 right-5 rounded-full p-1 transition hover:bg-black/5"
-          style={{ color: INK }}
+          className="absolute top-4 right-4 rounded-full p-1 transition hover:bg-[#EEF2FF] text-[#1E1B4B]"
         >
           <X size={22} />
         </button>
 
         <div className="flex justify-center mb-6">
           <svg width="92" height="114" viewBox="0 0 96 120" aria-hidden="true" className="drop-shadow-lg">
-            <path d="M48 2L92 18v40c0 30-20 50-44 60C24 108 4 88 4 58V18z" fill="#C9AD6E" />
-            <path d="M48 11l36 13v34c0 25-16 41-36 50-20-9-36-25-36-50V24z" fill="#0F6B55" />
+            <path d="M48 2L92 18v40c0 30-20 50-44 60C24 108 4 88 4 58V18z" fill="#C7D2FE" />
+            <path d="M48 11l36 13v34c0 25-16 41-36 50-20-9-36-25-36-50V24z" fill="#4F46E5" />
             {badge === 'phone' ? (
               <>
-                <rect x="33" y="34" width="30" height="50" rx="6" fill="#E6CF94" />
-                <rect x="37" y="40" width="22" height="33" rx="2" fill="#0F6B55" />
-                <circle cx="48" cy="78.5" r="2.2" fill="#0F6B55" />
-                <path d="M43 57l3.5 3.5 7-7" fill="none" stroke="#E6CF94" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                <rect x="33" y="34" width="30" height="50" rx="6" fill="#EEF2FF" />
+                <rect x="37" y="40" width="22" height="33" rx="2" fill="#4F46E5" />
+                <circle cx="48" cy="78.5" r="2.2" fill="#4F46E5" />
+                <path d="M43 57l3.5 3.5 7-7" fill="none" stroke="#EEF2FF" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
               </>
             ) : (
               <>
-                <path d="M37 56V46a11 11 0 0122 0v10" fill="none" stroke="#E6CF94" strokeWidth="6" />
-                <rect x="30" y="54" width="36" height="30" rx="5" fill="#E6CF94" />
-                <circle cx="48" cy="66" r="4" fill="#0F6B55" />
-                <path d="M46 68h4v8h-4z" fill="#0F6B55" />
+                <path d="M37 56V46a11 11 0 0122 0v10" fill="none" stroke="#EEF2FF" strokeWidth="6" />
+                <rect x="30" y="54" width="36" height="30" rx="5" fill="#EEF2FF" />
+                <circle cx="48" cy="66" r="4" fill="#4F46E5" />
+                <path d="M46 68h4v8h-4z" fill="#4F46E5" />
               </>
             )}
           </svg>
@@ -147,35 +144,23 @@ function MobileNumberModal({ phone, onChangePhone, onSuccess, onClose }) {
 
   return (
     <OtpModalShell onClose={onClose} closeLabel={t('common.close')} badge="phone">
-      <h2 className="text-center text-[26px] font-semibold" style={{ color: '#14213D' }}>
-        {t('auth.enterMobileTitle')}
-      </h2>
-      <p className="text-center text-[14px] mt-2 leading-relaxed" style={{ color: INK }}>
+      <h2 className="text-center text-[26px] font-semibold mb-2">{t('auth.enterMobileTitle')}</h2>
+      <p className="text-center text-[14px] mb-6 leading-relaxed" style={{ color: 'var(--muted)' }}>
         {t('auth.enterMobileSubtitle')}
       </p>
 
       {apiError && (
-        <div
-          role="alert"
-          className="mt-4 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/90 text-[13px] text-red-700"
-        >
+        <div role="alert" className="mt-4 px-4 py-3 rounded-xl border border-red-200 bg-[#FEF2F2] text-[13px] text-[#B91C1C] font-medium">
           {apiError}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6">
-        <label htmlFor="otp-mobile-phone" className="block text-[13px] font-medium mb-2" style={{ color: INK }}>
+      <form onSubmit={handleSubmit} noValidate className="mt-4">
+        <label htmlFor="otp-mobile-phone" className="block text-[13px] font-medium mb-2">
           {t('auth.mobileNumber')}
         </label>
-        <div
-          className={`flex items-center rounded-xl bg-white/90 border-2 shadow-sm transition focus-within:border-[#0F6B55] focus-within:shadow-[0_0_12px_rgba(15,107,85,0.25)] ${
-            fieldError ? 'border-red-400 bg-red-50/60' : 'border-gray-200'
-          }`}
-        >
-          <span
-            className="flex items-center gap-1.5 px-3.5 py-3.5 text-[15px] font-semibold border-r select-none rounded-l-[10px]"
-            style={{ background: CREAM, color: '#0F6B55', borderColor: 'rgba(201,173,110,0.45)' }}
-          >
+        <div className="flex items-center rounded-xl bg-[#FFFFFF] border-2 border-[#C7D2FE] focus-within:border-[#4F46E5] shadow-sm transition-all">
+          <span className="flex items-center gap-1.5 px-3 py-3 text-[15px] font-semibold border-r border-[#C7D2FE] select-none bg-[#EEF2FF] rounded-l-[10px] text-[#1E1B4B]">
             <span aria-hidden="true">IN</span>
             <span>+91</span>
           </span>
@@ -191,23 +176,22 @@ function MobileNumberModal({ phone, onChangePhone, onSuccess, onClose }) {
             onChange={handleInputChange}
             placeholder={t('auth.mobileInputPlaceholder')}
             aria-invalid={Boolean(fieldError)}
-            className="flex-1 min-w-0 px-3.5 py-3.5 bg-transparent outline-none text-[17px] tracking-wider placeholder:text-[14px] placeholder:tracking-normal placeholder:text-gray-400"
+            className="flex-1 min-w-0 px-3 py-3 bg-transparent outline-none text-[15px] tracking-wider placeholder:text-[#55557A]"
             style={{ color: INK }}
           />
         </div>
-        {fieldError && <p className="mt-1.5 text-[12px] text-red-600">{fieldError}</p>}
+        {fieldError && <p className="mt-1.5 text-[12px] font-medium text-[#B91C1C]">{fieldError}</p>}
 
         <button
           type="submit"
           disabled={loading}
-          className="mt-6 w-full py-4 rounded-full text-[17px] font-medium shadow-lg transition hover:brightness-105 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          style={{ background: 'linear-gradient(180deg, #0B6151, #06443A)', color: '#E9D8A6' }}
+          className="mt-6 w-full btn-3d py-3 text-[16px] font-medium flex items-center justify-center gap-2"
         >
           {loading && <Loader2 size={18} className="animate-spin" />}
           {loading ? t('auth.sendingOtp') : t('auth.getOtp')}
         </button>
 
-        <p className="text-center text-[12px] mt-3.5 text-gray-500">
+        <p className="text-center text-[12px] mt-3.5" style={{ color: 'var(--muted)' }}>
           {t('auth.otpSendHelper')}
         </p>
       </form>
@@ -300,29 +284,25 @@ function OTPModal({ phone, initialCooldown = 30, onEditNumber, onVerified, onClo
 
   return (
     <OtpModalShell onClose={onClose} closeLabel={t('common.close')} badge="lock">
-      <h2 className="text-center text-[28px] font-semibold" style={{ color: '#14213D' }}>{t('auth.verifyNumber')}</h2>
-      <p className="text-center text-[15px] mt-2" style={{ color: INK }}>
+      <h2 className="text-center text-[28px] font-semibold mb-2">{t('auth.verifyNumber')}</h2>
+      <p className="text-center text-[15px] mt-2 mb-6" style={{ color: INK }}>
         {t('auth.otpSentTo', { phone })}{' '}
         <button
           type="button"
           onClick={onEditNumber}
-          className="font-medium underline"
-          style={{ color: '#0F6B55' }}
+          className="font-medium underline text-[#4F46E5]"
         >
           {t('auth.editNumber')}
         </button>
       </p>
 
       {apiError && (
-        <div
-          role="alert"
-          className="mt-4 px-3.5 py-2.5 rounded-xl border border-red-200 bg-red-50/90 text-[13px] text-red-700"
-        >
+        <div role="alert" className="mt-4 px-4 py-3 rounded-xl border border-red-200 bg-[#FEF2F2] text-[13px] text-[#B91C1C] font-medium">
           {apiError}
         </div>
       )}
 
-      <div className="flex justify-center gap-2.5 my-6">
+      <div className="flex justify-center gap-2 mb-6">
         {otp.map((digit, i) => (
           <input
             key={i}
@@ -336,7 +316,7 @@ function OTPModal({ phone, initialCooldown = 30, onEditNumber, onVerified, onClo
             onChange={(e) => handleChange(i, e.target.value)}
             onKeyDown={(e) => handleKeyDown(i, e)}
             onPaste={handlePaste}
-            className="w-[54px] h-[58px] min-w-0 text-center text-[28px] rounded-xl bg-white/85 border-2 border-gray-200 outline-none shadow-sm focus:border-[#0F6B55] focus:shadow-[0_0_12px_rgba(15,107,85,0.35)]"
+            className="w-[54px] h-[58px] min-w-0 text-center text-[28px] rounded-xl bg-[#FFFFFF] border-2 border-[#C7D2FE] outline-none shadow-sm focus:border-[#4F46E5]"
             style={{ color: INK }}
           />
         ))}
@@ -348,8 +328,7 @@ function OTPModal({ phone, initialCooldown = 30, onEditNumber, onVerified, onClo
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="font-semibold underline disabled:opacity-50"
-            style={{ color: '#0F6B55' }}
+            className="font-semibold underline text-[#4F46E5] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {resending ? t('auth.sendingOtp') : t('auth.resendOtp')}
           </button>
@@ -362,8 +341,7 @@ function OTPModal({ phone, initialCooldown = 30, onEditNumber, onVerified, onClo
         type="button"
         onClick={handleVerify}
         disabled={filled < 6 || verifying}
-        className="w-full py-4 rounded-full text-[18px] font-medium shadow-lg transition hover:brightness-105 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        style={{ background: 'linear-gradient(180deg, #0B6151, #06443A)', color: '#E9D8A6' }}
+        className="w-full btn-3d py-3 text-[16px] font-medium flex items-center justify-center gap-2"
       >
         {verifying && <Loader2 size={18} className="animate-spin" />}
         {verifying ? t('auth.verifyingOtp') : t('auth.verifyContinue')}
@@ -511,7 +489,6 @@ function KhataBookOverlay({ onDone }) {
   }, [onDone]);
 
   useEffect(() => {
-    // Total run ≈ 2.45s (or a single beat for reduced-motion users).
     const total = reduced ? 900 : 2450;
     const navTimer = setTimeout(finish, total);
     const exitTimer = reduced ? null : setTimeout(() => setExiting(true), total - 420);
@@ -523,11 +500,12 @@ function KhataBookOverlay({ onDone }) {
 
   return (
     <div
-      className={`khata-overlay${exiting ? ' khata-out' : ''}`}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center${exiting ? ' opacity-0 transition-opacity duration-400' : ''}`}
       data-reduced={reduced ? 'true' : 'false'}
       role="status"
       aria-live="polite"
       aria-label={t('auth.khataReady')}
+      style={{ background: 'radial-gradient(120% 120% at 50% 38%, #1A1B49 0%, #0A0B22 58%, #04050E 100%)' }}
     >
       <div className="khata-scene">
         <div className="khata-glow" />
@@ -535,7 +513,7 @@ function KhataBookOverlay({ onDone }) {
           <div className="khata-pages">
             <div className="khata-page-inner">
               <KhataMarkGold size={52} />
-              <p className="text-[16px] font-semibold" style={{ color: '#0F172A' }}>{t('auth.khataReady')}</p>
+              <p className="text-[16px] font-semibold mt-4">{t('auth.khataReady')}</p>
             </div>
           </div>
           <div className="khata-cover">
@@ -548,9 +526,9 @@ function KhataBookOverlay({ onDone }) {
         </div>
       </div>
 
-      <div className="khata-welcome">
-        <h2 className="text-[26px] font-bold" style={{ color: '#F8FAFC' }}>{t('auth.khataWelcomeTitle')}</h2>
-        <p className="mt-1.5 text-[15px]" style={{ color: '#CBD5E1' }}>{t('auth.khataReady')}</p>
+      <div className="mt-8">
+        <h2 className="text-[26px] font-bold text-[#FFFFFF]">{t('auth.khataWelcomeTitle')}</h2>
+        <p className="mt-1.5 text-[15px] text-[#CBD5E1]">{t('auth.khataReady')}</p>
       </div>
     </div>
   );
@@ -580,8 +558,6 @@ export default function LoginPage() {
     navigate(targetRef.current, { replace: true });
   }, [navigate]);
 
-  // Start the success transition. Guarded so a second login attempt (or the
-  // OTP path) can never trigger two overlapping animations.
   const startBookTransition = useCallback((target) => {
     setShowBook((already) => {
       if (already) return already;
@@ -605,8 +581,6 @@ export default function LoginPage() {
     setLoading(true);
     setServerError('');
     try {
-      // Token storage + auth state update happen inside login(); routing is
-      // deferred to the book animation's onDone so the transition is smooth.
       await login(form.email.trim(), form.password);
       startBookTransition(from);
     } catch (err) {
@@ -620,35 +594,42 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="khata-login min-h-screen w-full lg:flex" style={{ color: INK }}>
+    <div className="min-h-screen w-full lg:flex bg-[#FFFFFF] text-[#1E1B4B] overflow-x-hidden">
       {/* Language toggle (top right) */}
-      <div className="fixed top-6 right-6 z-40 flex gap-2">
-        <button type="button" onClick={() => setLang('en')} aria-pressed={lang === 'en'}
-          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'en' ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm' : 'border-[#D1D5DB] bg-white text-[#1F2937]'}`}>
+      <div className="fixed top-4 right-4 z-40 flex gap-2">
+        <button
+          type="button"
+          onClick={() => setLang('en')}
+          aria-pressed={lang === 'en'}
+          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'en' ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-sm' : 'border-[#C7D2FE] bg-white text-[#1E1B4B]'}`}
+        >
           EN
         </button>
-        <button type="button" onClick={() => setLang('hi')} aria-pressed={lang === 'hi'}
-          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'hi' ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-sm' : 'border-[#D1D5DB] bg-white text-[#1F2937]'}`}>
+        <button
+          type="button"
+          onClick={() => setLang('hi')}
+          aria-pressed={lang === 'hi'}
+          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'hi' ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-sm' : 'border-[#C7D2FE] bg-white text-[#1E1B4B]'}`}
+        >
           हिंदी
         </button>
       </div>
+
       {/* ── LEFT: login panel ── */}
-      <div className="khata-login-left flex-1 flex items-center justify-center px-5 py-10 sm:px-8">
-        <div className="w-full max-w-[400px]">
-          <div className="flex justify-center lg:justify-start">
+      <div className="flex-1 flex items-center justify-center px-5 py-6 sm:px-8 lg:px-12">
+        <div className="w-full max-w-[420px]">
+          <div className="flex justify-center lg:justify-start mb-2">
             <KhataLogo />
           </div>
 
-          <h1 className="text-center lg:text-left text-[32px] font-extrabold mt-8" style={{ color: INK }}>
-            {t('auth.loginTitle')}
-          </h1>
-          <p className="text-center lg:text-left text-[14px] mt-2 mb-6" style={{ color: '#64748B' }}>
+          <h1 className="text-center lg:text-left text-[32px] font-extrabold mt-6 mb-2">{t('auth.loginTitle')}</h1>
+          <p className="text-center lg:text-left text-[14px] mb-8" style={{ color: 'var(--muted)' }}>
             {t('auth.loginSubtitle')}
           </p>
 
-          <div className="neu-card p-6 sm:p-7">
+          <div className="card-3d p-6 sm:p-7 rounded-[18px]">
             {serverError && (
-              <div role="alert" className="mb-4 px-4 py-3 rounded-2xl border border-red-200 bg-red-50/90 text-[13px] text-red-600">
+              <div role="alert" className="mb-4 px-4 py-3 rounded-xl border border-red-200 bg-[#FEF2F2] text-[13px] text-[#B91C1C] font-medium">
                 {serverError}
               </div>
             )}
@@ -656,8 +637,8 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label htmlFor="email" className="sr-only">{t('auth.mobileOrEmail')}</label>
-                <div className={`neu-inset flex items-center gap-3 px-4 h-[54px] ${errors.email ? 'ring-2 ring-red-300' : ''}`}>
-                  <User size={18} className="shrink-0" style={{ color: '#2563EB' }} />
+                <div className="flex items-center gap-2 px-3 h-[52px] bg-[#FFFFFF] border border-[#C7D2FE] rounded-[10px] outline-none transition-all">
+                  <User size={18} className="shrink-0 text-[#4F46E5]" />
                   <input
                     id="email"
                     name="email"
@@ -667,17 +648,17 @@ export default function LoginPage() {
                     value={form.email}
                     onChange={handleChange}
                     placeholder={t('auth.mobileOrEmail')}
-                    className="flex-1 min-w-0 bg-transparent outline-none text-[15px] placeholder:text-slate-400"
+                    className="flex-1 min-w-0 bg-transparent outline-none text-[15px] placeholder:text-[#55557A]"
                     style={{ color: INK }}
                   />
                 </div>
-                {errors.email && <p className="mt-1.5 text-[12px] text-red-600">{errors.email}</p>}
+                {errors.email && <p className="mt-1 text-[12px] font-medium text-[#B91C1C]">{errors.email}</p>}
               </div>
 
               <div>
                 <label htmlFor="password" className="sr-only">{t('auth.passwordPlaceholder')}</label>
-                <div className={`neu-inset flex items-center gap-3 px-4 h-[54px] ${errors.password ? 'ring-2 ring-red-300' : ''}`}>
-                  <KeyRound size={18} className="shrink-0" style={{ color: '#0F172A' }} />
+                <div className="relative flex items-center gap-2 px-3 h-[52px] bg-[#FFFFFF] border border-[#C7D2FE] rounded-[10px] outline-none transition-all">
+                  <KeyRound size={18} className="shrink-0 text-[#1E1B4B]" />
                   <input
                     id="password"
                     name="password"
@@ -686,7 +667,7 @@ export default function LoginPage() {
                     value={form.password}
                     onChange={handleChange}
                     placeholder={t('auth.passwordPlaceholder')}
-                    className="flex-1 min-w-0 bg-transparent outline-none text-[15px] placeholder:text-slate-400"
+                    className="flex-1 min-w-0 bg-transparent outline-none text-[15px] placeholder:text-[#55557A]"
                     style={{ color: INK }}
                   />
                   <button
@@ -694,16 +675,16 @@ export default function LoginPage() {
                     tabIndex={-1}
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="shrink-0 text-slate-500 transition hover:text-slate-700"
+                    className="shrink-0 text-[#55557A] transition hover:text-[#4F46E5]"
                   >
                     {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
                   </button>
                 </div>
-                {errors.password && <p className="mt-1.5 text-[12px] text-red-600">{errors.password}</p>}
+                {errors.password && <p className="mt-1 text-[12px] font-medium text-[#B91C1C]">{errors.password}</p>}
               </div>
 
               <div className="flex justify-end">
-                <button type="button" className="text-[13px] font-medium" style={{ color: '#2563EB' }}>
+                <button type="button" className="text-[13px] font-medium text-[#4F46E5]">
                   {t('auth.forgotPassword')}
                 </button>
               </div>
@@ -711,73 +692,51 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="neu-btn-primary w-full h-[52px] flex items-center justify-center gap-2 rounded-2xl text-white text-[15px] font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+                className="btn-3d w-full h-[52px] flex items-center justify-center gap-2 text-[16px] font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {loading && <Loader2 size={18} className="animate-spin" />}
                 {loading ? t('auth.signingIn') : t('auth.signIn')}
               </button>
             </form>
 
-            <div className="flex items-center gap-3 my-5">
-              <div className="flex-1 h-px bg-slate-300/70" />
-              <span className="text-[13px]" style={{ color: '#64748B' }}>{t('auth.orContinueWith')}</span>
-              <div className="flex-1 h-px bg-slate-300/70" />
+            <div className="flex items-center gap-3 my-6">
+              <div className="flex-1 h-[1px] bg-[#C7D2FE]" />
+              <span className="text-[13px]" style={{ color: 'var(--muted)' }}>{t('auth.orContinueWith')}</span>
+              <div className="flex-1 h-[1px] bg-[#C7D2FE]" />
             </div>
 
             <button
               type="button"
               onClick={() => setOtpStep('phone')}
-              className="neu-pill w-full h-[50px] flex items-center justify-center gap-2 rounded-2xl text-[14px] font-medium"
-              style={{ color: INK }}
+              className="w-full h-[50px] flex items-center justify-center gap-2 rounded-[10px] border border-[#C7D2FE] bg-[#FFFFFF] text-[14px] font-medium text-[#1E1B4B] transition hover:bg-[#EEF2FF]"
             >
-              <Smartphone size={17} style={{ color: '#2563EB' }} />
+              <Smartphone size={17} style={{ color: '#4F46E5' }} />
               {t('auth.loginViaOtp')}
             </button>
 
-            <p className="text-center text-[14px] mt-5" style={{ color: '#64748B' }}>
+            <p className="text-center text-[14px] mt-6" style={{ color: 'var(--muted)' }}>
               {t('auth.noAccount')}{' '}
-              <Link to="/register" className="font-semibold" style={{ color: '#2563EB' }}>{t('auth.signUp')}</Link>
-            </p>
-          </div>
-
-          {/* Compact feature cards on small screens */}
-          <div className="lg:hidden mt-8 rounded-3xl p-4 khata-login-right">
-            <div className="grid grid-cols-2 gap-3">
-              {FEATURES.map(({ art: Illustration, t1, t2 }) => (
-                <div key={t1} className="khata-feature p-3 flex flex-col gap-2">
-                  <div className="h-[74px] flex items-center justify-center">
-                    <Illustration />
-                  </div>
-                  <p className="text-white text-[12.5px] font-semibold leading-snug">
-                    {t(t1)}<br />{t(t2)}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-center text-[15px] font-medium" style={{ color: '#CBD5E1' }}>
-              {t('auth.brandTagline')}
+              <Link to="/register" className="font-semibold text-[#4F46E5]">{t('auth.signUp')}</Link>
             </p>
           </div>
         </div>
       </div>
 
       {/* ── RIGHT: feature showcase ── */}
-      <div className="khata-login-right hidden lg:flex lg:w-1/2 flex-col items-center justify-center p-10">
-        <div className="grid grid-cols-2 gap-5 w-full max-w-[520px]">
+      <div className="hidden lg:flex lg:w-1/2 lg:max-w-[640px] flex-col items-center justify-center p-10 bg-[#FFFFFF]">
+        <div className="grid grid-cols-2 gap-4 w-full max-w-[640px]">
           {FEATURES.map(({ art: Illustration, t1, t2 }, i) => (
-            <div key={t1} className={`khata-float d${i + 1}`}>
-              <div className="khata-feature p-5 flex flex-col gap-4" style={{ minHeight: 226 }}>
-                <div className="h-[112px] flex items-center justify-center">
-                  <Illustration />
-                </div>
-                <p className="text-white text-[15px] font-semibold leading-snug">
-                  {t(t1)}<br />{t(t2)}
-                </p>
+            <div key={t1} className={`flex flex-col gap-2`}>
+              <div className="h-[120px] w-full flex items-center justify-center bg-[#EEF2FF] rounded-[14px] p-3 border border-[#C7D2FE]">
+                <Illustration />
               </div>
+              <p className="text-[14px] font-semibold leading-snug" style={{ color: '#1E1B4B' }}>
+                {t(t1)}<br />{t(t2)}
+              </p>
             </div>
           ))}
         </div>
-        <p className="mt-10 text-[19px] font-medium" style={{ color: '#E2E8F0' }}>
+        <p className="mt-10 text-[18px] font-medium" style={{ color: '#1E1B4B' }}>
           {t('auth.brandTagline')}
         </p>
       </div>

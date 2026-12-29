@@ -489,7 +489,7 @@ export default function EquipmentAnalyticsPage() {
         {error && !loading && (
           <div
             className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3"
-            style={{ background: '#FEF2F2', borderColor: '#FECACA' }}
+            style={{ background: 'var(--danger-soft)', borderColor: '#FECACA' }}
           >
             <p className="text-[13px] font-medium" style={{ color: '#991B1B' }}>
               {t('equipmentAnalytics.errorTitle')}

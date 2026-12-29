@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Building2 } from 'lucide-react';
 import { useAuth } from '../context/auth-context';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
@@ -11,7 +12,7 @@ function SectionCard({ children }) {
   return (
     <div
       className="card-3d"
-      style={{ border: '1px solid var(--ds-color-border)' }}
+      style={{ padding: '28px', borderRadius: '20px', border: '1px solid #C7D2FE', boxShadow: '0 4px 0 #C7D2FE, 0 12px 24px rgba(49,46,129,.12)' }}
     >
       {children}
     </div>
@@ -110,7 +111,7 @@ function Toggle({ checked, onChange, label }) {
 // ─── Main SettingsPage ─────────────────────────────────────────────────────
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, settings, refreshSettings } = useAuth();
   const { t } = useTranslation();
   const { activeBusiness, version, isTractor } = useBusiness();
 
@@ -166,51 +167,45 @@ export default function SettingsPage() {
   const [backup, setBackup] = useState({ lastBackup: null, exportType: 'customers' });
   const [deletedBusinesses, setDeletedBusinesses] = useState([]);
 
-  // ── Load settings on mount and when activeBusiness changes ──
+  // ── Sync settings from context ──
+  useEffect(() => {
+    if (!settings) return;
+    const s = settings;
+    const loadedProfile = {
+      name: s.profile?.name || '',
+      email: s.profile?.email || '',
+      phone: s.profile?.phone || '',
+      profilePhoto: s.profile?.profilePhoto || '',
+      upiId: s.profile?.upiId || '',
+    };
+    setProfile(loadedProfile);
+    setSavedProfile(loadedProfile);
+    setLanguage(s.preferences?.language || 'en');
+    setTheme(s.preferences?.theme || 'system');
+    setNotifications((prev) => ({
+      ...prev,
+      paymentReminders: s.notifications?.paymentReminders ?? true,
+      overdueAlerts: s.notifications?.overdueAlerts ?? true,
+      dailySummaries: s.notifications?.dailySummaries ?? true,
+      transactionNotifications: s.notifications?.transactionNotifications ?? true,
+      lowStockAlerts: s.notifications?.lowStockAlerts ?? true,
+      morningGreetings: s.notifications?.morningGreetings ?? true,
+      noonGreetings: s.notifications?.noonGreetings ?? true,
+      eveningGreetings: s.notifications?.eveningGreetings ?? true,
+    }));
+    setWhatsapp((prev) => ({
+      ...prev,
+      connected: s.whatsapp?.connected ?? false,
+      phoneNumberId: s.whatsapp?.phoneNumberId || '',
+      businessAccountId: s.whatsapp?.businessAccountId || '',
+      autoPaymentReminders: s.whatsapp?.autoPaymentReminders ?? false,
+      sendReceipts: s.whatsapp?.sendReceipts ?? false,
+    }));
+  }, [settings]);
+
+  // ── Load active business data from Business collection ──
   useEffect(() => {
     let cancelled = false;
-    const loadSettings = async () => {
-      try {
-        // Load user profile & preferences from /settings/me
-        const res = await api.get('/settings/me');
-        if (cancelled || !res.data?.success) return;
-        const s = res.data.settings;
-
-        const loadedProfile = {
-          name: s.profile?.name || '',
-          email: s.profile?.email || '',
-          phone: s.profile?.phone || '',
-          profilePhoto: s.profile?.profilePhoto || '',
-          upiId: s.profile?.upiId || '',
-        };
-        setProfile(loadedProfile);
-        setSavedProfile(loadedProfile);
-        setLanguage(s.preferences?.language || 'en');
-        setTheme(s.preferences?.theme || 'system');
-        setNotifications((prev) => ({
-          ...prev,
-          paymentReminders: s.notifications?.paymentReminders ?? true,
-          overdueAlerts: s.notifications?.overdueAlerts ?? true,
-          dailySummaries: s.notifications?.dailySummaries ?? true,
-          transactionNotifications: s.notifications?.transactionNotifications ?? true,
-          lowStockAlerts: s.notifications?.lowStockAlerts ?? true,
-          morningGreetings: s.notifications?.morningGreetings ?? true,
-          noonGreetings: s.notifications?.noonGreetings ?? true,
-          eveningGreetings: s.notifications?.eveningGreetings ?? true,
-        }));
-        setWhatsapp((prev) => ({
-          ...prev,
-          connected: s.whatsapp?.connected ?? false,
-          phoneNumberId: s.whatsapp?.phoneNumberId || '',
-          businessAccountId: s.whatsapp?.businessAccountId || '',
-          autoPaymentReminders: s.whatsapp?.autoPaymentReminders ?? false,
-          sendReceipts: s.whatsapp?.sendReceipts ?? false,
-        }));
-      } catch {
-        if (!cancelled) setError('Failed to load settings');
-      }
-    };
-    loadSettings();
     
     // Load active business data from Business collection
     if (activeBusiness) {
@@ -264,6 +259,7 @@ export default function SettingsPage() {
       if (section === 'profile') {
         await api.put('/settings/profile', profile);
         setSavedProfile(profile);
+        await refreshSettings();
       } else if (section === 'business') {
         // Use Business API: PUT /businesses/:activeId (same as switcher's Rename)
         if (!activeBusiness) throw new Error('No active business');
@@ -274,8 +270,10 @@ export default function SettingsPage() {
         window.dispatchEvent(new CustomEvent('business:updated', { detail: { businessId: activeBusiness._id } }));
       } else if (section === 'preferences') {
         await api.put('/settings/preferences', { language, theme, notifications });
+        await refreshSettings();
       } else if (section === 'whatsapp') {
         await api.put('/settings/whatsapp', whatsapp);
+        await refreshSettings();
       } else if (section === 'password') {
         await api.put('/settings/password', {
           currentPassword: passwords.current,
@@ -387,8 +385,20 @@ export default function SettingsPage() {
   const renderBusiness = () => (
     <>
       <SectionCard>
-        <SectionTitle>{t('settings.business') || 'Business'}</SectionTitle>
-        <SectionDesc>{t('settings.businessDesc') || 'Your business details and preferences'}</SectionDesc>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <SectionTitle>{t('settings.business') || 'Business'}</SectionTitle>
+            <SectionDesc>{t('settings.businessDesc') || 'Your business details and preferences'}</SectionDesc>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/add-business')}
+            className="inline-flex items-center gap-2 px-5 text-white font-semibold rounded-xl transition cursor-pointer"
+            style={{ background: '#4F46E5', height: '48px' }}
+          >
+            <Building2 size={18} /> Create Business
+          </button>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
             <FieldLabel htmlFor="b-name">{t('settings.businessName') || 'Business Name'}</FieldLabel>
@@ -811,7 +821,7 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout breadcrumb={t('nav.settings') || 'Settings'}>
-      <div className="pb-8">
+      <div className="pb-8" style={{ maxWidth: '960px', margin: '0 auto' }}>
 
         {/* Page header */}
         <div className="mb-6">
@@ -842,27 +852,30 @@ export default function SettingsPage() {
         )}
 
         {/* Tab nav */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className="px-4 py-2 rounded-xl text-[13px] font-semibold transition"
-              style={
-                activeTab === tab.key
-                  ? { background: 'var(--primary)', color: 'white' }
-                  : { background: 'white', color: 'var(--color-text-primary)', border: '1px solid var(--color-border)' }
-              }
-              onMouseEnter={(e) => {
-                if (activeTab !== tab.key) e.currentTarget.style.background = 'var(--color-bg)';
-              }}
-              onMouseLeave={(e) => {
-                if (activeTab !== tab.key) e.currentTarget.style.background = 'white';
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white mb-6" style={{ border: '1px solid #E6E7F0', boxShadow: '0 2px 8px rgba(32,32,68,0.04)' }}>
+          {TABS.map((tab) => {
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className="px-4 py-2.5 rounded-xl text-[13.5px] font-semibold transition cursor-pointer"
+                style={
+                  active
+                    ? { background: '#5946D2', color: '#FFFFFF', boxShadow: '0 4px 12px rgba(89,70,210,0.25)' }
+                    : { background: 'transparent', color: '#202044', border: '1px solid transparent' }
+                }
+                onMouseEnter={(e) => {
+                  if (!active) e.currentTarget.style.background = '#F5F6FB';
+                }}
+                onMouseLeave={(e) => {
+                  if (!active) e.currentTarget.style.background = 'transparent';
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Active tab content */}

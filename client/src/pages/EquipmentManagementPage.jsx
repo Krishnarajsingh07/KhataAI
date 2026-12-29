@@ -47,7 +47,7 @@ const EMPTY_FORM = {
 
 function FieldLabel({ children, required }) {
   return (
-    <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: '#57534E' }}>
+    <label className="block text-[12.5px] font-semibold mb-1.5" style={{ color: 'var(--muted)' }}>
       {children}{required && ' *'}
     </label>
   );
@@ -61,7 +61,7 @@ function StyledInput({ error, ...props }) {
       style={{
         borderColor: error ? '#FCA5A5' : '#E7E5E4',
         background: error ? '#FEF2F2' : 'white',
-        color: '#1A1A1A',
+        color: 'var(--text)',
       }}
       onFocus={(e) => { e.target.style.borderColor = '#047857'; e.target.style.boxShadow = '0 0 0 3px rgba(4,120,87,0.08)'; }}
       onBlur={(e) => { e.target.style.borderColor = error ? '#FCA5A5' : '#E7E5E4'; e.target.style.boxShadow = 'none'; }}
@@ -143,17 +143,17 @@ function EquipmentFormModal({ initial, onClose, onSaved }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
       <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
         <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: '#F0EFED' }}>
-          <h2 className="text-[16px] font-bold" style={{ color: '#1A1A1A' }}>
+          <h2 className="text-[16px] font-bold" style={{ color: 'var(--text)' }}>
             {isEdit ? 'Edit Equipment' : 'Add Equipment'}
           </h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg transition" style={{ color: '#A8A29E' }}>
+          <button onClick={onClose} className="p-1.5 rounded-lg transition" style={{ color: 'var(--muted)' }}>
             <X size={18} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="px-6 py-5 space-y-4">
           {serverError && (
-            <div className="px-3.5 py-2.5 rounded-xl text-[13px] font-medium" style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626' }}>
+            <div className="px-3.5 py-2.5 rounded-xl text-[13px] font-medium" style={{ background: 'var(--danger-soft)', border: '1px solid #FECACA', color: '#DC2626' }}>
               {serverError}
             </div>
           )}
@@ -194,7 +194,7 @@ function EquipmentFormModal({ initial, onClose, onSaved }) {
               value={form.status}
               onChange={(e) => set('status', e.target.value)}
               className="w-full px-3.5 py-2.5 text-[14px] rounded-xl border outline-none bg-white"
-              style={{ borderColor: '#E7E5E4', color: '#1A1A1A' }}
+              style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
             >
               <option value="available">Available</option>
               <option value="in_use">In Use</option>
@@ -208,7 +208,7 @@ function EquipmentFormModal({ initial, onClose, onSaved }) {
           </div>
 
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 py-3 text-[14px] font-semibold rounded-xl border transition" style={{ borderColor: '#E7E5E4', color: '#57534E', background: 'white' }}>
+            <button type="button" onClick={onClose} className="flex-1 py-3 text-[14px] font-semibold rounded-xl border transition" style={{ borderColor: 'var(--border)', color: 'var(--muted)', background: 'var(--surface)' }}>
               Cancel
             </button>
             <button type="submit" disabled={saving} className="flex-1 flex items-center justify-center gap-2 py-3 text-white font-bold text-[14px] rounded-xl transition disabled:opacity-60" style={{ background: 'linear-gradient(135deg, #065F46, #047857)' }}>
@@ -242,10 +242,10 @@ function UsageHistoryModal({ equipment, onClose }) {
       <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col" style={{ boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
         <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: '#F0EFED' }}>
           <div>
-            <h2 className="text-[16px] font-bold" style={{ color: '#1A1A1A' }}>{equipment.name}</h2>
-            <p className="text-[12.5px]" style={{ color: '#78716C' }}>Equipment usage history</p>
+            <h2 className="text-[16px] font-bold" style={{ color: 'var(--text)' }}>{equipment.name}</h2>
+            <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>Equipment usage history</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg transition" style={{ color: '#A8A29E' }}><X size={18} /></button>
+          <button onClick={onClose} className="p-1.5 rounded-lg transition" style={{ color: 'var(--muted)' }}><X size={18} /></button>
         </div>
 
         {loading ? (
@@ -260,20 +260,20 @@ function UsageHistoryModal({ equipment, onClose }) {
                 { label: 'Total Revenue', value: fmtINR(data?.usageSummary?.revenue || 0) },
                 { label: 'Records', value: data?.usageSummary?.records || 0 },
               ].map((c) => (
-                <div key={c.label} className="rounded-xl p-3" style={{ background: '#FAFAF8', border: '1px solid #F0EFED' }}>
-                  <p className="text-[11.5px] font-semibold" style={{ color: '#78716C' }}>{c.label}</p>
-                  <p className="text-[18px] font-bold" style={{ color: '#1A1A1A' }}>{c.value}</p>
+                <div key={c.label} className="rounded-xl p-3" style={{ background: 'var(--surface)', border: '1px solid #F0EFED' }}>
+                  <p className="text-[11.5px] font-semibold" style={{ color: 'var(--muted)' }}>{c.label}</p>
+                  <p className="text-[18px] font-bold" style={{ color: 'var(--text)' }}>{c.value}</p>
                 </div>
               ))}
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 pb-6">
               {(!data?.usage || data.usage.length === 0) ? (
-                <p className="text-center py-10 text-[13.5px]" style={{ color: '#A8A29E' }}>No usage recorded yet.</p>
+                <p className="text-center py-10 text-[13.5px]" style={{ color: 'var(--muted)' }}>No usage recorded yet.</p>
               ) : (
                 <table className="w-full text-[13px]">
                   <thead>
-                    <tr style={{ color: '#78716C' }}>
+                    <tr style={{ color: 'var(--muted)' }}>
                       <th className="text-left py-2 font-semibold">Date</th>
                       <th className="text-left py-2 font-semibold">Service</th>
                       <th className="text-right py-2 font-semibold">Qty</th>
@@ -284,10 +284,10 @@ function UsageHistoryModal({ equipment, onClose }) {
                   <tbody>
                     {data.usage.map((u) => (
                       <tr key={u._id} style={{ borderTop: '1px solid #F5F5F3' }}>
-                        <td className="py-2.5" style={{ color: '#1A1A1A' }}>{new Date(u.usageDate).toLocaleDateString('en-IN')}</td>
-                        <td className="py-2.5" style={{ color: '#57534E' }}>{u.servicePerformed || '—'}</td>
-                        <td className="py-2.5 text-right" style={{ color: '#1A1A1A' }}>{round2(u.quantity)} {u.unit}</td>
-                        <td className="py-2.5 text-right" style={{ color: '#57534E' }}>{fmtINR(u.rate)}</td>
+                        <td className="py-2.5" style={{ color: 'var(--text)' }}>{new Date(u.usageDate).toLocaleDateString('en-IN')}</td>
+                        <td className="py-2.5" style={{ color: 'var(--muted)' }}>{u.servicePerformed || '—'}</td>
+                        <td className="py-2.5 text-right" style={{ color: 'var(--text)' }}>{round2(u.quantity)} {u.unit}</td>
+                        <td className="py-2.5 text-right" style={{ color: 'var(--muted)' }}>{fmtINR(u.rate)}</td>
                         <td className="py-2.5 text-right font-semibold" style={{ color: '#047857' }}>{fmtINR(u.amount)}</td>
                       </tr>
                     ))}
@@ -360,11 +360,11 @@ export default function EquipmentManagementPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <div>
-            <h1 className="text-[22px] font-bold flex items-center gap-2" style={{ color: '#1A1A1A', letterSpacing: '-0.02em' }}>
+            <h1 className="text-[22px] font-bold flex items-center gap-2" style={{ color: 'var(--text)', letterSpacing: '-0.02em' }}>
               <Tractor size={22} style={{ color: '#047857' }} />
               Equipment Management
             </h1>
-            <p className="text-[13px]" style={{ color: '#78716C' }}>
+            <p className="text-[13px]" style={{ color: 'var(--muted)' }}>
               Machinery records with hourly &amp; fixed rates, availability and usage history.
             </p>
           </div>
@@ -389,8 +389,8 @@ export default function EquipmentManagementPage() {
           ].map(({ label, value, icon: Icon, color }) => (
             <div key={label} className="bg-white rounded-2xl p-3.5" style={{ border: '1px solid #E7E5E4' }}>
               <Icon size={16} style={{ color }} />
-              <p className="text-[11.5px] font-semibold mt-1.5" style={{ color: '#78716C' }}>{label}</p>
-              <p className="text-[18px] font-bold" style={{ color: '#1A1A1A' }}>{value}</p>
+              <p className="text-[11.5px] font-semibold mt-1.5" style={{ color: 'var(--muted)' }}>{label}</p>
+              <p className="text-[18px] font-bold" style={{ color: 'var(--text)' }}>{value}</p>
             </div>
           ))}
         </div>
@@ -402,13 +402,13 @@ export default function EquipmentManagementPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, type or registration no."
             className="flex-1 px-3.5 py-2.5 text-[14px] rounded-xl border outline-none bg-white"
-            style={{ borderColor: '#E7E5E4', color: '#1A1A1A' }}
+            style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3.5 py-2.5 text-[14px] rounded-xl border outline-none bg-white"
-            style={{ borderColor: '#E7E5E4', color: '#1A1A1A' }}
+            style={{ borderColor: 'var(--border)', color: 'var(--text)' }}
           >
             <option value="">All statuses</option>
             <option value="available">Available</option>
@@ -426,11 +426,11 @@ export default function EquipmentManagementPage() {
           ) : equipment.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3">
               <Tractor size={36} style={{ color: '#D6D3D1' }} />
-              <p className="text-[14px] font-semibold" style={{ color: '#78716C' }}>No equipment yet</p>
+              <p className="text-[14px] font-semibold" style={{ color: 'var(--muted)' }}>No equipment yet</p>
               <button
                 onClick={() => setFormFor({})}
                 className="text-[13px] font-semibold px-3.5 py-2 rounded-lg"
-                style={{ background: '#ECFDF5', color: '#047857' }}
+                style={{ background: 'var(--success-soft)', color: '#047857' }}
               >
                 Add your first equipment
               </button>
@@ -439,7 +439,7 @@ export default function EquipmentManagementPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-[13.5px]">
                 <thead>
-                  <tr style={{ background: '#FAFAF8', color: '#78716C' }}>
+                  <tr style={{ background: 'var(--surface)', color: 'var(--muted)' }}>
                     <th className="text-left px-4 py-3 font-semibold">Name</th>
                     <th className="text-left px-4 py-3 font-semibold">Type</th>
                     <th className="text-left px-4 py-3 font-semibold">Reg. No.</th>
@@ -453,19 +453,19 @@ export default function EquipmentManagementPage() {
                 <tbody>
                   {equipment.map((e) => (
                     <tr key={e._id} style={{ borderTop: '1px solid #F5F5F3' }}>
-                      <td className="px-4 py-3 font-semibold" style={{ color: '#1A1A1A' }}>{e.name}</td>
-                      <td className="px-4 py-3" style={{ color: '#57534E' }}>{e.type || '—'}</td>
-                      <td className="px-4 py-3" style={{ color: '#57534E' }}>{e.registrationNumber || '—'}</td>
-                      <td className="px-4 py-3 text-right" style={{ color: '#1A1A1A' }}>{e.hourlyRate ? fmtINR(e.hourlyRate) : '—'}</td>
-                      <td className="px-4 py-3 text-right" style={{ color: '#1A1A1A' }}>{e.fixedServiceRate ? fmtINR(e.fixedServiceRate) : '—'}</td>
-                      <td className="px-4 py-3 text-right" style={{ color: '#57534E' }}>{round2(e.totalHours || 0)}</td>
+                      <td className="px-4 py-3 font-semibold" style={{ color: 'var(--text)' }}>{e.name}</td>
+                      <td className="px-4 py-3" style={{ color: 'var(--muted)' }}>{e.type || '—'}</td>
+                      <td className="px-4 py-3" style={{ color: 'var(--muted)' }}>{e.registrationNumber || '—'}</td>
+                      <td className="px-4 py-3 text-right" style={{ color: 'var(--text)' }}>{e.hourlyRate ? fmtINR(e.hourlyRate) : '—'}</td>
+                      <td className="px-4 py-3 text-right" style={{ color: 'var(--text)' }}>{e.fixedServiceRate ? fmtINR(e.fixedServiceRate) : '—'}</td>
+                      <td className="px-4 py-3 text-right" style={{ color: 'var(--muted)' }}>{round2(e.totalHours || 0)}</td>
                       <td className="px-4 py-3"><StatusBadge status={e.status} /></td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
                           <button onClick={() => setHistoryFor(e)} title="Usage history" className="p-2 rounded-lg transition" style={{ color: '#047857' }}>
                             <Clock size={15} />
                           </button>
-                          <button onClick={() => setFormFor(e)} title="Edit" className="p-2 rounded-lg transition" style={{ color: '#78716C' }}>
+                          <button onClick={() => setFormFor(e)} title="Edit" className="p-2 rounded-lg transition" style={{ color: 'var(--muted)' }}>
                             <Pencil size={15} />
                           </button>
                           <button onClick={() => handleDelete(e)} disabled={deleting === e._id} title="Delete" className="p-2 rounded-lg transition" style={{ color: '#DC2626' }}>
@@ -482,9 +482,9 @@ export default function EquipmentManagementPage() {
         </div>
 
         {/* Cross-business note */}
-        <div className="flex items-start gap-2.5 mt-4 px-4 py-3 rounded-xl" style={{ background: '#F5F5F3' }}>
-          <AlertTriangle size={15} style={{ color: '#A8A29E', marginTop: 1 }} />
-          <p className="text-[12.5px]" style={{ color: '#78716C' }}>
+        <div className="flex items-start gap-2.5 mt-4 px-4 py-3 rounded-xl" style={{ background: 'var(--surface)' }}>
+          <AlertTriangle size={15} style={{ color: 'var(--muted)', marginTop: 1 }} />
+          <p className="text-[12.5px]" style={{ color: 'var(--muted)' }}>
             Equipment belongs only to the selected tractor business. Shop products and tractor
             equipment never mix.
           </p>
