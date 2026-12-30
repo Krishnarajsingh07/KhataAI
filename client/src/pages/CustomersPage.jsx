@@ -104,14 +104,15 @@ function StatCard({ icon: Icon, label, value, accent, active, onClick }) {
     <button
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`card-3d ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
+      className={`card-3d p-6 min-h-[150px] ${onClick ? 'cursor-pointer' : ''} ${active ? 'border-[var(--ds-emerald)] ring-2 ring-[var(--ds-emerald)]' : ''}`}
       disabled={!onClick}
+      title={label}
     >
-      <div className="chip-3d chip-3d--${chipVariant}">
+      <div className={`chip-3d chip-3d--${chipVariant}`}>
         <Icon size={20} />
       </div>
       <p className="text-[13px] font-medium text-[var(--ds-muted)] mb-1 truncate">{label}</p>
-      <p className="d3-metric text-[26px] text-[var(--ds-ink)]">{value}</p>
+      <p className="d3-metric text-[26px] text-[var(--ds-ink)] truncate">{value}</p>
     </button>
   );
 }
@@ -312,7 +313,7 @@ export default function CustomersPage() {
 
   return (
     <DashboardLayout breadcrumb={t('nav.customers')}>
-      <div className="space-y-6">
+      <div className="mx-auto w-full max-w-[1200px] px-4 md:px-8 space-y-6">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -386,7 +387,7 @@ export default function CustomersPage() {
         </div>
 
         {/* Search, Filter & Sort Bar */}
-        <div className="filter-row-3d space-y-4">
+        <div className="card p-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             {/* Search */}
             <div className="md:col-span-5 relative">
@@ -400,7 +401,7 @@ export default function CustomersPage() {
                   setSearchInput(e.target.value);
                   setFetching(true);
                 }}
-                className="filter-input pl-[44px] pr-9 h-[44px]"
+                className="input pl-[44px] pr-9"
               />
               {searchInput && (
                 <button
@@ -454,7 +455,7 @@ export default function CustomersPage() {
                   updateQueryParams({ dateRange: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="filter-select pl-9 pr-8 min-w-[140px]"
+                className="filter-select pl-9 pr-8 min-w-[140px] h-[44px]"
               >
                 <option value="all">{t('customers.dateAll')}</option>
                 <option value="today">{t('customers.dateToday')}</option>
@@ -473,7 +474,7 @@ export default function CustomersPage() {
                   updateQueryParams({ sort: e.target.value, page: 1 });
                   setFetching(true);
                 }}
-                className="filter-select pl-9 pr-8 min-w-[140px]"
+                className="filter-select pl-9 pr-8 min-w-[140px] h-[44px]"
               >
                 <option value="newest">{t('customers.sortNewest')}</option>
                 <option value="oldest">{t('customers.sortOldest')}</option>

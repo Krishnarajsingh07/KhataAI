@@ -495,7 +495,165 @@ body {
   --token-info-fg: #2563EB;
 }
 
-/* -- Settings page helpers ----------------------------------------------- */
+/* ==========================================================================
+   Dark Mode Overrides
+   Applied when <html> has the 'dark' class (toggled by ThemeContext).
+   ========================================================================== */
+.dark {
+  --primary: #7565E8;
+  --primary-dark: #5B4BD6;
+  --soft: #273449;
+  --text: #F9FAFB;
+  --muted: #B6BDCA;
+
+  --surface: #1F2937;
+  --border: #374151;
+  --shadow-deep: 0 6px 0 #1F2937;
+  --shadow-soft: 0 14px 24px rgba(0, 0, 0, 0.4);
+
+  --color-text-primary: var(--text);
+  --color-text-secondary: var(--muted);
+  --color-text-muted: var(--muted);
+  --color-border: var(--border);
+  --color-surface: #1F2937;
+  --color-bg: #111827;
+  --success: #34D399;
+  --success-soft: #1F3A2E;
+  --danger: #F87171;
+  --danger-soft: #3A1F1F;
+  --danger-border: #7F3232;
+  --primary-soft: #273449;
+  --received: #34D399;
+  --due: #FBBF24;
+  --delete: #F87171;
+
+  --token-success-soft: #1F3A2E;
+  --token-success-fg: #34D399;
+  --token-warning-soft: #3A2F1A;
+  --token-warning-fg: #FBBF24;
+  --token-danger-soft: #3A1F1F;
+  --token-danger-fg: #F87171;
+  --token-info-soft: #1E2A3A;
+  --token-info-fg: #60A5FA;
+}
+
+.dark body,
+.dark .khata-app {
+  background: #111827;
+  color: #F9FAFB;
+}
+
+.dark .card-3d {
+  background: linear-gradient(180deg, #1F2937, #17152F);
+  color: #F9FAFB;
+  border-color: #374151;
+  border-bottom-color: #17152F;
+}
+
+.dark button.card-3d:hover {
+  box-shadow: 0 8px 0 #17152F, 0 14px 24px rgba(0, 0, 0, 0.4);
+}
+
+.dark button.card-3d:active {
+  box-shadow: 0 2px 0 #17152F;
+  border-bottom-width: 1px;
+}
+
+.dark .table-card {
+  background: #1F2937;
+  border-color: #374151;
+}
+
+.dark .table-card thead th {
+  background: #273449;
+  color: #F9FAFB;
+  border-bottom-color: #374151;
+}
+
+.dark .table-card tbody td {
+  border-bottom-color: #374151;
+  color: #F9FAFB;
+}
+
+.dark .table-card tbody tr:hover td {
+  background: #273449;
+}
+
+.dark .filter-row,
+.dark .filter-input,
+.dark .input,
+.dark .select,
+.dark .form-input {
+  background: #273449;
+  color: #F9FAFB;
+  border-color: #374151;
+}
+
+.dark .filter-row button {
+  background: #273449;
+  color: #F9FAFB;
+  border-color: #374151;
+}
+
+.dark .filter-row button:hover {
+  background: #374151;
+}
+
+.dark .icon-btn-3d {
+  background: #273449;
+  color: #F9FAFB;
+  border-color: #374151;
+}
+
+.dark .pagination-btn {
+  background: #273449;
+  color: #F9FAFB;
+  border-color: #374151;
+}
+
+.dark .pagination-btn.active {
+  background: #7565E8;
+  border-color: #7565E8;
+}
+
+.dark .pagination-btn:hover:not(.active):not([disabled]) {
+  background: #374151;
+  border-color: #7565E8;
+}
+
+.dark .skeleton {
+  background: linear-gradient(90deg, #1F2937 0%, #273449 50%, #1F2937 100%);
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #1F2937;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #374151;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #4B5563;
+}
+
+.dark .d3-sidebar {
+  background: #17152F;
+}
+
+.dark .d3-topbar {
+  background: #17152F;
+  border-color: #374151;
+}
+
+.dark .d3-glass {
+  background: rgba(31, 41, 55, 0.8);
+  border-color: #374151;
+}
+
+.dark .khata-app {
+  background: #111827;
+}
 
 .card-title {
   font-size: 18px;

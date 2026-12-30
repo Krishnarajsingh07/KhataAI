@@ -601,7 +601,7 @@ export default function LoginPage() {
           type="button"
           onClick={() => setLang('en')}
           aria-pressed={lang === 'en'}
-          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'en' ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-sm' : 'border-[#C7D2FE] bg-white text-[#1E1B4B]'}`}
+          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'en' ? 'border-[#5946D2] bg-[#5946D2] text-white shadow-sm' : 'border-[#C7D2FE] bg-[#F8F9FE] text-[#211D50] shadow-sm'}`}
         >
           EN
         </button>
@@ -609,7 +609,7 @@ export default function LoginPage() {
           type="button"
           onClick={() => setLang('hi')}
           aria-pressed={lang === 'hi'}
-          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'hi' ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-sm' : 'border-[#C7D2FE] bg-white text-[#1E1B4B]'}`}
+          className={`px-3 py-2 rounded-lg text-sm font-medium transition border ${lang === 'hi' ? 'border-[#5946D2] bg-[#5946D2] text-white shadow-sm' : 'border-[#C7D2FE] bg-[#F8F9FE] text-[#211D50] shadow-sm'}`}
         >
           हिंदी
         </button>
@@ -627,7 +627,7 @@ export default function LoginPage() {
             {t('auth.loginSubtitle')}
           </p>
 
-          <div className="card-3d p-6 sm:p-7 rounded-[18px]">
+          <div className="card-3d p-6 sm:p-7 rounded-[18px]" style={{ background: '#FFFFFF', border: '1px solid #C7D2FE', boxShadow: '0 4px 20px rgba(33,29,80,0.08)' }}>
             {serverError && (
               <div role="alert" className="mb-4 px-4 py-3 rounded-xl border border-red-200 bg-[#FEF2F2] text-[13px] text-[#B91C1C] font-medium">
                 {serverError}
@@ -637,7 +637,7 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label htmlFor="email" className="sr-only">{t('auth.mobileOrEmail')}</label>
-                <div className="flex items-center gap-2 px-3 h-[52px] bg-[#FFFFFF] border border-[#C7D2FE] rounded-[10px] outline-none transition-all">
+                <div className="flex items-center gap-2 px-3 h-[52px] bg-[#FFFFFF] border border-[#C7D2FE] rounded-[10px] outline-none transition-all focus-within:border-[#5946D2] focus-within:ring-1 focus-within:ring-[#5946D2]/20">
                   <User size={18} className="shrink-0 text-[#4F46E5]" />
                   <input
                     id="email"
@@ -657,7 +657,7 @@ export default function LoginPage() {
 
               <div>
                 <label htmlFor="password" className="sr-only">{t('auth.passwordPlaceholder')}</label>
-                <div className="relative flex items-center gap-2 px-3 h-[52px] bg-[#FFFFFF] border border-[#C7D2FE] rounded-[10px] outline-none transition-all">
+                <div className="relative flex items-center gap-2 px-3 h-[52px] bg-[#FFFFFF] border border-[#C7D2FE] rounded-[10px] outline-none transition-all focus-within:border-[#5946D2] focus-within:ring-1 focus-within:ring-[#5946D2]/20">
                   <KeyRound size={18} className="shrink-0 text-[#1E1B4B]" />
                   <input
                     id="password"
@@ -675,7 +675,7 @@ export default function LoginPage() {
                     tabIndex={-1}
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="shrink-0 text-[#55557A] transition hover:text-[#4F46E5]"
+                    className="shrink-0 text-[#55557A] transition hover:text-[#5946D2]"
                   >
                     {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
                   </button>
@@ -684,7 +684,7 @@ export default function LoginPage() {
               </div>
 
               <div className="flex justify-end">
-                <button type="button" className="text-[13px] font-medium text-[#4F46E5]">
+                <button type="button" className="text-[13px] font-semibold text-[#5946D2] hover:text-[#4936BD]">
                   {t('auth.forgotPassword')}
                 </button>
               </div>
@@ -692,7 +692,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-3d w-full h-[52px] flex items-center justify-center gap-2 text-[16px] font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
+                className="btn-3d w-full h-[52px] flex items-center justify-center gap-2 text-[16px] font-semibold disabled:opacity-60 disabled:cursor-not-allowed" style={{ background: '#5946D2', color: '#FFFFFF' }}
               >
                 {loading && <Loader2 size={18} className="animate-spin" />}
                 {loading ? t('auth.signingIn') : t('auth.signIn')}
@@ -708,15 +708,15 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setOtpStep('phone')}
-              className="w-full h-[50px] flex items-center justify-center gap-2 rounded-[10px] border border-[#C7D2FE] bg-[#FFFFFF] text-[14px] font-medium text-[#1E1B4B] transition hover:bg-[#EEF2FF]"
+              className="w-full h-[50px] flex items-center justify-center gap-2 rounded-[10px] border border-[#5946D2] bg-[#FFFFFF] text-[14px] font-semibold text-[#5946D2] transition hover:bg-[#F8F9FE] hover:text-[#4936BD]"
             >
-              <Smartphone size={17} style={{ color: '#4F46E5' }} />
+              <Smartphone size={17} style={{ color: '#5946D2' }} />
               {t('auth.loginViaOtp')}
             </button>
 
             <p className="text-center text-[14px] mt-6" style={{ color: 'var(--muted)' }}>
               {t('auth.noAccount')}{' '}
-              <Link to="/register" className="font-semibold text-[#4F46E5]">{t('auth.signUp')}</Link>
+              <Link to="/register" className="font-semibold text-[#5946D2] hover:text-[#4936BD]">{t('auth.signUp')}</Link>
             </p>
           </div>
         </div>

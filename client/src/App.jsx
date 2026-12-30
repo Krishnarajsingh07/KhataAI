@@ -7,6 +7,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { BusinessProvider } from './context/BusinessContext';
+import { ThemeProvider } from './context/ThemeContext';
 import ColdStartBanner from './components/ColdStartBanner';
 
 // Lazy page imports — one chunk per route group
@@ -48,7 +49,8 @@ function PageLoader() {
 
 export default function App() {
   return (
-    <AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
       {/* BusinessProvider is inside AuthProvider so it can use the JWT token */}
       <BusinessProvider>
         {/* Issue 1: visible "starting up" banner for Render cold starts */}
@@ -94,6 +96,7 @@ export default function App() {
         </Routes>
         </Suspense>
       </BusinessProvider>
-    </AuthProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

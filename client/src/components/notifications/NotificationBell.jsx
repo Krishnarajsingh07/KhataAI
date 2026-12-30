@@ -6,6 +6,7 @@
  */
 import { Bell, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNotificationPolling } from '../../hooks/useNotificationPolling';
 
@@ -53,13 +54,18 @@ export default function NotificationBell() {
     }
   };
 
-  // Position menu under trigger
-  let menuStyle = { top: 'auto', left: 0, zIndex: 9999 };
-  if (triggerRef.current) {
-    const rect = triggerRef.current.getBoundingClientRect();
-    menuStyle.top = `${rect.bottom + 6}px`;
-    menuStyle.left = `${Math.max(0, rect.left - 200)}px`;
-  }
+  const [menuStyle, setMenuStyle] = useState({ top: 'auto', left: 0, zIndex: 9999 });
+
+  useLayoutEffect(() => {
+    if (triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      setMenuStyle({
+        top: `${rect.bottom + 6}px`,
+        left: `${Math.max(0, rect.left - 200)}px`,
+        zIndex: 9999,
+      });
+    }
+  }, [open]);
 
   return (
     <div className="relative">

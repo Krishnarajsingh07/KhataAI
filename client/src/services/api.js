@@ -55,6 +55,11 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (response) => {
     window.dispatchEvent(new CustomEvent('api:request:end')); // Issue 1
+    // Safe 304 Not Modified handling: ensure response.data is always an object
+    // so consumers (e.g. authService.getMe().data.user) never crash on empty bodies.
+    if (response.status === 304 && response.data == null) {
+      response.data = {};
+    }
     return response;
   },
   (error) => {

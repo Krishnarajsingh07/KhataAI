@@ -16,6 +16,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useBusiness } from '../../context/business-context';
@@ -149,41 +150,24 @@ export default function BusinessSwitcher() {
     return () => document.removeEventListener('mousedown', onMouse);
   }, []);
 
-  if (loading) return null;
-
-  // No businesses at all — show only "+ Add Business"
-  if (!businesses || businesses.length === 0) {
-    return (
-      <button
-        type="button"
-        onClick={() => navigate('/businesses/new')}
-        ref={triggerRef}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold text-white transition cursor-pointer"
-        style={{ background: '#047857' }}
-      >
-        <Plus size={14} />
-        Add Business
-      </button>
-    );
-  }
-
   const icon = switching ? (
     <Loader2 size={16} className="animate-spin flex-shrink-0" style={{ color: '#047857' }} />
   ) : (
     <span className="text-[16px] leading-none flex-shrink-0 select-none">💼</span>
   );
 
-  // Position the menu under the trigger button using getBoundingClientRect().
-  let menuStyle = {
-    top: 'auto',
-    left: 0,
-    zIndex: 9999,
-  };
-  if (triggerRef.current) {
-    const rect = triggerRef.current.getBoundingClientRect();
-    menuStyle.top = `${rect.bottom + 6}px`;
-    menuStyle.left = `${Math.max(0, rect.left)}px`;
-  }
+  const [menuStyle, setMenuStyle] = useState({ top: 'auto', left: 0, zIndex: 9999 });
+
+  useLayoutEffect(() => {
+    if (triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      setMenuStyle({
+        top: `${rect.bottom + 6}px`,
+        left: `${Math.max(0, rect.left)}px`,
+        zIndex: 9999,
+      });
+    }
+  }, [open]);
 
   // ── Rename helpers ───────────────────────────────────────────────
   const openRename = useCallback((biz) => {
@@ -278,6 +262,27 @@ export default function BusinessSwitcher() {
   }, [deleteBiz, confirmName, activeBusiness, refresh]);
 
   const canConfirmDelete = deleteBiz && confirmName.trim().toLowerCase() === deleteBiz.name.toLowerCase();
+
+  // Early returns are placed AFTER every hook so hook call order is identical
+  // on every render (otherwise React throws "Rendered more hooks than during
+  // the previous render" whenever `loading` is true or there are no businesses).
+  if (loading) return null;
+
+  // No businesses at all — show only "+ Add Business"
+  if (!businesses || businesses.length === 0) {
+    return (
+      <button
+        type="button"
+        onClick={() => navigate('/businesses/new')}
+        ref={triggerRef}
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12.5px] font-semibold text-white transition cursor-pointer"
+        style={{ background: '#047857' }}
+      >
+        <Plus size={14} />
+        Add Business
+      </button>
+    );
+  }
 
   return (
     <div className="relative">

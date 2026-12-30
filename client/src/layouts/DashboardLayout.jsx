@@ -437,8 +437,14 @@ export default function DashboardLayout({ children, breadcrumb, showVoiceBar = f
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('sidebarCollapsed') === 'true'; } catch { return false; }
   });
-  const menuOpen = isDesktop ? sidebarCollapsed : sidebarOpen;
   const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  // menuOpen = icon shows an X when the sidebar is VISIBLE/open, and three
+  // horizontal lines when it is hidden. On desktop the sidebar visibility is
+  // controlled by sidebarCollapsed (false = open/visible), on mobile by
+  // sidebarOpen (true = open). Without the "!sidebarCollapsed" the icon was
+  // inverted on desktop (showing three lines while the sidebar was open).
+  const menuOpen = isDesktop ? !sidebarCollapsed : sidebarOpen;
 
   useEffect(() => {
     const onResize = () => setIsDesktop(window.innerWidth >= 1024);

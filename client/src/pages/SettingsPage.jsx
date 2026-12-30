@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
 import { useAuth } from '../context/auth-context';
+import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../i18n/language-context';
 import DashboardLayout from '../layouts/DashboardLayout';
 import api, { renameBusiness, deleteBusiness, restoreBusiness, fetchDeletedBusinesses, getDeduped } from '../services/api';
@@ -146,7 +147,16 @@ export default function SettingsPage() {
 
   const [passwords, setPasswords] = useState({ current: '', newPass: '', confirm: '' });
   const [language, setLanguage] = useState('en');
-  const [theme, setTheme] = useState('system');
+  const { theme: ctxTheme, setTheme: setThemeCtx, isDark } = useTheme();
+  const [theme, setTheme] = useState(ctxTheme);
+
+  // Apply theme immediately when the user picks Light/Dark/System (no save required)
+  useEffect(() => {
+    if (ctxTheme && ctxTheme !== theme) {
+      setTheme(ctxTheme);
+    }
+    setThemeCtx(theme);
+  }, [theme, ctxTheme, setThemeCtx]);
   const [notifications, setNotifications] = useState({
     paymentReminders: user?.notifications?.paymentReminders ?? true,
     overdueAlerts: user?.notifications?.overdueAlerts ?? true,
@@ -166,8 +176,6 @@ export default function SettingsPage() {
   });
   const [backup, setBackup] = useState({ lastBackup: null, exportType: 'customers' });
   const [deletedBusinesses, setDeletedBusinesses] = useState([]);
-
-  // ── Sync settings from context ──
   useEffect(() => {
     if (!settings) return;
     const s = settings;
@@ -562,7 +570,14 @@ export default function SettingsPage() {
           <SelectInput
             id="l-theme"
             value={theme}
-            onChange={(e) => setTheme(e.target.value)}
+            onChange={(e) => {
+              setTheme(e.target.value);
+              const v = e.target.value;
+              const resolved = v === 'system'
+                ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                : v;
+              setThemeCtx(resolved);
+            }}
           >
             <option value="light">{t('settings.themeLight') || 'Light'}</option>
             <option value="dark">{t('settings.themeDark') || 'Dark'}</option>
