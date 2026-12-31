@@ -20,6 +20,7 @@ const userPayload = (user) => ({
   createdAt: user.createdAt,
 });
 
+
 // ─── POST /api/auth/register ───────────────────────────────────────────────
 const register = async (req, res) => {
   try {

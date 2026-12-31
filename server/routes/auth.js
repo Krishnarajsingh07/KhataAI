@@ -1,6 +1,14 @@
 const express = require('express');
-const { register, login, getMe } = require('../controllers/authController');
+const { register, login, getMe, issueSession } = require('../controllers/authController');
 const { otpStatus, otpRequest, otpVerify } = require('../controllers/otpController');
+const { emailOtpRequestLimiter, requestEmailOtp, verifyEmailOtp } = require('../controllers/emailOtpController');
+const {
+  whatsappOtpRequestLimiter,
+  webhookLimiter,
+  requestWhatsAppOtp,
+  verifyWhatsAppOtp,
+  verifyInboundWebhook,
+} = require('../controllers/whatsappOtpController');
 const { body } = require('express-validator');
 const protect = require('../middleware/protect');
 const { createRateLimiter } = require('../middleware/rateLimiter');
@@ -63,6 +71,17 @@ const createAuthRouter = ({
   router.post('/otp/request', otpRequestLimiter, otpHandlers.otpRequest);
   router.post('/otp/resend', otpRequestLimiter, otpHandlers.otpRequest);
   router.post('/otp/verify', otpVerifyLimiter, otpHandlers.otpVerify);
+
+  // Email OTP Auth (Public, rate-limited) — Resend-based, free tier
+  router.post('/otp/email/request', emailOtpRequestLimiter, requestEmailOtp);
+  router.post('/otp/email/verify', otpVerifyLimiter, verifyEmailOtp);
+
+  // WhatsApp OTP Auth (Public, rate-limited) — Baileys wa.me click-to-chat
+  router.post('/otp/whatsapp/request', whatsappOtpRequestLimiter, requestWhatsAppOtp);
+  router.post('/otp/whatsapp/verify', otpVerifyLimiter, verifyWhatsAppOtp);
+
+  // WhatsApp inbound webhook (called by Baileys bot) — rate limited
+  router.post('/otp/whatsapp/verify-inbound', webhookLimiter, verifyInboundWebhook);
 
   // Protected
   router.get('/me', protect, getMe);

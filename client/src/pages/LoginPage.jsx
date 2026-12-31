@@ -1,9 +1,10 @@
-import { Eye, EyeOff, KeyRound, Loader2, Smartphone, User, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Loader2, Mail, Smartphone, User, X } from 'lucide-react';
 import { useTranslation } from '../i18n/language-context';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import authService from '../services/authService';
+import EmailOtpLoginForm from '../components/EmailOtpLoginForm';
 import { normalizeIndianPhone, validateLoginForm, validatePhone } from '../utils/validators';
 
 const INK = '#1E1B4B';
@@ -548,7 +549,7 @@ export default function LoginPage() {
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [otpStep, setOtpStep] = useState(null);
+  const [otpStep, setOtpStep] = useState(null); // null | 'phone' (legacy, disabled) | 'whatsapp' | 'email'
   const [otpPhone, setOtpPhone] = useState('');
   const [otpCooldown, setOtpCooldown] = useState(30);
   const [showBook, setShowBook] = useState(false);
@@ -705,6 +706,31 @@ export default function LoginPage() {
               <div className="flex-1 h-[1px] bg-[#C7D2FE]" />
             </div>
 
+            {/* NEW: Email OTP login options.
+                Replaces the old phone-SMS "Login via OTP" button (commented out below).
+                WhatsApp is not enabled yet — only Email OTP is offered.
+                Mobile-first: never overflow a 360px viewport. */}
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => { setOtpStep('email'); }}
+                className="w-full h-[50px] flex items-center justify-center gap-2 rounded-[10px] border border-[#C7D2FE] bg-[#FFFFFF] text-[14px] font-semibold text-[#1E1B4B] transition hover:bg-[#F8F9FE]"
+              >
+                <Mail size={17} style={{ color: '#5946D2' }} />
+                {t('auth.loginViaEmailOtp')}
+              </button>
+
+              {otpStep === 'email' && (
+                <EmailOtpLoginForm
+                  onSuccess={(user) => {
+                    setOtpStep(null);
+                    startBookTransition(from);
+                  }}
+                />
+              )}
+            </div>
+
+            {/* ── OLD phone-SMS OTP (commented out: backend SMS not configured, may be re-enabled) ──
             <button
               type="button"
               onClick={() => setOtpStep('phone')}
@@ -713,6 +739,7 @@ export default function LoginPage() {
               <Smartphone size={17} style={{ color: '#5946D2' }} />
               {t('auth.loginViaOtp')}
             </button>
+            ── */}
 
             <p className="text-center text-[14px] mt-6" style={{ color: 'var(--muted)' }}>
               {t('auth.noAccount')}{' '}
@@ -741,31 +768,34 @@ export default function LoginPage() {
         </p>
       </div>
 
-      {otpStep === 'phone' && (
-        <MobileNumberModal
-          phone={otpPhone}
-          onChangePhone={setOtpPhone}
-          onSuccess={(verifiedPhone, cooldownSeconds) => {
-            setOtpPhone(verifiedPhone);
-            if (cooldownSeconds) setOtpCooldown(cooldownSeconds);
-            setOtpStep('verify');
-          }}
-          onClose={() => setOtpStep(null)}
-        />
-      )}
+      {/* ── LEGACY phone-SMS OTP modals (commented out: SMS provider not configured.
+            Kept so the feature can be re-enabled later without losing the code. ──
+            {otpStep === 'phone' && (
+              <MobileNumberModal
+                phone={otpPhone}
+                onChangePhone={setOtpPhone}
+                onSuccess={(verifiedPhone, cooldownSeconds) => {
+                  setOtpPhone(verifiedPhone);
+                  if (cooldownSeconds) setOtpCooldown(cooldownSeconds);
+                  setOtpStep('verify');
+                }}
+                onClose={() => setOtpStep(null)}
+              />
+            )}
 
-      {otpStep === 'verify' && (
-        <OTPModal
-          phone={otpPhone}
-          initialCooldown={otpCooldown}
-          onEditNumber={() => setOtpStep('phone')}
-          onVerified={() => {
-            setOtpStep(null);
-            startBookTransition(from);
-          }}
-          onClose={() => setOtpStep(null)}
-        />
-      )}
+            {otpStep === 'verify' && (
+              <OTPModal
+                phone={otpPhone}
+                initialCooldown={otpCooldown}
+                onEditNumber={() => setOtpStep('phone')}
+                onVerified={() => {
+                  setOtpStep(null);
+                  startBookTransition(from);
+                }}
+                onClose={() => setOtpStep(null)}
+              />
+            )}
+            ── */}
 
       {showBook && <KhataBookOverlay onDone={handleBookDone} />}
     </div>

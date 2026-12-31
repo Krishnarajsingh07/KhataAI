@@ -7,6 +7,17 @@ const PORT = Number(process.env.PORT) || 5000;
 // Bind to all interfaces so the host (Render, Docker, etc.) can reach the app.
 const HOST = process.env.HOST || '0.0.0.0';
 
+// Safe startup log of OTP env var presence (never print values).
+console.log('[KhataAI] OTP env vars present:', {
+  EMAIL_PROVIDER_API_KEY: Boolean(process.env.EMAIL_PROVIDER_API_KEY),
+  EMAIL_FROM: Boolean(process.env.EMAIL_FROM),
+  OTP_TTL_MINUTES: process.env.OTP_TTL_MINUTES || '(unset, default 10)',
+  WHATSAPP_BOT_NUMBER: Boolean(process.env.WHATSAPP_BOT_NUMBER),
+  WHATSAPP_WEBHOOK_SECRET: Boolean(process.env.WHATSAPP_WEBHOOK_SECRET),
+  JWT_SECRET: Boolean(process.env.JWT_SECRET),
+});
+console.log('Email OTP configured:', Boolean(process.env.EMAIL_PROVIDER_API_KEY));
+
 // Fail-fast: JWT_SECRET must be present and >= 32 chars (256-bit for HS256)
 if (!process.env.JWT_SECRET) {
   logger.fatal('JWT_SECRET is required but not set');
@@ -31,6 +42,20 @@ const startServer = async () => {
     console.log(
       `KhataAI server running on ${HOST}:${PORT} (env: ${process.env.NODE_ENV || 'development'})`
     );
+
+    // Start WhatsApp bot (Baileys) if configured — shows QR in terminal
+    if (process.env.WHATSAPP_BOT_NUMBER) {
+      try {
+        const whatsappBotService = require('./services/whatsappBotService');
+        whatsappBotService.start().then(() => {
+          console.log('[WhatsAppBot] Service started');
+        }).catch((err) => {
+          console.error('[WhatsAppBot] Failed to start:', err && err.message);
+        });
+      } catch (err) {
+        console.error('[WhatsAppBot] Module load failed:', err && err.message);
+      }
+    }
   });
 
   server.on('error', (err) => {
