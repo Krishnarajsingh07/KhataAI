@@ -3,8 +3,8 @@ import { useTranslation } from '../i18n/language-context';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
+import { GoogleLogin } from '@react-oauth/google';
 import authService from '../services/authService';
-import EmailOtpLoginForm from '../components/EmailOtpLoginForm';
 import { normalizeIndianPhone, validateLoginForm, validatePhone } from '../utils/validators';
 
 const INK = '#1E1B4B';
@@ -567,6 +567,39 @@ export default function LoginPage() {
     });
   }, []);
 
+  const handleGoogleSuccess = async (response) => {
+    console.log('VITE_GOOGLE_CLIENT_ID:', import.meta.env.VITE_GOOGLE_CLIENT_ID);
+    if (!response.credential) return;
+    setLoading(true);
+    setServerError('');
+    try {
+      const res = await authService.googleLogin(response.credential);
+      if (res.data?.token) {
+        localStorage.setItem('token', res.data.token);
+        startBookTransition(from);
+      }
+    } catch (err) {
+      const status = err.response?.status;
+      const code = err.response?.data?.code;
+      if (code === 'GOOGLE_NOT_CONFIGURED' || status === 501) 
+        setServerError('Google sign-in is not configured on the server yet.');
+      else if (code === 'MISSING_CREDENTIAL') 
+        setServerError('Google credential is missing.');
+      else if (code === 'INVALID_GOOGLE_TOKEN' || status === 401)
+        setServerError('Invalid or expired Google token. Please try again.');
+      else if (code === 'EMAIL_NOT_VERIFIED')
+        setServerError('Google email is not verified.');
+      else 
+        setServerError(err.response?.data?.message || 'Google sign-in failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setServerError('Google sign-in failed. Please try again.');
+  };
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
@@ -706,10 +739,26 @@ export default function LoginPage() {
               <div className="flex-1 h-[1px] bg-[#C7D2FE]" />
             </div>
 
-            {/* NEW: Email OTP login options.
-                Replaces the old phone-SMS "Login via OTP" button (commented out below).
-                WhatsApp is not enabled yet — only Email OTP is offered.
-                Mobile-first: never overflow a 360px viewport. */}
+            {/* Google Sign-In */}
+            <div className="flex justify-center w-full">
+              {import.meta.env.VITE_GOOGLE_CLIENT_ID ? (
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  useOneTap
+                  theme="outline"
+                  shape="rectangular"
+                  width="100%"
+                  text="continue_with"
+                />
+              ) : (
+                <p className="text-center text-[13px] text-[#B91C1C] font-medium py-2">
+                  Google login is not configured on the frontend.
+                </p>
+              )}
+            </div>
+
+            {/* ── OTP buttons (hidden per user request) ──
             <div className="space-y-3">
               <button
                 type="button"
@@ -719,16 +768,8 @@ export default function LoginPage() {
                 <Mail size={17} style={{ color: '#5946D2' }} />
                 {t('auth.loginViaEmailOtp')}
               </button>
-
-              {otpStep === 'email' && (
-                <EmailOtpLoginForm
-                  onSuccess={(user) => {
-                    setOtpStep(null);
-                    startBookTransition(from);
-                  }}
-                />
-              )}
             </div>
+            ── */}
 
             {/* ── OLD phone-SMS OTP (commented out: backend SMS not configured, may be re-enabled) ──
             <button

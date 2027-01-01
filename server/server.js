@@ -15,8 +15,10 @@ console.log('[KhataAI] OTP env vars present:', {
   WHATSAPP_BOT_NUMBER: Boolean(process.env.WHATSAPP_BOT_NUMBER),
   WHATSAPP_WEBHOOK_SECRET: Boolean(process.env.WHATSAPP_WEBHOOK_SECRET),
   JWT_SECRET: Boolean(process.env.JWT_SECRET),
+  GOOGLE_CLIENT_ID: Boolean(process.env.GOOGLE_CLIENT_ID),
 });
 console.log('Email OTP configured:', Boolean(process.env.EMAIL_PROVIDER_API_KEY));
+console.log('Google Sign-In configured:', Boolean(process.env.GOOGLE_CLIENT_ID));
 
 // Fail-fast: JWT_SECRET must be present and >= 32 chars (256-bit for HS256)
 if (!process.env.JWT_SECRET) {

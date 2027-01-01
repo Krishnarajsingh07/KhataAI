@@ -1,5 +1,6 @@
 const express = require('express');
 const { register, login, getMe, issueSession } = require('../controllers/authController');
+const { googleLogin } = require('../controllers/googleAuthController');
 const { otpStatus, otpRequest, otpVerify } = require('../controllers/otpController');
 const { emailOtpRequestLimiter, requestEmailOtp, verifyEmailOtp } = require('../controllers/emailOtpController');
 const {
@@ -82,6 +83,9 @@ const createAuthRouter = ({
 
   // WhatsApp inbound webhook (called by Baileys bot) — rate limited
   router.post('/otp/whatsapp/verify-inbound', webhookLimiter, verifyInboundWebhook);
+
+  // Google Sign-In (Public, rate-limited)
+  router.post('/google', credentialLimiter, googleLogin);
 
   // Protected
   router.get('/me', protect, getMe);

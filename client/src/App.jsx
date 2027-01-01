@@ -4,6 +4,7 @@
 // vite.config.js.
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { BusinessProvider } from './context/BusinessContext';
@@ -47,55 +48,59 @@ function PageLoader() {
   );
 }
 
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-      {/* BusinessProvider is inside AuthProvider so it can use the JWT token */}
-      <BusinessProvider>
-        {/* Issue 1: visible "starting up" banner for Render cold starts */}
-        <ColdStartBanner />
-        {/* Phase 2: Suspense boundary for lazy-loaded page chunks */}
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-          {/* Public routes */}
-          <Route path="/login"    element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+        <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+          {/* BusinessProvider is inside AuthProvider so it can use the JWT token */}
+          <BusinessProvider>
+            {/* Issue 1: visible "starting up" banner for Render cold starts */}
+            <ColdStartBanner />
+            {/* Phase 2: Suspense boundary for lazy-loaded page chunks */}
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+              {/* Public routes */}
+              <Route path="/login"    element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
 
-          {/* Protected routes */}
-          <Route path="/dashboard"      element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-          <Route path="/customers"      element={<ProtectedRoute><CustomersPage /></ProtectedRoute>} />
-          <Route path="/customers/:id"  element={<ProtectedRoute><CustomerProfilePage /></ProtectedRoute>} />
-          <Route path="/transactions"   element={<ProtectedRoute><TransactionsPage /></ProtectedRoute>} />
-          <Route path="/reminders"      element={<ProtectedRoute><RemindersPage /></ProtectedRoute>} />
-          <Route path="/notifications"  element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
-          <Route path="/analytics"      element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
-          <Route path="/assistant"      element={<ProtectedRoute><AssistantPage /></ProtectedRoute>} />
-          <Route path="/voice"          element={<ProtectedRoute><VoiceAssistantPage /></ProtectedRoute>} />
-          <Route path="/calls"          element={<ProtectedRoute><AICallingDashboard /></ProtectedRoute>} />
-          <Route path="/payment-promises" element={<ProtectedRoute><PaymentPromisesDashboard /></ProtectedRoute>} />
-          <Route path="/product-sales"  element={<ProtectedRoute><ProductSalesAnalyticsPage /></ProtectedRoute>} />
-          <Route path="/equipment-analytics" element={<ProtectedRoute><EquipmentAnalyticsPage /></ProtectedRoute>} />
-          <Route path="/equipment"      element={<ProtectedRoute><EquipmentManagementPage /></ProtectedRoute>} />
-          <Route path="/inventory"      element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
-          <Route path="/whatsapp"       element={<ProtectedRoute><WhatsAppSettingsPage /></ProtectedRoute>} />
-          <Route path="/payments"       element={<ProtectedRoute><PaymentsPage /></ProtectedRoute>} />
-          <Route path="/settings"       element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+              {/* Protected routes */}
+              <Route path="/dashboard"      element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/customers"      element={<ProtectedRoute><CustomersPage /></ProtectedRoute>} />
+              <Route path="/customers/:id"  element={<ProtectedRoute><CustomerProfilePage /></ProtectedRoute>} />
+              <Route path="/transactions"   element={<ProtectedRoute><TransactionsPage /></ProtectedRoute>} />
+              <Route path="/reminders"      element={<ProtectedRoute><RemindersPage /></ProtectedRoute>} />
+              <Route path="/notifications"  element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+              <Route path="/analytics"      element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+              <Route path="/assistant"      element={<ProtectedRoute><AssistantPage /></ProtectedRoute>} />
+              <Route path="/voice"          element={<ProtectedRoute><VoiceAssistantPage /></ProtectedRoute>} />
+              <Route path="/calls"          element={<ProtectedRoute><AICallingDashboard /></ProtectedRoute>} />
+              <Route path="/payment-promises" element={<ProtectedRoute><PaymentPromisesDashboard /></ProtectedRoute>} />
+              <Route path="/product-sales"  element={<ProtectedRoute><ProductSalesAnalyticsPage /></ProtectedRoute>} />
+              <Route path="/equipment-analytics" element={<ProtectedRoute><EquipmentAnalyticsPage /></ProtectedRoute>} />
+              <Route path="/equipment"      element={<ProtectedRoute><EquipmentManagementPage /></ProtectedRoute>} />
+              <Route path="/inventory"      element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
+              <Route path="/whatsapp"       element={<ProtectedRoute><WhatsAppSettingsPage /></ProtectedRoute>} />
+              <Route path="/payments"       element={<ProtectedRoute><PaymentsPage /></ProtectedRoute>} />
+              <Route path="/settings"       element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
 
-          {/* Smart Billing */}
-          <Route path="/billing"        element={<ProtectedRoute><SmartBillingPage /></ProtectedRoute>} />
-          <Route path="/billing/create" element={<ProtectedRoute><CreateBillPage /></ProtectedRoute>} />
+              {/* Smart Billing */}
+              <Route path="/billing"        element={<ProtectedRoute><SmartBillingPage /></ProtectedRoute>} />
+              <Route path="/billing/create" element={<ProtectedRoute><CreateBillPage /></ProtectedRoute>} />
 
-          {/* Business Management */}
-          <Route path="/businesses"     element={<ProtectedRoute><ManageBusinessesPage /></ProtectedRoute>} />
-          <Route path="/businesses/new" element={<ProtectedRoute><AddBusinessPage /></ProtectedRoute>} />
+              {/* Business Management */}
+              <Route path="/businesses"     element={<ProtectedRoute><ManageBusinessesPage /></ProtectedRoute>} />
+              <Route path="/businesses/new" element={<ProtectedRoute><AddBusinessPage /></ProtectedRoute>} />
 
-          {/* Default / fallback */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-        </Suspense>
-      </BusinessProvider>
+              {/* Default / fallback */}
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+            </Suspense>
+          </BusinessProvider>
+        </GoogleOAuthProvider>
       </AuthProvider>
     </ThemeProvider>
   );

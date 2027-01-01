@@ -17,6 +17,16 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email address'],
     },
+    googleId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    authProvider: {
+      type: String,
+      enum: ['local', 'google', 'otp'],
+      default: 'local',
+    },
     phone: {
       type: String,
       required: false,

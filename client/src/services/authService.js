@@ -12,6 +12,7 @@ const authService = {
   // WhatsApp OTP (Baileys wa.me click-to-chat)
   requestWhatsAppOtp: (phone) => api.post('/auth/otp/whatsapp/request', { phone }),
   verifyWhatsAppOtp: (phone, sessionId) => api.post('/auth/otp/whatsapp/verify', { phone, session_id: sessionId }),
+  googleLogin: (credential) => api.post('/auth/google', { credential }),
 };
 
 export default authService;
