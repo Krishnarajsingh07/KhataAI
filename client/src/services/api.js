@@ -4,7 +4,8 @@ import axios from 'axios';
 // backend. On the host (Vercel) set VITE_API_URL to the deployed API, e.g.
 //   VITE_API_URL=https://khataai-api.onrender.com/api
 // Locally it falls back to the dev backend.
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const rawApiUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').trim().replace(/\/+$/, '');
+const API_BASE_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`;
 
 if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
   // Loud, actionable signal instead of a silent failure against localhost.
