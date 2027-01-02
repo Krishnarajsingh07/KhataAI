@@ -157,6 +157,15 @@ export function AuthProvider({ children }) {
       login, 
       verifyOtp, 
       register, 
+      googleLogin: async (credential) => {
+        const res = await authService.googleLogin(credential);
+        if (res.data?.token && res.data?.user) {
+          localStorage.setItem('token', res.data.token);
+          bootstrappedRef.current = false;
+          await bootstrap(res.data.user);
+        }
+        return res.data;
+      },
       logout,
       refreshSettings: fetchSettings,
       refreshBusinesses: fetchBusinesses

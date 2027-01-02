@@ -539,7 +539,7 @@ function KhataBookOverlay({ onDone }) {
 
 export default function LoginPage() {
   const { t, lang, setLang } = useTranslation();
-  const { login } = useAuth();
+  const { login, googleLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/dashboard';
@@ -573,9 +573,8 @@ export default function LoginPage() {
     setLoading(true);
     setServerError('');
     try {
-      const res = await authService.googleLogin(response.credential);
-      if (res.data?.token) {
-        localStorage.setItem('token', res.data.token);
+      const data = await googleLogin(response.credential);
+      if (data?.token) {
         startBookTransition(from);
       }
     } catch (err) {

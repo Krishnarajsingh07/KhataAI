@@ -6,7 +6,7 @@ const User = require('../models/User');
 const generateToken = require('../utils/generateToken');
 const { generateRandomPassword } = require('../services/authHelpers');
 
-const client = new OAuth2Client();
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const checkDbReady = (res) => {
   if (mongoose.connection.readyState !== 1) {
@@ -42,10 +42,12 @@ const googleLogin = async (req, res) => {
     // Verify Google ID token
     let ticket;
     try {
+      console.log('[GoogleAuth] verifying token with clientID:', clientId);
       ticket = await client.verifyIdToken({
         idToken: credential,
         audience: clientId,
       });
+      console.log('[GoogleAuth] token verified successfully');
     } catch (err) {
       console.error('Google token verification failed:', err && err.message);
       return res.status(401).json({ success: false, code: 'INVALID_GOOGLE_TOKEN', message: 'Invalid or expired Google ID token.' });
